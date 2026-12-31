@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only.'
+  evidence: '@zprue743 approved the GhostTagsInput design at 4bfa587a621d63bd0533f3be6c627675bf884d5f in https://github.com/zprue743/ghostvue/pull/550#issuecomment-7250732253. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. The 0.10.0 blur method amendment is accepted under the instruction zprue743 gave on 2026-12-28 to go ahead with 0.10.0 work without waiting for approvals; zprue743 has not read its text. It was reviewed by an independent agent and is recorded in PR #1369: https://github.com/zprue743/ghostvue/pull/1369. Design approval only. On 2026-12-31 zprue743 approved the tag look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-tags-input.manifest.json
   - packages/themes/manifests/ghost-tags-input.manifest.json
@@ -58,7 +58,7 @@ unresolvedQuestions: []
 > **Amendment (accepted 2026-12-28 for `0.10.0`, implemented):** a `blur()`
 > method. See [Blur method](#tags-input-blur).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** tags with the look of `GhostTag`. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** tags with the look of `GhostTag`. See
 > [The look of a tag](#tag-look-amendment).
 
 ## Purpose and user problems
@@ -623,10 +623,11 @@ emits no update; it leaves a focused remove button alone.
 component returns, so only code that builds a `GhostTagsInputExposed` itself, such as a
 test double, has to add the method.
 
-## The look of a tag (proposed) {#tag-look-amendment}
+## The look of a tag (approved) {#tag-look-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 A tag in the field is a dark block with white text. The same label in `GhostTag` is a pale pill with dark text.

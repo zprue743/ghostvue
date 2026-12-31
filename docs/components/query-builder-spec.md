@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation. zprue743 approved the duplicate and move amendment, with what it leaves out, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'zprue743 approved the public API on 2026-12-04, choosing the recommended option for each of Q1–Q7 (Q7: read-only renders static text with no form controls); recorded in PR #768: https://github.com/zprue743/ghostvue/pull/768. Design approval only; not merge approval of any implementation. zprue743 approved the duplicate and move amendment, with what it leaves out, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. On 2026-12-31 zprue743 approved the lighter builder amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-query-builder.manifest.json
 sections:
@@ -61,7 +61,7 @@ unresolvedQuestions: []
 > collapsing, and adapters. See the
 > [Duplicate and move amendment](#query-item-actions-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** labels once per group, two rows on a phone, a quieter Remove. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** labels once per group, two rows on a phone, a quieter Remove. See
 > [A lighter builder](#lighter-builder-amendment).
 
 ## Purpose and user problems
@@ -2540,10 +2540,11 @@ methods, three messages, one `data-part` and one exported type. An app that tran
 all messages adds three. The build updates the non-goals, the slots, the composable,
 the messages and the styling hooks above.
 
-## A lighter builder (proposed) {#lighter-builder-amendment}
+## A lighter builder (approved) {#lighter-builder-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 "Field", "Operator" and "Value" stand above every condition. At 375px a condition is 266px tall, and six

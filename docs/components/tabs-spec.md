@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the decision that a parent cannot clear the selection on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the decision that a parent cannot clear the selection on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Design approval only. On 2026-12-31 zprue743 approved the baseline amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-tabs.manifest.json
   - packages/vue/manifests/ghost-tabs-list.manifest.json
@@ -77,7 +77,7 @@ amendments below were approved separately.
 > **Decision (approved 2026-12-27):** a parent cannot clear the selection with
 > `undefined`, on purpose. See [Clearing the selection](#always-selected).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a baseline with a marker, vertical labels at the start, one scrolling row. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a baseline with a marker, vertical labels at the start, one scrolling row. See
 > [Baseline and marker](#tabs-baseline-amendment).
 
 ## Purpose and user problems
@@ -717,10 +717,11 @@ For sections that can all be closed, use `GhostAccordion` or `GhostCollapsible`.
 When there is no tab left to select, set `''`, as the
 [closable tabs recipe](#tabs-recipes) does.
 
-## Baseline and marker (proposed) {#tabs-baseline-amendment}
+## Baseline and marker (approved) {#tabs-baseline-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 The active tab is a raised card and the others are plain text, so the strip has no start and no end.

@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. On 2026-12-31 zprue743 approved the default disclosure mark amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-collapsible.manifest.json
   - packages/vue/manifests/ghost-collapsible-trigger.manifest.json
@@ -62,7 +62,7 @@ unresolvedQuestions:
 > **Amendment (approved 2026-12-26):** focus that survives closing and an opt-in `lazy`
 > prop, both implemented, are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a default disclosure mark, and one edge when open. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a default disclosure mark, and one edge when open. See
 > [Default disclosure mark](#default-mark-amendment).
 
 ## Purpose and user problems
@@ -484,10 +484,11 @@ A patch Changeset for the fix and a minor one for `lazy`, on `@ghostvue/vue` and
 80 B gzip for the fix and 50 B for `lazy`, in `GhostCollapsibleContent` and the parts built
 on it.
 
-## Default disclosure mark (proposed) {#default-mark-amendment}
+## Default disclosure mark (approved) {#default-mark-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 A themed trigger is a bordered row of text. Nothing shows that it opens something. The accordion had the

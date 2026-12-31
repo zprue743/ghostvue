@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the range and steppers amendment (step direction, outOfRange, icon slots, hold to repeat) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the range and steppers amendment (step direction, outOfRange, icon slots, hold to repeat) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the one frame amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-number-input.manifest.json
   - packages/themes/manifests/ghost-number-input.manifest.json
@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > repeat. See [Range and steppers](#number-input-amendment), which wins where it differs
 > from the text above it.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** one frame around the number and its buttons. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** one frame around the number and its buttons. See
 > [One frame](#number-frame-amendment).
 
 ## Purpose and user problems
@@ -493,10 +493,11 @@ package total has to be raised together with the other `0.9.0` work.
 2. Two slots for the icons.
 3. Holding a button repeats for everyone, without a prop.
 
-## One frame (proposed) {#number-frame-amendment}
+## One frame (approved) {#number-frame-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 The two buttons are gray boxes with a gap on both sides of the input, so one field looks like three. This changes

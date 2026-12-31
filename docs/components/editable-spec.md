@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion. On 2026-12-31 zprue743 approved the same text amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-editable.manifest.json
   - packages/themes/manifests/ghost-editable.manifest.json
@@ -52,7 +52,7 @@ screen reader checks are open.
 whose cell editing rules this control follows for a single value, and
 [GhostNumberInput](/specs/number-input).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** the field keeps the size and weight of its text. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** the field keeps the size and weight of its text. See
 > [Same text while editing](#same-text-amendment).
 
 ## Purpose and user problems
@@ -316,10 +316,11 @@ None blocking. The approval of 2026-12-25 covers these choices:
 2. An outside change ends the edit and reports the draft, as the data grid does.
 3. Single-line text only.
 
-## Same text while editing (proposed) {#same-text-amendment}
+## Same text while editing (approved) {#same-text-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 A title of 24px in bold turns into 14px regular while one edits it. The displayed text inherits its

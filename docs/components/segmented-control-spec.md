@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the amendment for whole words, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-segmented-control.manifest.json
   - packages/vue/manifests/ghost-segmented-control-item.manifest.json
@@ -66,7 +66,7 @@ amendment below was approved separately.
 > in use, and the highlight slides on a spring. See [Model types and
 > motion](#segmented-control-amendment), which wins where it differs.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** labels break between words only. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** labels break between words only. See
 > [Whole words in a narrow control](#whole-words-amendment).
 
 ## Purpose and user problems
@@ -609,10 +609,11 @@ GhostSegmentedControl>` stops resolving for the headless export, as it did for
 1. Narrow the emitted type by the bound model and `deselectable`.
 2. Move the highlight on the gentle spring.
 
-## Whole words in a narrow control (proposed) {#whole-words-amendment}
+## Whole words in a narrow control (approved) {#whole-words-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In a 243px track a segment is 78px wide, and "Requests" is shown as "Reques" and "ts".

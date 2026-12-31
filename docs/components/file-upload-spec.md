@@ -13,7 +13,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the status look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-file-upload.manifest.json
   - packages/vue/manifests/ghost-file-upload-dropzone.manifest.json
@@ -89,7 +89,7 @@ decisions.
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** `data-tone` on an item, and a quieter trigger. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** `data-tone` on an item, and a quieter trigger. See
 > [Status look of an item](#item-tone-amendment).
 
 ## Purpose and user problems
@@ -987,10 +987,11 @@ component offers no props for them, and `addFiles` takes files from any source.
 2. Show paste, folder, camera and preview as examples.
 3. No cropping in `0.9.0`.
 
-## Status look of an item (proposed) {#item-tone-amendment}
+## Status look of an item (approved) {#item-tone-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In a queue "Uploaded", "Failed" and "Canceled" look the same. The upload is the app's

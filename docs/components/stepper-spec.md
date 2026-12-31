@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only."
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. zprue743 approved the no current step amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. On 2026-12-31 zprue743 approved the connected steps amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-stepper.manifest.json
   - packages/themes/manifests/ghost-stepper.manifest.json
@@ -56,7 +56,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-27, implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a line from step to step, and filled finished steps. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a line from step to step, and filled finished steps. See
 > [Connected and finished steps](#connected-steps-amendment).
 
 ## Purpose and user problems
@@ -1024,10 +1024,11 @@ from the app. A `status` prop for the whole stepper.
 **Compatibility.** Minor Changeset for `@ghostvue/vue`. The guide shows a job that
 finishes.
 
-## Connected and finished steps (proposed) {#connected-steps-amendment}
+## Connected and finished steps (approved) {#connected-steps-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In a vertical stepper the connector is a 16px dash in a space of 51px. A finished step is paler than an open one. This changes the

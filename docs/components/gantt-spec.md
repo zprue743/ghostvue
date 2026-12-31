@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
@@ -64,7 +64,7 @@ unresolvedQuestions: []
 > dates, application columns, long charts, and functions for slack, cascades and
 > roll-ups are implemented. See [0.10.0 additions](#gantt-additions-0-10).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** more room for the timeline and shorter rows. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** more room for the timeline and shorter rows. See
 > [More room for the timeline](#timeline-room-amendment).
 
 ## Purpose and user problems
@@ -2536,10 +2536,11 @@ the gestures and a long chart with real connectors were not tried.
    the **Edit dates** button.
 6. **D19: The row window is a separate import.** Alternative: a boolean, which adds its code to every chart.
 
-## More room for the timeline (proposed) {#timeline-room-amendment}
+## More room for the timeline (approved) {#timeline-room-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In a chart 734px wide the three columns take 592px, and four days are left. Rows are 92px tall because of the

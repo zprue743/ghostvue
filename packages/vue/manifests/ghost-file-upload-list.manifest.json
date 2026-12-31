@@ -71,6 +71,6 @@
   "spec": {
     "path": "docs/components/file-upload-spec.md",
     "status": "approved",
-    "evidence": "@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only."
+    "evidence": "@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the status look amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
   }
 }

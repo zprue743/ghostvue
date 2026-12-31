@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. On 2026-12-31 zprue743 approved the amendment for quieter pages and one phone row, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-pagination.manifest.json
   - packages/themes/manifests/ghost-pagination.manifest.json
@@ -49,7 +49,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 and implemented):** icon slots and opt-in page links are specified in the
 > [Icons and page links amendment](#icons-and-links-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** quiet pages, drawn arrows and one row on a phone. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** quiet pages, drawn arrows and one row on a phone. See
 > [Quieter pages and one phone row](#quiet-pages-amendment).
 
 ## Purpose and user problems
@@ -435,10 +435,11 @@ A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Nothing changes fo
 uses neither. Estimates: 80 B gzip for the slots, 250 B for links including the shared
 resolver code, and 40 B of theme CSS.
 
-## Quieter pages and one phone row (proposed) {#quiet-pages-amendment}
+## Quieter pages and one phone row (approved) {#quiet-pages-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 Today each page is a filled box, so the current page has eight competitors. The arrows are small text characters,

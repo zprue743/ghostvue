@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
+  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the amendment for date and time inputs in one frame, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-input-group.manifest.json
   - packages/vue/manifests/ghost-input-group-text.manifest.json
@@ -51,7 +51,7 @@ unresolvedQuestions: []
 [component amendment](#input-group-component-amendment) at the end was
 approved on 2026-12-25 for `0.9.0` and adds the components.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a frame for date and time inputs with their trigger. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a frame for date and time inputs with their trigger. See
 > [Date and time inputs in one frame](#picker-frame-amendment).
 
 ## Purpose and user problems
@@ -704,10 +704,11 @@ Changesets for both packages, new manifests, and `packages` in this file gains
    separate borders. The recipe remains for the separate look.
 3. The group passes props through its slot, so `GhostInput` does not change.
 
-## Date and time inputs in one frame (proposed) {#picker-frame-amendment}
+## Date and time inputs in one frame (approved) {#picker-frame-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 A date input and its calendar button are two boxes with a gap. In a narrow

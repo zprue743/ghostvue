@@ -116,7 +116,7 @@ working: where a family differs, the exception is listed with its reason. The
 | Accessible names | Native `aria-label` and `aria-labelledby` on the element they name. A `label` prop only when the component renders or places the name itself.                                         | headless |
 | Polymorphism     | `as`, typed with `GhostAsAttributes`. No `asChild`, `tag` or `component`.                                                                                                             | both     |
 | Overrides        | Own prop, then the nearest parent part, then the application default, then the built-in default. `undefined` means "not set".                                                         | both     |
-| Popup position   | Proposed: 6px between a trigger and its popup. Menus, lists and pickers start at the edge of the trigger, popover, hover card and tooltip are centered.                               | themed   |
+| Popup position   | 6px between a trigger and its popup. Menus, lists and pickers start at the edge of the trigger, popover, hover card and tooltip are centered. From 0.12.0.                            | themed   |
 
 ### Selection {#convention-selection}
 
@@ -381,10 +381,11 @@ withDefaults(defineProps<{ block?: boolean }>(), { block: false })
 - **Migration.** A component without a parent or a provider resolves to the
   same built-in default as before.
 
-### Popup position (proposed) {#convention-popup-position}
+### Popup position (approved) {#convention-popup-position}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
 
 A popup that hangs from a trigger has the same distance and the same edge in every component, without a
 prop. Today the themed distance is 0px in most components and 4px in the date picker, and the examples set 4, 6, 8 or

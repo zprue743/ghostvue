@@ -16,7 +16,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. zprue743 approved the long lists amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation. zprue743 approved the long lists amendment on 2026-12-27, as written in PR #1319: https://github.com/zprue743/ghostvue/pull/1319. Design approval only. On 2026-12-31 zprue743 approved the option check amendment of the Select specification, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -80,7 +80,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-27, ships in 0.10.0):** lists with thousands of options. See
 > [Very long lists](#long-lists-amendment), which wins where it differs from the text above it.
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a check for chosen options when several can be chosen. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a check for chosen options when several can be chosen. See
 > [Check for several chosen options](/specs/select#option-check-amendment) in the Select specification.
 
 ## Purpose and user problems
