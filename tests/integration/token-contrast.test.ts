@@ -75,6 +75,12 @@ describe('disabled fill', () => {
         wcagContrastRatio(read('action.disabled.fg'), fill),
         mode,
       ).toBeGreaterThanOrEqual(4.5)
+      // The fill of a read-only field is close to this one. Its border is not.
+      const border = (token: string) =>
+        wcagContrastRatio(read(token), read('surface.bg'))
+      expect(border('control.border'), mode).toBeGreaterThan(
+        border('action.disabled.border') * 1.3,
+      )
     }
   })
 })

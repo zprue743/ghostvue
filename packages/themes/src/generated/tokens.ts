@@ -115,7 +115,7 @@ export const tokens = {
     description: "Unavailable action border.",
     value: {
       light: "#bcc4d1",
-      dark: "#60666e",
+      dark: "#464b50",
     },
   },
   "action.disabled.fg": {

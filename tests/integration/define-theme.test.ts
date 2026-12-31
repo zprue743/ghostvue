@@ -982,9 +982,10 @@ const hash = (text: string) =>
 
 describe('defineTheme output without the tokens of 0.11.0', () => {
   // Hashes of what 0.10.0 generated, except that the dark `elevation.4.bg` and
-  // `action.disabled.bg` are darker since then. Update them only for a change that is meant to reach every
-  // theme, and only after a diff of the full output shows nothing else.
-  it('differs from 0.10.0 only in the dark dialog surface and disabled fill', () => {
+  // the dark `action.disabled` fill and border are darker since then. Update them
+  // only for a change that is meant to reach every theme, and only after a diff of
+  // the full output shows nothing else.
+  it('differs from 0.10.0 only in the dark dialog surface and disabled colors', () => {
     const base = { name: 'acme', primary: '#0f766e' }
     const inputs: Record<string, DefineThemeInput> = {
       ...Object.fromEntries(
@@ -1026,24 +1027,24 @@ describe('defineTheme output without the tokens of 0.11.0', () => {
       return `${label}: ${hash(css)} ${hash(paletteCss.replace(/^.*\n/, ''))}`
     })
     expect(hashes).toEqual([
-      'calm: fb8dfaf1c623ee8c a261e4e24a83fbaa',
-      'vibrant: db9db157c22fc521 bad850673196f2ef',
-      'mono: 79843c1d19ae1e2c 52a9e91815faa5d5',
-      'primary: c9dc071fde3bbedc f719dc68b5e8f0d0',
-      'neutralTint: 11e316723969b2fd 3beef777b1fc175a',
-      'status: 82799a35ed7ece53 1dd321ecd10acad9',
-      'roundness: 5f68ea05ec3cd43b 7d049427ad564dda',
-      'density: 791e173fe8badd5a 61a37c8436885c7e',
-      'motionIntensity: 3f1101bdcaad149b 7313f91514dd8064',
-      'elevation: 2cbeaa0f2fa8ca6f 0bc21bc2c214fa1e',
-      'gradient: cfc9aa5699531cbe 05c2896a90d86a29',
-      'interactivity: cc2ee2394a82c23d af485d95181d58fb',
-      'ink: 28dee01155c2d919 6005822dca1d988a',
-      'print: 2dd5d2b0e0b116c3 bf79a9b981c2d5fa',
-      'chartScaleHue: 804f4b9fdefc7695 2a067028f5f3c058',
-      'overrides: a4bb59dfdeac22b0 64d7c682c91fba9c',
-      'fontFamily: 974cdfeab611ac89 3150e8b338855f0b',
-      'monoFamily: f9479ed726cd43f6 a5ff8b2ac1bcfb74',
+      'calm: 997ba55e756cc054 2ce05fd8172f4c3e',
+      'vibrant: bbb080b4dedd58df cfd7613e039f0eba',
+      'mono: 3644f8d40cf28c64 c74b0ba654993763',
+      'primary: 3f39045c7794cb25 00fa641152841413',
+      'neutralTint: fa627a15795a7c06 fe4823ade507437c',
+      'status: 2e9fca0dd8c0cef7 97e619b2ec460331',
+      'roundness: 0fd7ad20d3686a0b 02c1770f9b3d8193',
+      'density: 0f0ca3f269385b4d 7cd8a95cafd8f1e7',
+      'motionIntensity: 1990c37ac06deaf5 83b5275e82f86a13',
+      'elevation: 983d21affb01246f bd3c28cb50a6b52f',
+      'gradient: 0c95c5c9e44bc8a8 c64c8462ddee734e',
+      'interactivity: 3d59935e938fe89a 6a13398fcbc96936',
+      'ink: 9e3eacf730cb449e 04477ba02e4b8f0d',
+      'print: 4478b2781ba93ab9 3bbfb10bbc78ec2e',
+      'chartScaleHue: 28a882655444c4ac 03cc95a9775afb0e',
+      'overrides: c5c2e2563ddb218d 83a38fdb2bcbce95',
+      'fontFamily: 3f41637ecc309e80 ca38a751414c66f5',
+      'monoFamily: c96729deca6903de a6c763fb160b2806',
     ])
   })
 })

@@ -569,7 +569,7 @@
       },
       "border": {
         "$type": "color",
-        "$value": "{color.neutral.dark.700}"
+        "$value": "{color.neutral.dark.800}"
       }
     },
     "highlight": {
