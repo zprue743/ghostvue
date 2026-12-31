@@ -1689,11 +1689,54 @@ To remove the chevron without replacing it, set `content: none` on the
 button's `::after`. The glyph stays hidden.
 
 The sort button fills its header cell and keeps the mark next to the label,
-on the same edge as the column's cell text. For a numeric column, end-align
-the header cell and its values with `text-align: end`, and set
-`justify-content: flex-end` on that header's sort button. A column that holds
-only the selection checkbox or the expand button is as wide as that control
-and the cell padding.
+on the same edge as the column's cell text. With several sorted columns, the
+rank sits between the label and the mark. A column that holds only the
+selection checkbox or the expand button is as wide as that control and the cell
+padding.
+
+The toolbar, the bulk action bar, and the footer use the text size of the
+cells, so text that you put in their slots needs no size of its own. What you
+put in `#toolbar` sits above these bars and keeps the size of the page.
+
+#### Numeric columns
+
+End-align amounts, so that they end on one line and sizes compare at a glance.
+Align the heading with them. Body cells carry no column id, so align the value
+in its cell slot:
+
+```vue
+<!-- invoices, columns, and currency come from your own script setup. -->
+<GhostDataTable
+  class="invoices"
+  :data="invoices"
+  :columns="columns"
+  :get-row-id="(row) => row.id"
+  aria-label="Invoices"
+>
+  <GhostDataTablePreset :columns="columns">
+    <template #amount="{ value }">
+      <span class="amount">{{ currency.format(value) }}</span>
+    </template>
+  </GhostDataTablePreset>
+</GhostDataTable>
+```
+
+```css
+.amount {
+  display: block;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoices :deep(th[data-column-id='amount']) {
+  text-align: end;
+}
+
+/* Only for a column that sorts. */
+.invoices :deep(th[data-column-id='amount'] > button) {
+  justify-content: flex-end;
+}
+```
 
 <!-- @generated docs-api:styling/ghost-data-table begin -->
 

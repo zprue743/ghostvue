@@ -102,6 +102,26 @@ test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () 
     await expect(page.getByRole('status')).toHaveText('8 invoices')
   })
 
+  for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+    test(`bars use the text size of the cells at ${density} density`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.goto(
+        `${playgroundUrl}/examples.html?id=data-table/themed-invoices&theme=default&density=${density}`,
+      )
+      const cell = page
+        .getByRole('table', { name: 'Invoices' })
+        .getByRole('cell', { name: 'INV-1048', exact: true })
+      await expect(cell).toBeVisible()
+      const size = await cell.evaluate(
+        (node) => getComputedStyle(node).fontSize,
+      )
+      await expect(page.getByText('2 selected')).toHaveCSS('font-size', size)
+      await expect(page.getByRole('status')).toHaveCSS('font-size', size)
+    })
+  }
+
   test('navigates and operates the themed preset with native table focus @cross-browser', async ({
     page,
     playgroundUrl,

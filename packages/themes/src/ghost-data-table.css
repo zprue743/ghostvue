@@ -56,6 +56,8 @@
       align-items: center;
       gap: var(--ghost-space-gap-sm);
       min-inline-size: 0;
+      /* The size of the cells, not the page's: the bars are parts of the table. */
+      font-size: var(--ghost-type-size-sm);
     }
 
     &
@@ -286,7 +288,6 @@
         /* Multi-sort rank: decorative (aria-hidden), kept beside the mark. */
         & > :where(button) > :where([data-part='sort-priority']) {
           flex: none;
-          margin-inline-start: auto;
           min-inline-size: var(--ghost-action-icon-size);
           padding-inline: var(--ghost-space-inset-xs);
           border: var(--ghost-border-hairline-width) solid
