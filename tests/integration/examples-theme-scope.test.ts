@@ -23,20 +23,28 @@ const OWN_THEME_HOST: Readonly<Record<string, string>> = {
     'is the control that chooses the theme of its own section',
 }
 
+/*
+ * Strings are matched too, and kept, so that `accept="image/*"` does not open
+ * a comment that hides the markup after it.
+ */
+const STRING_OR_COMMENT =
+  /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/[^\n]*/g
+
 function withoutComments(source: string): string {
-  return source
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-    .replaceAll(/^\s*\/\/.*$/gm, '')
+  return source.replaceAll(
+    STRING_OR_COMMENT,
+    (_match, text: string | undefined) => text ?? '',
+  )
 }
 
 /*
- * The class by name, or either attribute a palette is chosen with. A quoted
- * or space-separated `ghost-theme` is a class list or a class string; a
- * leading dot is a selector, which styles a host and does not make one.
+ * The class by name, or an attribute that chooses a palette or a mode, static,
+ * bound or in a `v-bind` object. A quoted or space-separated `ghost-theme` is
+ * a class list or a class string; a leading dot or bracket is a selector,
+ * which styles a host and does not make one.
  */
 const THEME_HOST =
-  /(?<=["'`\s])ghost-theme(?=["'`\s])|\sdata-ghost-theme=|setAttribute\(\s*['"]data-ghost-theme/
+  /(?<=["'`\s])ghost-theme(?=["'`\s])|[\s:'"]data-ghost-(?:theme|mode)(?:=|['"]\s*:)|setAttribute\(\s*['"]data-ghost-(?:theme|mode)/
 
 function setsThemeHost(id: string): boolean {
   const source = readFileSync(
@@ -55,11 +63,29 @@ describe('examples and theme hosts', () => {
     expect([...own].sort()).toEqual(Object.keys(OWN_THEME_HOST).sort())
   })
 
-  it('finds a class, a class binding and a palette attribute', () => {
-    expect(THEME_HOST.test('<div class="ghost-theme date-picker">')).toBe(true)
-    expect(THEME_HOST.test("const host = 'ghost-theme'")).toBe(true)
-    expect(THEME_HOST.test('<div data-ghost-theme="calm">')).toBe(true)
-    expect(THEME_HOST.test('<div class="ghost-themed-scope">')).toBe(false)
-    expect(THEME_HOST.test('.ghost-theme .card {}')).toBe(false)
+  it('finds a class and a palette or mode attribute', () => {
+    for (const source of [
+      '<div class="ghost-theme date-picker">',
+      "const host = 'ghost-theme'",
+      '<div data-ghost-theme="calm">',
+      '<div :data-ghost-theme="theme">',
+      `<div v-bind="{ 'data-ghost-theme': theme }">`,
+      '<div data-ghost-mode="dark">',
+    ]) {
+      expect(THEME_HOST.test(source), source).toBe(true)
+    }
+    for (const source of [
+      '<div class="ghost-themed-scope">',
+      '.ghost-theme .card {}',
+      "[data-ghost-theme='calm'] .card {}",
+    ]) {
+      expect(THEME_HOST.test(source), source).toBe(false)
+    }
+  })
+
+  it('reads past a string that looks like the start of a comment', () => {
+    const source = '<input accept="image/*"><div class="ghost-theme"></div> */'
+    expect(THEME_HOST.test(withoutComments(source))).toBe(true)
+    expect(withoutComments('a /* ghost-theme */ <!-- b --> c')).toBe('a   c')
   })
 })
