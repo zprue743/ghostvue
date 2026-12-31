@@ -115,7 +115,8 @@ Headless exports from `@ghostvue/vue`:
   set with shared selection)
 - `useGhostDropdownMenu` (composable for open state and IDs)
 - `useGhostMenuCollection`, `getMenuItems`, `focusFirstMenuItem`,
-  `focusLastMenuItem`, `MENU_ITEM_SELECTOR` (shared menu keyboard utilities)
+  `focusLastMenuItem` (shared menu keyboard utilities; the selector they use is
+  internal since 0.12.0)
 - Types: props, exposed handles, placement/flip/shift options,
   `UseGhostDropdownMenuOptions`, and `UseGhostDropdownMenuReturn`. The exported
   `GhostDropdownMenuContext` and `GhostDropdownMenuRadioGroupContext` types

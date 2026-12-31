@@ -109,6 +109,35 @@ short style block is a starting point to copy: it turns the trigger's marker and
 frames the panel through the `[data-state="open"]` hook, and dims a disabled
 trigger.
 
+### Your own markup with `useGhostCollapsible` {#use-ghost-collapsible}
+
+`useGhostCollapsible` from `@ghostvue/vue` holds the open state and gives you
+two ids that match on the server and in the browser. You set the ARIA attributes:
+
+```vue
+<script setup lang="ts">
+import { useGhostCollapsible } from '@ghostvue/vue'
+
+const { isOpen, toggle, triggerId, contentId } = useGhostCollapsible()
+</script>
+
+<template>
+  <button
+    :id="triggerId"
+    type="button"
+    :aria-expanded="isOpen"
+    :aria-controls="contentId"
+    @click="toggle"
+  >
+    Advanced settings
+  </button>
+  <div :id="contentId" :hidden="!isOpen">Request timeout: 30 seconds</div>
+</template>
+```
+
+It also returns `open` and `close`. To control the state, pass `open` and
+`onOpenChange`; `defaultOpen` sets only how it starts.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-collapsible begin -->
