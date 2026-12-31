@@ -102,8 +102,8 @@
     display: grid;
     gap: var(--ghost-space-gap-sm);
     grid-template-columns: minmax(0, 1fr);
-    padding-block-end: var(--ghost-space-inset-xs);
-    padding-inline: var(--ghost-space-inset-xs);
+    /* Keep the first code block clear of the focused trigger's outline. */
+    padding: var(--ghost-space-inset-xs);
   }
 
   /* The built-in payloads share one reading surface. Stop at the direct

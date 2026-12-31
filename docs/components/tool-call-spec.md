@@ -347,7 +347,8 @@ and `data-decision` (`approve` or `reject`) on the approval group once settled.
 
 The themed recipe separates calls with a fine rule. Only a call waiting for
 approval gets a bordered surface. Input and result each have a quiet fill,
-without nested borders. Long names and status labels wrap independently.
+without nested borders. The input leaves room for the trigger's focus ring.
+Long names and status labels wrap independently.
 The status is a soft badge, neutral for pending, rejected and cancelled,
 accent for running, warning for
 awaiting approval, success for complete, danger for failed. Approve is the solid

@@ -56,6 +56,19 @@ test.describe('GhostToolCall', () => {
     await expect(approveIn(request)).toBeVisible()
     const input = request.locator('[data-part="input"] [data-part="viewport"]')
     await expect(input).toContainText('since 14:08 UTC')
+    await waitForAnimationsToSettle(page, "[data-part='content']")
+    await details(request).focus()
+    await expect(details(request)).toBeFocused()
+    const ringBottom = await details(request).evaluate((el) => {
+      const style = getComputedStyle(el)
+      const width = Number.parseFloat(style.outlineWidth)
+      const offset = Number.parseFloat(style.outlineOffset)
+      return el.getBoundingClientRect().bottom + offset + width
+    })
+    const inputTop = await request
+      .locator('[data-part="input"]')
+      .evaluate((el) => el.getBoundingClientRect().top)
+    expect(inputTop).toBeGreaterThanOrEqual(ringBottom)
     const name = details(request).locator('[data-part="name"]')
     const status = details(request).locator('[data-part="status"]')
     for (const direction of ['ltr', 'rtl']) {
