@@ -98,7 +98,10 @@ the inner radio.
 <GhostExample id="radio-group/themed" />
 
 The themed wrapper adds `size` on the group (layout density). Item radios pick
-up the default ring and dot styles.
+up the default ring and dot styles. A radio that comes first in its `<label>`, or first
+and right before it, lines up with the fields above it, like the
+[checkbox](/components/checkbox#themed-use). A horizontal group makes room for that.
+With a `gap` of your own on a horizontal group, use at least `--ghost-space-gap-lg`.
 
 ### Error state {#error}
 

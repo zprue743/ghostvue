@@ -89,7 +89,7 @@ const purge = ref(false)
 /* Cells keep about 11rem each and wrap to fewer columns when narrow. */
 .themed__grid {
   display: grid;
-  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-md);
+  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-lg);
   grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
 }
 

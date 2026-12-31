@@ -121,7 +121,7 @@ const {
       <GhostTagsInput
         aria-label="Long label"
         class="tags-long"
-        :default-value="['Needs a review from the platform team']"
+        :default-value="['Needs a review from the platform team before the release']"
         style="inline-size: 180px"
       />
       <div v-for="size in sizes" :key="size" class="row">

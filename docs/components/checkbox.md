@@ -59,6 +59,14 @@ Visual props exist only on the themed wrapper:
 The hit target uses `--ghost-control-size-*-min`. The painted box uses
 `--ghost-action-icon-size`. Corners use `--ghost-radius-sm`. Color comes from
 `--ghost-action-*-*` by tone.
+
+The hit target is wider than the painted box. When the checkbox comes first in its
+`<label>`, or first and right before it, the empty part hangs out at the start, so the
+box lines up with the labels and fields above it. In a row, leave at least
+`--ghost-space-gap-lg` before such a label, or the target reaches over the control
+before it. A checkbox on its own, as in a table cell, stays in the middle of its target.
+To turn this off, set `margin-inline-start: 0` on the checkbox.
+
 You can also import the stylesheet and wrap unstyled checkboxes in
 `.ghost-theme` when you want a region of headless components to pick up the
 defaults. See the [default theme guide](../themes/default.md).

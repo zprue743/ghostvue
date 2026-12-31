@@ -143,7 +143,8 @@
       align-items: center;
       display: flex;
       flex-wrap: wrap;
-      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+      gap: var(--ghost-space-gap-sm)
+        calc(var(--ghost-space-gap-lg) + var(--ghost-space-gap-sm));
     }
 
     &
@@ -166,6 +167,14 @@
       flex-wrap: wrap;
       gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
       min-inline-size: 0;
+    }
+
+    /* The first radio's target hangs out of its label, toward the name. */
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='combinator']) {
+      column-gap: var(--ghost-space-gap-lg);
     }
 
     /* The NOT checkbox stays on the line of its label; the text wraps. */
