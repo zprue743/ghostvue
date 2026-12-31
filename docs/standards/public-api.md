@@ -175,8 +175,7 @@ const time = shallowRef<Time | undefined>()
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
   items keep `checked` with `defaultChecked`.
   [`GhostTabs` always has a selected tab](/specs/tabs#always-selected), so its
-  parent cannot clear it. One gap is left to close: `useGhostCalendar` reports
-  `undefined` when code clears the date, although it accepts `null`.
+  parent cannot clear it.
 - **Checked by.** The component's controlled and uncontrolled Vue tests, and
   `no-undeclared-v-model` in the ESLint plugin for consumers. Nothing checks
   that each model has a default; the manifest lists both, so `pnpm manifests`

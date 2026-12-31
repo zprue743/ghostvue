@@ -81,7 +81,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > shows in a day becomes part of that day's name. See
 > [Text in the name of a day](#calendar-cell-text).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an empty calendar reports `null` from code. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** an empty calendar reports `null` from code. See
 > [An empty calendar reports `null`](#calendar-null-amendment).
 
 ## Purpose and user problems
@@ -913,8 +913,8 @@ of the scheduler can show marks but no titles, or is left out of 0.10.0.
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet. It changes a
-> type, so it is a breaking change for some strict apps.
+> Implemented. It changes a type, so it is a breaking change for some strict
+> apps.
 
 **User task.** An app has a "Clear" button beside a calendar that it built with `useGhostCalendar`.
 
@@ -944,8 +944,6 @@ app, and development reports [GHOST001](../warnings.md#ghost001). `GhostDatePick
 | Setting `undefined` and `null` both clear                                     | One of them throws or is ignored              | Unit                                          |
 | `update:modelValue` of `GhostCalendar` keeps its type                         | Strict templates of every app get an error    | Strict-template fixture, both packages        |
 | Date picker and date-time picker report as before                             | A cleared field reports twice                 | Existing tests, unchanged                     |
-
-Not tried yet.
 
 ### Compatibility {#calendar-null-compatibility}
 

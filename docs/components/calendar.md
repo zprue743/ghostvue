@@ -124,7 +124,7 @@ handler of your own, `GhostCalendarModelValue<'range'>` names the emitted type.
 
 Use `shallowRef` and not `ref`: `ref` unwraps the date class and loses its type.
 
-## Activation events and controlled empty
+## Activation events and controlled empty {#clear-from-code}
 
 `GhostCalendar` emits `select` with the activated `CalendarDate` once for every
 accepted activation, after `update:modelValue`. It also fires when the date is
@@ -141,6 +141,12 @@ Bind `:model-value="null"` to keep the calendar controlled while empty.
 and `update:modelValue` proposals change nothing until the parent applies
 them. Resetting the bound value to `null` clears a pending range start, which
 is how **Clear dates** works in the studio example.
+
+With `useGhostCalendar`, set `calendar.modelValue.value = null` to clear the
+selection; `undefined` does the same. `onValueChange` then reports `null`, or
+`[]` for several dates, so a `ref` that stores each report keeps the calendar
+controlled. Reading `calendar.modelValue.value` still gives `undefined` for an
+empty calendar.
 
 ```vue
 <GhostCalendar

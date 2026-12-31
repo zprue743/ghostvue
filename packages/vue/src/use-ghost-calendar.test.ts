@@ -3,10 +3,23 @@ import {
   CalendarDateTime,
   startOfWeek,
 } from '@internationalized/date'
-import { describe, expect, it, vi } from 'vitest'
-import { ref, shallowRef } from 'vue'
+import { mount } from '@vue/test-utils'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest'
+import { defineComponent, nextTick, ref, shallowRef } from 'vue'
 
-import { isCalendarRangeValue, type GhostCalendarValue } from './ghost-calendar'
+import {
+  isCalendarRangeValue,
+  type GhostCalendarValue,
+  type UseGhostCalendarReturn,
+} from './ghost-calendar'
 import { useGhostCalendar } from './use-ghost-calendar'
 
 describe('useGhostCalendar keyboard focus', () => {
@@ -135,8 +148,8 @@ interface RangeValue {
   end: CalendarDate
 }
 
-function describeValue(value: GhostCalendarValue): string {
-  if (value === undefined) {
+function describeValue(value: GhostCalendarValue | null): string {
+  if (value === null || value === undefined) {
     return 'empty'
   }
   if (isCalendarRangeValue(value)) {
@@ -256,7 +269,7 @@ describe('useGhostCalendar select callback', () => {
 
 describe('useGhostCalendar controlled-empty modelValue', () => {
   it('treats null as controlled empty and ignores unapplied proposals', () => {
-    const proposals: GhostCalendarValue[] = []
+    const proposals: (GhostCalendarValue | null)[] = []
     const onSelect = vi.fn()
     const api = useGhostCalendar({
       modelValue: null,
@@ -308,12 +321,13 @@ describe('useGhostCalendar controlled-empty modelValue', () => {
       defaultVisibleMonth: JUNE_2024,
       onValueChange: (value) => {
         proposals.push(describeValue(value))
-        model.value = isCalendarRangeValue(value)
-          ? {
-              start: new CalendarDate(2024, 6, value.start.day),
-              end: new CalendarDate(2024, 6, value.end.day),
-            }
-          : null
+        model.value =
+          value && isCalendarRangeValue(value)
+            ? {
+                start: new CalendarDate(2024, 6, value.start.day),
+                end: new CalendarDate(2024, 6, value.end.day),
+              }
+            : null
       },
     })
 
@@ -343,16 +357,123 @@ describe('useGhostCalendar controlled-empty modelValue', () => {
     expect(api.modelValue.value).toBeUndefined()
   })
 
-  it('normalizes null to undefined in emitted proposals when clearing', () => {
+  const clears = [
+    ['null', null],
+    ['undefined', undefined],
+  ] as const
+  const selections = [
+    ['single', new CalendarDate(2024, 6, 4)],
+    [
+      'range',
+      {
+        start: new CalendarDate(2024, 6, 4),
+        end: new CalendarDate(2024, 6, 8),
+      },
+    ],
+  ] as const
+
+  describe.each(selections)('clearing a %s selection', (mode, selected) => {
+    it.each(clears)('reports null once for a %s write', (_name, empty) => {
+      const onValueChange = vi.fn()
+      const api = useGhostCalendar({
+        selectionMode: mode,
+        defaultValue: selected,
+        onValueChange,
+      })
+
+      api.modelValue.value = empty
+
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith(null)
+      expect(api.modelValue.value).toBeUndefined()
+      expect(api.getCellState(new CalendarDate(2024, 6, 4))).toBe('none')
+
+      // Clearing what is already empty reports nothing, with either value.
+      api.modelValue.value = null
+      api.modelValue.value = undefined
+      expect(onValueChange).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('reports nothing when a calendar that never had a date is cleared', () => {
+    const onValueChange = vi.fn()
+    const api = useGhostCalendar({ onValueChange })
+
+    api.modelValue.value = null
+    api.modelValue.value = undefined
+
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  it('reports an empty list, not null, for several dates', () => {
     const onValueChange = vi.fn()
     const api = useGhostCalendar({
-      modelValue: new CalendarDate(2024, 6, 4),
+      selectionMode: 'multiple',
+      defaultValue: [new CalendarDate(2024, 6, 4)],
       onValueChange,
     })
 
-    api.modelValue.value = undefined
+    api.selectDate(new CalendarDate(2024, 6, 4))
 
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(undefined)
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith([])
+  })
+})
+
+describe('useGhostCalendar cleared from code', () => {
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    warn.mockRestore()
+  })
+
+  /** An app that stores every report, as one with its own calendar does. */
+  function mountApp(start: CalendarDate | null | undefined) {
+    const stored = shallowRef<GhostCalendarValue | null>(start)
+    let calendar: UseGhostCalendarReturn<'single'> | undefined
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          calendar = useGhostCalendar<'single'>({
+            modelValue: stored,
+            defaultValue: new CalendarDate(2024, 6, 4),
+            onValueChange: (value) => {
+              stored.value = value
+            },
+          })
+          return () => null
+        },
+      }),
+    )
+    if (!calendar) throw new Error('Not mounted')
+    return { stored, calendar, wrapper }
+  }
+
+  it.each([
+    ['a date, cleared with null', new CalendarDate(2024, 6, 4), null],
+    ['a date, cleared with undefined', new CalendarDate(2024, 6, 4), undefined],
+    ['only a default, cleared with null', undefined, null],
+    ['only a default, cleared with undefined', undefined, undefined],
+  ])('stays controlled and empty: %s', async (_name, start, empty) => {
+    const { stored, calendar, wrapper } = mountApp(start)
+
+    calendar.modelValue.value = empty
+    await nextTick()
+
+    expect(stored.value).toBeNull()
+    expect(calendar.modelValue.value).toBeUndefined()
+
+    // Still the app's value: its next write shows, and so does the next pick.
+    stored.value = new CalendarDate(2024, 6, 12)
+    await nextTick()
+    expect(describeValue(calendar.modelValue.value)).toBe('2024-06-12')
+    calendar.selectDate(new CalendarDate(2024, 6, 18))
+    await nextTick()
+    expect(describeValue(stored.value)).toBe('2024-06-18')
+    expect(warn).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })
 
@@ -360,7 +481,7 @@ describe('useGhostCalendar emitted dates', () => {
   it('emits both ends of a range without a time', () => {
     const start = new CalendarDateTime(2024, 6, 10, 9, 30)
     const supplied = { start, end: start }
-    const onValueChange = vi.fn<(value: GhostCalendarValue) => void>()
+    const onValueChange = vi.fn<(value: GhostCalendarValue | null) => void>()
     const api = useGhostCalendar({
       selectionMode: 'range',
       modelValue: supplied,
@@ -370,8 +491,8 @@ describe('useGhostCalendar emitted dates', () => {
     api.selectDate(new CalendarDate(2024, 6, 14))
 
     const value = onValueChange.mock.calls[0]?.[0]
-    expect(isCalendarRangeValue(value)).toBe(true)
-    if (isCalendarRangeValue(value)) {
+    expect(value && isCalendarRangeValue(value)).toBe(true)
+    if (value && isCalendarRangeValue(value)) {
       expect(value.start).toBeInstanceOf(CalendarDate)
       expect(value.end).toBeInstanceOf(CalendarDate)
       expect([value.start.toString(), value.end.toString()]).toEqual([
