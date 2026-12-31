@@ -1203,7 +1203,7 @@ the sentence "A diff without changed lines has no table, so it shows no threads"
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> Implemented in [PR #0](https://github.com/zprue743/ghostvue/pull/0).
+> Implemented in [PR #1449](https://github.com/zprue743/ghostvue/pull/1449).
 
 ### Problem {#diff-start-problem}
 
