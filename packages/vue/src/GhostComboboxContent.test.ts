@@ -58,3 +58,40 @@ describe('GhostComboboxContent size properties', () => {
     }
   })
 })
+
+describe('GhostComboboxContent list semantics', () => {
+  async function openList(multiple: boolean, options: readonly string[]) {
+    const wrapper = mount(
+      () =>
+        h(GhostCombobox, { multiple }, () => [
+          h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+          h(GhostComboboxContent, { portal: false }, () =>
+            options.map((value) =>
+              h(GhostComboboxOption, { key: value, value }, () => value),
+            ),
+          ),
+        ]),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await flushPromises()
+    await wrapper
+      .get('[data-part="input"]')
+      .trigger('keydown', { key: 'ArrowDown' })
+    await flushPromises()
+    return wrapper.get('[data-part="listbox"]')
+  }
+
+  it('says that several options can be chosen, with multiple only', async () => {
+    const several = await openList(true, ['Apple'])
+    expect(several.attributes('aria-multiselectable')).toBe('true')
+    const one = await openList(false, ['Apple'])
+    expect(one.attributes('aria-multiselectable')).toBeUndefined()
+  })
+
+  it('leaves it out while there is no option, as the element is no listbox then', async () => {
+    const empty = await openList(true, [])
+    expect(empty.attributes('role')).toBeUndefined()
+    expect(empty.attributes('aria-multiselectable')).toBeUndefined()
+  })
+})

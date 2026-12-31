@@ -89,7 +89,7 @@ decisions.
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** `data-tone` on an item, and a quieter trigger. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** `data-tone` on an item, and a quieter trigger. See
 > [Status look of an item](#item-tone-amendment).
 
 ## Purpose and user problems
@@ -991,7 +991,7 @@ component offers no props for them, and `addFiles` takes files from any source.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented.
 > Where the text above differs, this section replaces it.
 
 In a queue "Uploaded", "Failed" and "Canceled" look the same. The upload is the app's

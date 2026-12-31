@@ -1,10 +1,15 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/collapsible.css": 1200,
+    "@ghostvue/themes/recipes/collapsible.css": 1400,
     "@ghostvue/themes:GhostCollapsible": 1000,
     "@ghostvue/themes:GhostCollapsibleContent": 2100,
     "@ghostvue/vue:GhostCollapsible": 1000,
     "@ghostvue/vue:GhostCollapsibleContent": 2000,
     "@ghostvue/vue:GhostCollapsibleTrigger": 1400
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 67,
+    "@ghostvue/themes/components": 67,
+    "@ghostvue/themes/default.css": 427
   }
 }

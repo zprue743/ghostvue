@@ -46,8 +46,11 @@ keeps each heading clear of the panel edge.
 ## Active section behavior {#active-section}
 
 The active link has `aria-current="location"` and `data-state="active"`. The
-themed recipe paints it in the default text color at semibold weight, while
-the other links stay muted.
+themed recipe paints it in the default text color, with a mark on the line at
+the start edge, while the other links stay muted. No link changes its width
+when it becomes active. To indent the links of a deeper level, set
+`padding-inline-start` on the link and not on the item, so that the mark stays
+on the line.
 
 - **Reading line.** The active section is the last one, in link order, whose
   start edge has crossed the probe line. `probeOffset` defaults to `0.4`:

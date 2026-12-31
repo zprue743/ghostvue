@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
+import { waitForExamplePreview } from '../support/examples'
 import { playgroundTest } from '../support/playground'
 
 test.describe('GhostScrollSpy', () => {
@@ -171,3 +172,91 @@ for (const fontSize of [undefined, '24px']) {
     },
   )
 }
+
+for (const forcedColors of ['none', 'active'] as const) {
+  playgroundTest(
+    `a mark on the line shows the current section and no link changes width, forced colors ${forcedColors}`,
+    async ({ page, playgroundUrl }) => {
+      await page.emulateMedia({ forcedColors, reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'scroll-spy/themed',
+      )
+      const rail = preview.getByRole('navigation', { name: 'Article sections' })
+      const measure = () =>
+        rail.evaluate((root) => {
+          const line = getComputedStyle(root)
+          return [...root.querySelectorAll('a')].map((link) => {
+            const mark = getComputedStyle(link, '::before')
+            const marked = mark.content !== 'none'
+            return {
+              width: link.getBoundingClientRect().width,
+              // From the outer edge of the line to that of the mark.
+              gap: marked
+                ? link.getBoundingClientRect().left +
+                  Number.parseFloat(mark.left) -
+                  root.getBoundingClientRect().left
+                : null,
+              visible:
+                marked &&
+                mark.backgroundColor !== line.borderInlineStartColor &&
+                Number.parseFloat(mark.width) >
+                  Number.parseFloat(line.borderInlineStartWidth),
+              current: link.getAttribute('aria-current') === 'location',
+            }
+          })
+        })
+
+      const widths = (await measure()).map(({ width }) => width)
+      for (const name of ['Ramp up traffic', 'Clean up the flag']) {
+        const link = rail.getByRole('link', { name })
+        await link.click()
+        await expect(link).toHaveAttribute('aria-current', 'location')
+        const links = await measure()
+        expect(links.map(({ width }) => width)).toEqual(widths)
+        expect(links.filter(({ current }) => current)).toHaveLength(1)
+        for (const { current, visible, gap } of links) {
+          expect(visible).toBe(current)
+          expect(gap).toBe(current ? 0 : null)
+        }
+      }
+    },
+  )
+}
+
+playgroundTest(
+  'in a horizontal rail the mark is below its own link',
+  async ({ page, playgroundUrl }) => {
+    for (const forcedColors of ['none', 'active'] as const) {
+      await page.emulateMedia({ forcedColors, reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'scroll-spy/themed',
+      )
+      const link = preview.locator('.ghost-scroll-spy-link[aria-current]')
+      await expect(link).toHaveCount(1)
+      const mark = await link.evaluate((element) => {
+        element
+          .closest('.ghost-scroll-spy')
+          ?.setAttribute('data-orientation', 'horizontal')
+        const { left, right, bottom, height, width } = getComputedStyle(
+          element,
+          '::before',
+        )
+        const { width: linkWidth } = element.getBoundingClientRect()
+        return {
+          edges: [left, right, bottom],
+          thin: Number.parseFloat(height) < 5,
+          full: Math.abs(Number.parseFloat(width) - linkWidth) < 1,
+        }
+      })
+      expect(mark).toEqual({
+        edges: ['0px', '0px', '0px'],
+        thin: true,
+        full: true,
+      })
+    }
+  },
+)

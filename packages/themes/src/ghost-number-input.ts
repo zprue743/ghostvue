@@ -102,6 +102,11 @@ const GhostNumberInputComponent = defineComponent({
           class: ['ghost-themed-scope', 'ghost-number-input-frame', frameClass],
           style: frameStyle,
           'data-block': props.block ? '' : undefined,
+          // Buttons without a slot, whose sign the recipe draws.
+          'data-signs':
+            (['decrement', 'increment'] as const)
+              .filter((name) => !(name in slots))
+              .join(' ') || undefined,
         },
         [
           h(

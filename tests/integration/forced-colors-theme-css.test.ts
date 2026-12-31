@@ -91,10 +91,7 @@ const cases: readonly {
   {
     file: 'ghost-number-input.css',
     reason: 'replaces the box-shadow focus ring with an outline',
-    expected: [
-      'outline: var(--ghost-focus-ring-width) solid Highlight',
-      'color: GrayText',
-    ],
+    expected: ['outline-color: Highlight', 'color: GrayText'],
   },
   {
     file: 'ghost-collapsible.css',

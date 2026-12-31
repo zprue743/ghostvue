@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/tree.css": 1500,
+    "@ghostvue/themes/recipes/tree.css": 1690,
     "@ghostvue/themes:GhostTree": 5200,
     "@ghostvue/vue:GhostTree": 4900,
     "@ghostvue/vue:GhostTreeGroup": 1800,
@@ -11,6 +11,7 @@
   "sharedGrowth": {
     "@ghostvue/themes": 2190,
     "@ghostvue/themes/components": 2190,
+    "@ghostvue/themes/default.css": 420,
     "@ghostvue/vue": 2210
   }
 }

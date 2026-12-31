@@ -152,6 +152,39 @@
   }
 
   /*
+   * A `ghost` button has no visible box, so its label lines up with the text
+   * above when it starts the row. The hover fill stays inside the alert. In
+   * forced colors the button has a border.
+   */
+  @media (forced-colors: none) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-inline-alert
+          > [data-part='actions'],
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-inline-alert
+          > [data-part='actions']
+          > .ghost-themed-scope:first-child,
+        .ghost-inline-alert[data-themed] > [data-part='actions'],
+        .ghost-inline-alert[data-themed]
+          > [data-part='actions']
+          > .ghost-themed-scope:first-child
+      )
+      > :where(
+        .ghost-button[data-variant='ghost']:first-child:not([data-part='close'])
+      ) {
+      margin-inline-start: max(
+        -1 *
+          (
+            var(--_ghost-button-padding-inline) +
+              var(--ghost-border-hairline-width)
+          ),
+        -1 * var(--ghost-space-inset-sm)
+      );
+    }
+  }
+
+  /*
    * A button in `actions` with `data-part="close"` sits in the top corner at
    * the inline end, centered on the first line. It leaves the flow, so the
    * alert keeps an inline padding as wide as a `sm` or `md` icon button.
@@ -230,6 +263,21 @@
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-danger-border);
     --_ghost-inline-alert-accent: var(--_ghost-accent-danger);
+    /*
+     * Toned text, as in the success and warning alerts. The share is that of
+     * soft buttons and badges, which keeps 4.5:1 on the soft fill.
+     */
+    --_ghost-inline-alert-title-color: var(
+      --ghost-inline-alert-foreground,
+      color-mix(
+        in oklab,
+        var(--_ghost-inline-alert-accent, var(--_ghost-inline-alert-tone-color))
+          75%,
+        var(--ghost-surface-fg)
+      )
+    );
+    --_ghost-inline-alert-color: var(--_ghost-inline-alert-title-color);
+    --_ghost-inline-alert-message-color: var(--_ghost-inline-alert-title-color);
   }
 
   /* Status tones use the status fg/bg pair as GhostBadge does; solid swaps it. */

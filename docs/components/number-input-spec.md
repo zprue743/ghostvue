@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > repeat. See [Range and steppers](#number-input-amendment), which wins where it differs
 > from the text above it.
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** one frame around the number and its buttons. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** one frame around the number and its buttons. See
 > [One frame](#number-frame-amendment).
 
 ## Purpose and user problems
@@ -310,8 +310,7 @@ Styling hooks:
 - Input: class `ghost-number-input__input`, `data-part="input"`
 - Buttons: class `ghost-number-input__button`, `data-part="decrement"` | `"increment"`
 
-Themed recipe lays out flex row; input recipe reuses control tokens aligned with
-`ghost-input`.
+The themed recipe draws [one frame](#number-frame-amendment) with the control tokens of `ghost-input`.
 
 ## Environment behavior
 
@@ -497,7 +496,8 @@ package total has to be raised together with the other `0.9.0` work.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and
+> implemented in PR [#1467](https://github.com/zprue743/ghostvue/pull/1467).
 > Where the text above differs, this section replaces it.
 
 The two buttons are gray boxes with a gap on both sides of the input, so one field looks like three. This changes

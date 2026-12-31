@@ -46,8 +46,9 @@ no text. Do not put a button or link in these slots.
 
 <GhostExample id="number-input/themed" />
 
-`size` scales the field and its stepper buttons, and `block` stretches the
-control to the width of its container. Without `block`, the control fits about
+The number and its stepper buttons share one frame, as tall as a `GhostInput` of
+the same size. `size` scales the whole frame, and `block` stretches it to the
+width of its container. Without `block`, the control fits about
 eight digits in a toolbar or table cell and fills a `GhostField`; see
 [form control widths](../themes/default.md#form-control-widths). `class` and
 `style` go to a frame around the whole control, so an `inline-size` there sizes
@@ -180,6 +181,8 @@ const {
   min: 1,
   max: 10,
   name: 'seats',
+  decrementLabel: 'Fewer seats',
+  incrementLabel: 'More seats',
   element,
   formInput,
 })

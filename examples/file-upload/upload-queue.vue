@@ -15,6 +15,7 @@ import {
   GhostFileUploadItemRemove,
   GhostFileUploadList,
   GhostFileUploadTrigger,
+  GhostIcon,
   GhostProgress,
 } from '@ghostvue/themes'
 
@@ -144,6 +145,20 @@ const summary = computed(() => {
   return `${String(done)} of ${String(all.length)} files uploaded.${names && ` Failed: ${names}.`}`
 })
 
+/** The edge and the words of a status get the color of its tone. */
+const tones: Partial<Record<Upload['status'], string>> = {
+  done: 'success',
+  failed: 'danger',
+}
+
+const icons: Record<Upload['status'], string[]> = {
+  waiting: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18', 'M12 7v5l3 2'],
+  uploading: ['M12 20V5', 'M6 11l6 -6l6 6'],
+  done: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18', 'M8 12l3 3l5 -6'],
+  failed: ['M12 4l9 16h-18z', 'M12 10v4', 'M12 17v.01'],
+  canceled: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18', 'M6 6l12 12'],
+}
+
 function statusText(file: File): string {
   const { status, percent } = uploadOf(file)
   return {
@@ -166,11 +181,16 @@ function statusText(file: File): string {
         v-for="{ id, file } in entries"
         :key="id"
         :file="file"
+        :data-tone="tones[uploadOf(file).status]"
         class="upload-queue__item"
       >
         <div class="upload-queue__file">
           <span>{{ file.name }}</span>
-          <span class="upload-queue__status">{{ statusText(file) }}</span>
+          <!-- Never only a color: the words and the icon differ too. -->
+          <span data-part="item-status" class="upload-queue__status">
+            <GhostIcon :path="icons[uploadOf(file).status]" />
+            {{ statusText(file) }}
+          </span>
           <div class="upload-queue__bar">
             <GhostProgress
               v-if="uploadOf(file).status === 'uploading'"
@@ -224,9 +244,12 @@ function statusText(file: File): string {
 }
 
 .upload-queue__status {
-  color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-xs);
   font-variant-numeric: tabular-nums;
+}
+
+.upload-queue__item:not([data-tone]) .upload-queue__status {
+  color: var(--ghost-text-muted);
 }
 
 /* Keeps its height, so that no button moves when a bar comes or goes. */
