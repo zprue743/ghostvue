@@ -80,7 +80,7 @@ const messages = {
           placeholder="INV-10001"
           spellcheck="false"
         />
-        <GhostComboboxContent :offset="6" class="invoice-list">
+        <GhostComboboxContent class="invoice-list">
           <GhostComboboxGroup v-if="matches.length > 0">
             <GhostComboboxLabel>Invoices</GhostComboboxLabel>
             <GhostComboboxVirtualOptions v-slot="{ item }" :items="matches">

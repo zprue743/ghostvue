@@ -14,6 +14,10 @@ stays open while focus is inside. Press `Escape` to dismiss it; focus inside the
 card returns to its trigger. Put essential information on the page so it remains
 available without opening the preview.
 
+The themed card opens 6px below its trigger and is centered on it. Set `placement` or
+`offset` on `GhostHoverCardContent` to move it, for example `placement="bottom-start"`
+to line up the start edges.
+
 ## Touch screens {#touch}
 
 A hover card is for a mouse and a keyboard, and has no tap behavior of its own.

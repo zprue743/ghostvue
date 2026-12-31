@@ -385,25 +385,29 @@ withDefaults(defineProps<{ block?: boolean }>(), { block: false })
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
+> [PR #1464](https://github.com/zprue743/ghostvue/pull/1464).
 
 A popup that hangs from a trigger has the same distance and the same edge in every component, without a
-prop. Today the themed distance is 0px in most components and 4px in the date picker, and the examples set 4, 6, 8 or
-12 by hand. With 0px the popup covers the trigger's focus ring. The ring reaches 4px from the trigger, so
+prop. Before 0.12.0 the themed distance was 0px in most components and 4px in the date picker, and the examples set
+4, 6, 8 or 12 by hand. With 0px the popup covers the trigger's focus ring. The ring reaches 4px from the trigger, so
 4px still touches it.
 
-| Themed content part                                                                                    | `offset` | `placement`                                                                          |
-| ------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------ |
-| Select, Combobox, Tree select, Dropdown menu, Menubar, Date picker, Time picker, Color picker, Mention | `6`      | `bottom-start`. New for Tree select, Dropdown menu and Color picker (`bottom` today) |
-| Popover, Hover card                                                                                    | `6`      | `bottom`, as today                                                                   |
-| Tooltip                                                                                                | `6`      | `top`, as today                                                                      |
+| Themed content part                                                                                    | `offset` | `placement`                                                                           |
+| ------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------- |
+| Select, Combobox, Tree select, Dropdown menu, Menubar, Date picker, Time picker, Color picker, Mention | `6`      | `bottom-start`. New for Tree select, Dropdown menu and Color picker (`bottom` before) |
+| Popover, Hover card                                                                                    | `6`      | `bottom`, as before                                                                   |
+| Tooltip                                                                                                | `6`      | `top`, as before                                                                      |
 
 - `offset` and `placement` on the content part win, `:offset="0"` too. `undefined` means the default.
 - When the popup flips to the other side it keeps the distance.
 - The defaults are the theme's. Headless parts keep theirs, because their app draws the trigger and its ring.
+- Components that draw both the trigger and the popup use the same distance and edge, also without a theme: the hidden
+  levels of a breadcrumb, the preview of a citation, and the lists and calendars in the board, the query builder, the
+  Gantt and the Scheduler.
 - Context menus open at the pointer, and submenus beside their item. Both stay as they are. So does the navigation menu, whose
   panel belongs to its bar.
-- Each specification of these families gets a line with the new default when it is built.
+- Each specification of these families has a line with the default.
 
 | Must hold                                                                              | Would break it                          | Evidence                                                      |
 | -------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------- |

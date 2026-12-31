@@ -80,7 +80,7 @@ const messages = {
           placeholder="INV-1001"
           spellcheck="false"
         />
-        <GhostComboboxContent :offset="6">
+        <GhostComboboxContent>
           <GhostComboboxGroup v-if="shown.length > 0">
             <GhostComboboxLabel>{{ groupLabel }}</GhostComboboxLabel>
             <GhostComboboxOption

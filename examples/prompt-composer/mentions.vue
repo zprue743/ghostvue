@@ -211,7 +211,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           >
             <GhostSelectValue />
           </GhostSelectTrigger>
-          <GhostSelectContent :offset="6">
+          <GhostSelectContent>
             <GhostSelectOption
               v-for="option in models"
               :key="option.value"

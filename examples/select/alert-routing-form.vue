@@ -110,7 +110,7 @@ function onOwnerChange(): void {
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in severities"
                   :key="option.value"
@@ -130,7 +130,7 @@ function onOwnerChange(): void {
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in channels"
                   :key="option.value"
@@ -159,7 +159,7 @@ function onOwnerChange(): void {
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="option in owners"
                   :key="option.value"

@@ -43,6 +43,9 @@ The styled parts use the recipes of the select, the input and the tree. If you
 import theme CSS per component, add `select.css`, `input.css`, `tree.css` and
 `tree-select.css`.
 
+The themed list opens 6px from its trigger, lined up with its start edge (the right
+edge in RTL). Set `placement` or `offset` on `GhostTreeSelectContent` to move it.
+
 ## Items {#items}
 
 ```ts
@@ -322,3 +325,11 @@ The themed trigger also takes `size` (`sm`, `md` or `lg`, default `md`) and
 | `strategy`  | `Strategy` `'absolute' \| 'fixed'`                                                                                                                                               | `"absolute"` | CSS positioning strategy.                                                                                   |
 
 <!-- @generated docs-api:vue/ghost-tree-select-content end -->
+
+<!-- @generated docs-api:themes/ghost-tree-select-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-tree-select-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostTreeSelectContent` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-tree-select-content end -->

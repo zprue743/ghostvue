@@ -35,7 +35,7 @@ const GhostHoverCardContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostHoverCardOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostHoverCardFlipOptions>,

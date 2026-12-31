@@ -380,7 +380,7 @@ function describeTicket({ workspace, labels }: Ticket): string {
               <GhostSelectTrigger aria-labelledby="qb-saved-picker-label">
                 <GhostSelectValue />
               </GhostSelectTrigger>
-              <GhostSelectContent :offset="6">
+              <GhostSelectContent>
                 <GhostSelectOption
                   v-for="filter in savedFilters"
                   :key="filter.id"
@@ -429,7 +429,7 @@ function describeTicket({ workspace, labels }: Ticket): string {
               >
                 Actions
               </GhostDropdownMenuTrigger>
-              <GhostDropdownMenuContent placement="bottom-end" :offset="4">
+              <GhostDropdownMenuContent placement="bottom-end">
                 <GhostDropdownMenuItem @select="item.duplicate()">
                   Duplicate
                 </GhostDropdownMenuItem>

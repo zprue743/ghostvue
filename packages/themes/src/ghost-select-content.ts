@@ -30,7 +30,7 @@ const GhostSelectContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostSelectOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostSelectFlipOptions>,

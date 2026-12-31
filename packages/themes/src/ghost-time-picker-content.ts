@@ -26,7 +26,7 @@ const GhostTimePickerContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostComboboxOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostComboboxFlipOptions>,

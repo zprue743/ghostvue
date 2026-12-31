@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "handwritten",
+  "name": "GhostTimePickerContent",
+  "package": "@ghostvue/themes",
+  "status": "beta",
+  "description": "Themed GhostTimePickerContent with the ghost-time-picker-content surface. The list opens 6px below the field, lined up with its start edge.",
+  "summary": "List of times below the field.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker",
+    "wraps": {
+      "name": "GhostTimePickerContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostComboboxOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the field, in pixels or as Floating UI offsets. 6px keeps the list clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or null before mount and while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered list surface. It scrolls when its times do not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-selected",
+      "aria-disabled"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the available height amendment, written in the date picker specification, on 2026-12-27, as written in PR #1321: https://github.com/zprue743/ghostvue/pull/1321. Implemented in PR #1326: https://github.com/zprue743/ghostvue/pull/1326. On 2026-12-31 zprue743 approved the amendment for one frame around input and trigger, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation."
+  }
+}

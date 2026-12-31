@@ -404,7 +404,7 @@ function loadText(row: WorkloadRow): string {
               :aria-label="`More actions for ${card.title}`"
               >More</GhostDropdownMenuTrigger
             >
-            <GhostDropdownMenuContent placement="bottom-start" :offset="4">
+            <GhostDropdownMenuContent>
               <GhostDropdownMenuItem
                 v-if="card.columnId === sprint.id"
                 @select="board?.openMove(card.id, { toColumnId: 'backlog' })"

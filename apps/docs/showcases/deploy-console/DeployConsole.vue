@@ -549,7 +549,6 @@ function setTab(value: string): void {
           <GhostMenubarContent
             class="deploy-console-layer"
             aria-label="Deployment"
-            :offset="6"
           >
             <GhostMenubarItem
               :disabled="!selectedActions.includes('promote')"
@@ -576,11 +575,7 @@ function setTab(value: string): void {
           <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm"
             >View</GhostMenubarTrigger
           >
-          <GhostMenubarContent
-            class="deploy-console-layer"
-            aria-label="View"
-            :offset="6"
-          >
+          <GhostMenubarContent class="deploy-console-layer" aria-label="View">
             <GhostMenubarRadioGroup
               :model-value="tab"
               @update:model-value="setTab"
@@ -610,11 +605,7 @@ function setTab(value: string): void {
             size="sm"
             >Go</GhostMenubarTrigger
           >
-          <GhostMenubarContent
-            class="deploy-console-layer"
-            aria-label="Go"
-            :offset="6"
-          >
+          <GhostMenubarContent class="deploy-console-layer" aria-label="Go">
             <GhostMenubarItem
               aria-haspopup="dialog"
               @select="openPaletteFromMenu"

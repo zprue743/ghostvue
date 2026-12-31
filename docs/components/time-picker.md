@@ -52,6 +52,9 @@ you don't need to install `@internationalized/date`.
 `GhostTimePickerTrigger` and `GhostTimePickerContent` are optional. Without the
 content, the field is a plain text input.
 
+The themed list opens 6px from the field, lined up with its start edge (the right edge
+in RTL). Set `placement` or `offset` on `GhostTimePickerContent` to move it.
+
 ## What people can type {#typed-text}
 
 | Text                        | Meaning                                                |
@@ -383,3 +386,11 @@ belong to `GhostTimePicker`.
 | `option` | `disabled: boolean`, `selected: boolean`, `text: string`, `time: Time` | Content of one time. Defaults to its text. |
 
 <!-- @generated docs-api:vue/ghost-time-picker-content end -->
+
+<!-- @generated docs-api:themes/ghost-time-picker-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-time-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostTimePickerContent` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-time-picker-content end -->

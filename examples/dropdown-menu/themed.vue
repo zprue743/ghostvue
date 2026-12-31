@@ -68,7 +68,7 @@ function resetView(): void {
       >
         View
       </GhostDropdownMenuTrigger>
-      <GhostDropdownMenuContent placement="bottom-end" :offset="4">
+      <GhostDropdownMenuContent placement="bottom-end">
         <GhostDropdownMenuGroup :aria-labelledby="showLabelId">
           <GhostDropdownMenuLabel :id="showLabelId"
             >Show</GhostDropdownMenuLabel

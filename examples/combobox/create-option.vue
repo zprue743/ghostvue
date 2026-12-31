@@ -112,7 +112,7 @@ function clear(): void {
               Clear
             </GhostButton>
           </div>
-          <GhostComboboxContent :offset="6">
+          <GhostComboboxContent>
             <GhostComboboxOption
               v-for="match in matches"
               :key="match.id"

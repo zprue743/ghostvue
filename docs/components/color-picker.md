@@ -29,6 +29,9 @@ The styled parts use the recipes of other components. If you import theme CSS pe
 component, add `select.css`, `popover.css`, `slider.css`, `input.css`,
 `color-swatch.css` and `color-picker.css`.
 
+The themed popover opens 6px from its trigger, lined up with its start edge (the right
+edge in RTL). Set `placement` or `offset` on `GhostColorPickerContent` to move it.
+
 ## Values {#values}
 
 The value is a hex color or `null`. The picker takes 3, 4, 6 or 8 digits in any
@@ -298,6 +301,14 @@ The themed trigger also takes `size` (`sm`, `md` or `lg`, default `md`) and
 | `default` | —          | GhostColorPickerPanel and anything around it. |
 
 <!-- @generated docs-api:vue/ghost-color-picker-content end -->
+
+<!-- @generated docs-api:themes/ghost-color-picker-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-color-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostColorPickerContent` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-color-picker-content end -->
 
 ### `GhostColorPickerPanel`
 

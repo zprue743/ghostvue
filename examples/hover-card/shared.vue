@@ -90,7 +90,7 @@ function findCheck(id: string | undefined): Check | undefined {
         </li>
       </ol>
 
-      <GhostHoverCardContent v-slot="{ value }" :offset="8">
+      <GhostHoverCardContent v-slot="{ value }">
         <div v-if="findCheck(value)" class="check-details">
           <strong>{{ findCheck(value)?.title }}</strong>
           <span>{{ findCheck(value)?.note }}.</span>

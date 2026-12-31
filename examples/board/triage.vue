@@ -189,7 +189,7 @@ function teammateRanksLogin(): void {
                 :aria-label="`More actions for ${card.title}`"
                 >More</GhostDropdownMenuTrigger
               >
-              <GhostDropdownMenuContent placement="bottom-end" :offset="4">
+              <GhostDropdownMenuContent placement="bottom-end">
                 <GhostDropdownMenuItem
                   v-if="card.columnId !== 'done'"
                   @select="board?.openMove(card.id, { toColumnId: 'done' })"

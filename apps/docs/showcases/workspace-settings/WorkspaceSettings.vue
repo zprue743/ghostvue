@@ -360,7 +360,7 @@ function confirmDelete(): void {
                     v-bind="field"
                     placeholder="Search regions"
                   />
-                  <GhostComboboxContent placement="bottom-start" :offset="6">
+                  <GhostComboboxContent>
                     <GhostComboboxOption
                       v-for="region in regions"
                       :key="region.value"
@@ -385,7 +385,7 @@ function confirmDelete(): void {
                   <GhostSelectTrigger v-bind="field">
                     <GhostSelectValue />
                   </GhostSelectTrigger>
-                  <GhostSelectContent placement="bottom-start" :offset="6">
+                  <GhostSelectContent>
                     <GhostSelectOption
                       v-for="channel in channels"
                       :key="channel.value"

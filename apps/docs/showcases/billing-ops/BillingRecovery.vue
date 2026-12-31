@@ -363,7 +363,7 @@ async function undo(token: string): Promise<void> {
           <GhostSelectTrigger :aria-labelledby="`${prefix}-next`">
             <GhostSelectValue />
           </GhostSelectTrigger>
-          <GhostSelectContent placement="bottom-start" :offset="6">
+          <GhostSelectContent>
             <GhostSelectOption
               v-for="(label, value) in nextChangeLabels"
               :key="value"

@@ -92,7 +92,7 @@ function onChannelsChange(next: string[]): void {
             <GhostSelectTrigger v-bind="field">
               <GhostSelectValue />
             </GhostSelectTrigger>
-            <GhostSelectContent :offset="6">
+            <GhostSelectContent>
               <GhostSelectOption
                 v-for="option in channels"
                 :key="option.value"

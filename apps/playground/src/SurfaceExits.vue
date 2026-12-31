@@ -124,7 +124,12 @@ function record(name: string, open: boolean): void {
     >
       After
     </button>
-    <button type="button" data-testid="unmount" @click="mounted = false">
+    <button
+      type="button"
+      class="surface-exits-unmount"
+      data-testid="unmount"
+      @click="mounted = false"
+    >
       Unmount
     </button>
     <p data-testid="deleted">{{ deleted }}</p>
@@ -137,5 +142,12 @@ function record(name: string, open: boolean): void {
   block-size: 600px;
   box-sizing: border-box;
   padding: 80px 200px;
+}
+
+/* Where no surface opens over it. */
+.surface-exits-unmount {
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  position: fixed;
 }
 </style>

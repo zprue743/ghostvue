@@ -34,7 +34,6 @@ const reviewers = [
         <GhostPopoverContent
           aria-label="More reviewers"
           placement="bottom-start"
-          :offset="8"
         >
           <ul class="reviewers__list">
             <li

@@ -42,7 +42,7 @@ const summaryLabels = ref<string[]>(['docs', 'perf', 'triage'])
           <GhostSelectTrigger v-bind="field">
             <GhostSelectValue />
           </GhostSelectTrigger>
-          <GhostSelectContent :offset="6">
+          <GhostSelectContent>
             <GhostSelectOption
               v-for="option in labelOptions"
               :key="option.value"
@@ -77,7 +77,7 @@ const summaryLabels = ref<string[]>(['docs', 'perf', 'triage'])
               </template>
             </GhostSelectValue>
           </GhostSelectTrigger>
-          <GhostSelectContent :offset="6">
+          <GhostSelectContent>
             <GhostSelectOption
               v-for="option in labelOptions"
               :key="option.value"

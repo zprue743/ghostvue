@@ -329,7 +329,7 @@ function onTyped(slot: PersonSlot, query: string): void {
                 spellcheck="false"
                 @vue:unmounted="forget(slot.rule.id)"
               />
-              <GhostComboboxContent :offset="6">
+              <GhostComboboxContent>
                 <GhostComboboxOption
                   v-for="person in matchingPeople(slot)"
                   :key="person.id"

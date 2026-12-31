@@ -55,7 +55,7 @@ const reviewers: readonly Reviewer[] = [
           >
             {{ person.name }}
           </GhostHoverCardTrigger>
-          <GhostHoverCardContent placement="bottom-start" :offset="8">
+          <GhostHoverCardContent placement="bottom-start">
             <dl class="reviewer-details">
               <template v-for="item in person.details" :key="item.term">
                 <dt>{{ item.term }}</dt>
@@ -76,7 +76,7 @@ const reviewers: readonly Reviewer[] = [
           >
             Details
           </GhostPopoverTrigger>
-          <GhostPopoverContent placement="bottom-end" :offset="8">
+          <GhostPopoverContent placement="bottom-end">
             <dl class="reviewer-details">
               <template v-for="item in person.details" :key="item.term">
                 <dt>{{ item.term }}</dt>
