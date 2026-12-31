@@ -89,6 +89,58 @@ appears for the first selection.
 Use the parts from `@ghostvue/vue` when your application paints the segments
 and indicator.
 
+### Your own markup with `useGhostSegmentedControl` {#use-ghost-segmented-control}
+
+`useGhostSegmentedControl` from `@ghostvue/vue` holds the pressed segment.
+Register the segments in their order: `selectedIndex` and `itemCount` then tell
+you where to draw an indicator. `useRovingFocus` adds the arrow keys:
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { useGhostSegmentedControl, useRovingFocus } from '@ghostvue/vue'
+
+const views = ['Day', 'Week', 'Month']
+const group = useTemplateRef<HTMLElement>('group')
+const {
+  isPressed,
+  toggle,
+  tabStopValue,
+  registerItem,
+  selectedIndex,
+  itemCount,
+} = useGhostSegmentedControl({ defaultValue: 'Week' })
+
+for (const view of views) registerItem(view, false)
+
+useRovingFocus(group)
+</script>
+
+<template>
+  <div
+    ref="group"
+    role="group"
+    aria-label="Calendar view"
+    :style="{ '--selected': selectedIndex, '--count': itemCount }"
+  >
+    <button
+      v-for="view in views"
+      :key="view"
+      type="button"
+      :aria-pressed="isPressed(view)"
+      :tabindex="tabStopValue === view ? 0 : -1"
+      @click="toggle(view)"
+    >
+      {{ view }}
+    </button>
+  </div>
+</template>
+```
+
+`toggle` keeps the pressed segment pressed, unless you set `deselectable`. Call
+`setItemDisabled` when a segment is disabled, and `unregisterItem` when it
+leaves.
+
 ## API
 
 ### `GhostSegmentedControl`

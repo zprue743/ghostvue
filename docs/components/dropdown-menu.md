@@ -233,6 +233,91 @@ short style block is a starting point to copy: it marks checked items through
 `[data-state="checked"]`, dims `[data-disabled]` items, highlights the focused
 item, and turns the trigger's marker on `[data-state="open"]`.
 
+### Your own markup with `useGhostDropdownMenu` {#use-ghost-dropdown-menu}
+
+`useGhostDropdownMenu` from `@ghostvue/vue` holds the open state and the ids.
+`useGhostMenuCollection` adds the arrow keys, typeahead, `Enter` and `Space` for
+the items, and leaves the first focus to you:
+
+- `focusFirstMenuItem(menu)` and `focusLastMenuItem(menu)` focus the first or
+  last item that is not disabled. They return `false` when there is none.
+- `getMenuItems(menu)` returns those items in order, without the items of a menu
+  nested inside.
+
+```vue
+<script setup lang="ts">
+import { nextTick, useTemplateRef } from 'vue'
+import {
+  focusFirstMenuItem,
+  focusLastMenuItem,
+  useDismissableLayer,
+  useFloating,
+  useGhostDropdownMenu,
+  useGhostMenuCollection,
+} from '@ghostvue/vue'
+
+const trigger = useTemplateRef<HTMLElement>('trigger')
+const menu = useTemplateRef<HTMLElement>('menu')
+
+const { isOpen, open, close, triggerId, contentId } = useGhostDropdownMenu()
+const { x, y, strategy } = useFloating(trigger, menu, {
+  placement: 'bottom-start',
+})
+
+useGhostMenuCollection(menu, { onClose: close })
+useDismissableLayer(menu, {
+  ignore: trigger,
+  onDismiss: (reason) => {
+    close()
+    if (reason === 'escape') trigger.value?.focus()
+  },
+})
+
+async function openMenu(focusItem: (menu: HTMLElement) => boolean) {
+  open()
+  await nextTick()
+  if (menu.value) focusItem(menu.value)
+}
+
+function choose(action: string) {
+  console.log(action)
+  close()
+  trigger.value?.focus()
+}
+</script>
+
+<template>
+  <button
+    :id="triggerId"
+    ref="trigger"
+    type="button"
+    aria-haspopup="menu"
+    :aria-expanded="isOpen"
+    :aria-controls="isOpen ? contentId : undefined"
+    @click="isOpen ? close() : openMenu(focusFirstMenuItem)"
+    @keydown.down.prevent="openMenu(focusFirstMenuItem)"
+    @keydown.up.prevent="openMenu(focusLastMenuItem)"
+  >
+    File
+  </button>
+  <div
+    v-if="isOpen"
+    :id="contentId"
+    ref="menu"
+    role="menu"
+    tabindex="-1"
+    :aria-labelledby="triggerId"
+    :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+  >
+    <div role="menuitem" tabindex="-1" @click="choose('rename')">Rename</div>
+    <div role="menuitem" tabindex="-1" @click="choose('delete')">Delete</div>
+  </div>
+</template>
+```
+
+`Enter` and `Space` click the focused item, so one `click` listener per item is
+enough. A checkbox item handles its own keys.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-dropdown-menu begin -->

@@ -82,6 +82,60 @@ example the application supplies the panel and trigger styles. The panel uses
 short style block is a starting point to copy: it paints an opaque panel and
 turns the trigger's marker through its `[data-state="open"]` hook.
 
+### Your own markup with `useGhostPopover` {#use-ghost-popover}
+
+`useGhostPopover` from `@ghostvue/vue` holds the open state and the ids. It does
+not place the surface, move focus or close on `Escape`. Add those with
+`useFloating`, `useFocusScope` and `useDismissableLayer`, as `GhostPopover` does:
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import {
+  useDismissableLayer,
+  useFloating,
+  useFocusScope,
+  useGhostPopover,
+} from '@ghostvue/vue'
+
+const trigger = useTemplateRef<HTMLElement>('trigger')
+const content = useTemplateRef<HTMLElement>('content')
+
+const { isOpen, close, toggle, triggerId, contentId } = useGhostPopover()
+const { x, y, strategy } = useFloating(trigger, content, { offset: 8 })
+useFocusScope(content)
+useDismissableLayer(content, { onDismiss: close, ignore: trigger })
+</script>
+
+<template>
+  <button
+    :id="triggerId"
+    ref="trigger"
+    type="button"
+    aria-haspopup="dialog"
+    :aria-expanded="isOpen"
+    :aria-controls="isOpen ? contentId : undefined"
+    @click="toggle"
+  >
+    Share
+  </button>
+  <div
+    v-if="isOpen"
+    :id="contentId"
+    ref="content"
+    role="dialog"
+    tabindex="-1"
+    :aria-labelledby="triggerId"
+    :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+  >
+    <button type="button" @click="close">Copy link</button>
+  </div>
+</template>
+```
+
+`ignore` keeps a press on the trigger from closing the popover just before the
+click opens it again.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-popover begin -->

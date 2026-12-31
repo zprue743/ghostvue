@@ -18,7 +18,7 @@
     "export { default as GhostTableRow } from './GhostTableRow.vue'",
     "export { default as GhostTableHeaderCell } from './GhostTableHeaderCell.vue'",
     "export { default as GhostTableCell } from './GhostTableCell.vue'",
-    "export {\n  useGhostTable,\n  useGhostTableCaption,\n  useGhostTableBody,\n  useGhostTableCell,\n  useGhostTableFoot,\n  useGhostTableHead,\n  useGhostTableHeaderCell,\n  useGhostTableRow,\n  mergeGhostTablePartAttrs,\n  type GhostTableRootProps,\n  type GhostTableScrollContainerProps,\n  type GhostTableHeaderCellRootProps,\n} from './use-ghost-table'",
+    "export {\n  useGhostTable,\n  useGhostTableCaption,\n  useGhostTableBody,\n  useGhostTableCell,\n  useGhostTableFoot,\n  useGhostTableHead,\n  useGhostTableHeaderCell,\n  useGhostTableRow,\n  type GhostTableRootProps,\n  type GhostTableScrollContainerProps,\n  type GhostTableHeaderCellRootProps,\n} from './use-ghost-table'",
     "export type {\n  GhostTableCaptionExposed,\n  GhostTableCaptionProps,\n  GhostTableCellExposed,\n  GhostTableCellProps,\n  GhostTableExposed,\n  GhostTableHeaderCellExposed,\n  GhostTableHeaderCellProps,\n  GhostTableHeaderScope,\n  GhostTableProps,\n  GhostTableRowExposed,\n  GhostTableRowProps,\n  GhostTableSectionExposed,\n  GhostTableSectionProps,\n  UseGhostTableHeaderCellOptions,\n  UseGhostTableOptions,\n} from './ghost-table'"
   ],
   "themesBarrel": [

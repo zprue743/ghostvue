@@ -12,8 +12,7 @@
   "vueBarrel": [
     "export { default as GhostLink } from './GhostLink.vue'",
     "export { useGhostLink, type GhostLinkRootProps } from './use-ghost-link'",
-    "export type {\n  GhostLinkElement,\n  GhostLinkExposed,\n  GhostLinkProps,\n  UseGhostLinkOptions,\n} from './ghost-link'",
-    "export { resolveGhostLinkHtmlElement, mergeLinkRel } from './ghost-link'"
+    "export type {\n  GhostLinkElement,\n  GhostLinkExposed,\n  GhostLinkProps,\n  UseGhostLinkOptions,\n} from './ghost-link'"
   ],
   "themesBarrel": [
     "export {\n  GhostLink,\n  type GhostLinkAppearance,\n  type GhostLinkExposed,\n  type GhostLinkSize,\n  type GhostLinkTone,\n  type GhostLinkVariant,\n} from './ghost-link'"

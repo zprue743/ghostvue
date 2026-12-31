@@ -146,8 +146,9 @@ Headless exports from `@ghostvue/vue`:
   or non-compound lists) or behind `GhostScrollSpy`.
 - Pure framework-neutral helpers (generalized from `landing-motion.ts`):
   `resolveScrollSpyActiveIndex`, `resolveScrollSpyProgress`,
-  `resolveScrollSpySegmentProgress`, `resolveScrollSpyTravelDirection`.
-- Context key & types: `ghostScrollSpyContextKey`, `GhostScrollSpyProps`,
+  `resolveScrollSpySegmentProgress`, `resolveScrollSpyTravelDirection`. They and
+  the context key `ghostScrollSpyContextKey` are internal since 0.12.0.
+- Types: `GhostScrollSpyProps`,
   `GhostScrollSpySlotProps`, `GhostScrollSpyExposed`, `GhostScrollSpyListProps`,
   `GhostScrollSpyItemProps`, `GhostScrollSpyLinkProps`,
   `GhostScrollSpyHistoryMode`, `GhostScrollSpyOrientation`,

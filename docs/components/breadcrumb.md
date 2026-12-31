@@ -134,6 +134,30 @@ wrapping line and styles the parts through their `data-part` hooks (`list`,
 `item`, `link`, `separator`, `page`), with system-color fallbacks so it stays
 readable without a theme.
 
+### Your own markup with `useGhostBreadcrumb` {#use-ghost-breadcrumb}
+
+`useGhostBreadcrumb` from `@ghostvue/vue` returns `rootProps` for a `<nav>` that
+you render yourself: the name of the landmark, and the hooks that styles select
+on. `ariaLabel` replaces the name "Breadcrumb". You add the list, and
+`aria-current="page"` on the current page:
+
+```vue
+<script setup lang="ts">
+import { useGhostBreadcrumb } from '@ghostvue/vue'
+
+const { rootProps } = useGhostBreadcrumb({ ariaLabel: 'Project path' })
+</script>
+
+<template>
+  <nav v-bind="rootProps">
+    <ol>
+      <li><a href="/projects">Projects</a></li>
+      <li><span aria-current="page">Website</span></li>
+    </ol>
+  </nav>
+</template>
+```
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-breadcrumb begin -->

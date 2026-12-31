@@ -107,6 +107,51 @@ styling. The example's short style block is a starting point to copy: it marks
 the open item through the trigger's `[data-state="open"]` hook and dims
 disabled triggers.
 
+### Your own markup with `useGhostAccordion` {#use-ghost-accordion}
+
+`useGhostAccordion` from `@ghostvue/vue` holds which sections are open, by the
+rules of `type` and `collapsible`. You render the headings, buttons and panels
+and set their ARIA attributes:
+
+```vue
+<script setup lang="ts">
+import { useGhostAccordion, useGhostId } from '@ghostvue/vue'
+
+const sections = [
+  { value: 'shipping', title: 'Shipping', text: 'Orders ship in two days.' },
+  { value: 'returns', title: 'Returns', text: 'Return items for 30 days.' },
+]
+
+const id = useGhostId('faq')
+const { isItemOpen, setItemOpen } = useGhostAccordion({
+  type: 'single',
+  collapsible: true,
+  defaultValue: 'shipping',
+})
+</script>
+
+<template>
+  <section v-for="section in sections" :key="section.value">
+    <h3>
+      <button
+        type="button"
+        :aria-expanded="isItemOpen(section.value)"
+        :aria-controls="`${id}-${section.value}`"
+        @click="setItemOpen(section.value, !isItemOpen(section.value))"
+      >
+        {{ section.title }}
+      </button>
+    </h3>
+    <p v-show="isItemOpen(section.value)" :id="`${id}-${section.value}`">
+      {{ section.text }}
+    </p>
+  </section>
+</template>
+```
+
+With `type: 'multiple'`, the value is an array. To control it, pass `modelValue`
+and `onValueChange`.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-accordion begin -->

@@ -122,6 +122,66 @@ card that needs it, because scrolling cuts off a menu rendered inside it with
 A long card is a sign that a [popover](./popover.md) fits better, and what people
 need belongs on the page.
 
+### Your own markup with `useGhostHoverCard` {#use-ghost-hover-card}
+
+`useGhostHoverCard` from `@ghostvue/vue` holds the open state and the ids. The
+delays, the position and closing on `Escape` are yours. This card stays open
+while the pointer moves from the link to the card:
+
+```vue
+<script setup lang="ts">
+import { onUnmounted, useTemplateRef } from 'vue'
+import {
+  useDismissableLayer,
+  useFloating,
+  useGhostHoverCard,
+} from '@ghostvue/vue'
+
+const trigger = useTemplateRef<HTMLElement>('trigger')
+const card = useTemplateRef<HTMLElement>('card')
+
+const { isOpen, open, close, triggerId, contentId } = useGhostHoverCard()
+const { x, y, strategy } = useFloating(trigger, card)
+useDismissableLayer(card, { onDismiss: close, ignore: trigger })
+
+let timer: ReturnType<typeof setTimeout> | undefined
+function schedule(action: () => void, delay: number) {
+  clearTimeout(timer)
+  timer = setTimeout(action, delay)
+}
+onUnmounted(() => {
+  clearTimeout(timer)
+})
+</script>
+
+<template>
+  <a
+    :id="triggerId"
+    ref="trigger"
+    href="/people/ada"
+    @pointerenter="schedule(open, 700)"
+    @pointerleave="schedule(close, 300)"
+    @focus="open"
+    @blur="close"
+  >
+    Ada
+  </a>
+  <div
+    v-if="isOpen"
+    :id="contentId"
+    ref="card"
+    :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+    @pointerenter="schedule(open, 0)"
+    @pointerleave="schedule(close, 300)"
+  >
+    Writes the release notes
+  </div>
+</template>
+```
+
+This card holds only text. For links or buttons inside, use `GhostHoverCard`,
+which also keeps the card open while focus is in it.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-hover-card begin -->

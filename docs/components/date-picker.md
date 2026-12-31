@@ -418,6 +418,106 @@ Today, selected, in-range, outside-month, and unavailable days are styled from
 
 <GhostExample id="date-picker/range" />
 
+### Your own markup with `useGhostDatePicker` {#use-ghost-date-picker}
+
+`useGhostDatePicker` from `@ghostvue/vue` holds the value, the text that is being
+typed, the errors and the open state, by the same rules as `GhostDatePicker`. You
+render the input and the dialog, and `GhostCalendar` can show the month:
+
+```vue
+<script setup lang="ts">
+import { getLocalTimeZone, today } from '@internationalized/date'
+import { useTemplateRef } from 'vue'
+import {
+  GhostCalendar,
+  GhostCalendarGrid,
+  GhostCalendarHeader,
+  GhostCalendarHeading,
+  GhostCalendarNextButton,
+  GhostCalendarPrevButton,
+  useFocusScope,
+  useGhostDatePicker,
+  useGhostId,
+} from '@ghostvue/vue'
+
+const popup = useTemplateRef<HTMLElement>('popup')
+const errorId = useGhostId('due-error')
+const now = today(getLocalTimeZone())
+const {
+  calendarValue,
+  commitText,
+  close,
+  displayText,
+  errors,
+  initialVisibleMonth,
+  isOpen,
+  openCalendar,
+  selectCalendarDate,
+  setDraft,
+} = useGhostDatePicker({ locale: 'en-US', today: now })
+
+useFocusScope(popup, { trapped: true })
+
+function onInput(event: Event) {
+  setDraft('single', (event.target as HTMLInputElement).value)
+}
+</script>
+
+<template>
+  <label>
+    Due date
+    <input
+      :value="displayText('single')"
+      :aria-invalid="errors.length > 0"
+      :aria-describedby="errors.length > 0 ? errorId : undefined"
+      @input="onInput"
+      @change="commitText"
+    />
+  </label>
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    :aria-expanded="isOpen"
+    @click="openCalendar"
+  >
+    Choose a date
+  </button>
+  <p v-if="errors.length > 0" :id="errorId">{{ errors[0]?.message }}</p>
+  <div
+    v-if="isOpen"
+    ref="popup"
+    role="dialog"
+    aria-label="Choose a date"
+    tabindex="-1"
+    @keydown.esc="close"
+  >
+    <GhostCalendar
+      :model-value="calendarValue"
+      locale="en-US"
+      :today="now"
+      :default-visible-month="initialVisibleMonth"
+      @select="selectCalendarDate"
+    >
+      <GhostCalendarHeader>
+        <GhostCalendarPrevButton />
+        <GhostCalendarHeading />
+        <GhostCalendarNextButton />
+      </GhostCalendarHeader>
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </div>
+</template>
+```
+
+- Listen to `select` of the calendar and not to `update:modelValue`. The picker
+  decides whether a chosen day becomes the value.
+- With `selectionMode: 'range'`, the parts are `'start'` and `'end'` instead of
+  `'single'`, and `errorsFor(part)` gives the errors of one input.
+- Dates are typed as `2026-03-04`, unless you pass `parse` and `format`.
+- Pass limits such as `minValue` and `isDateDisabled` to the composable and to the
+  calendar.
+- Call `applyFormReset()` from your own `reset` listener.
+
 ## Styling hooks
 
 <!-- @generated docs-api:styling/ghost-date-picker begin -->

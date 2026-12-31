@@ -107,10 +107,10 @@ type GhostTableHeaderScope = 'col' | 'row' | 'colgroup' | 'rowgroup'
 ```
 
 Named ESM exports: each `GhostTable*` SFC, matching `useGhostTable*` composable,
-the `mergeGhostTablePartAttrs` helper the parts use to merge consumer `class`
-and `style` with their hooks, and the types above together with the
-`GhostTable*Props`, `GhostTable*Exposed`, `UseGhostTable*Options`, and
-`GhostTable*RootProps` types.
+and the types above together with the `GhostTable*Props`, `GhostTable*Exposed`,
+`UseGhostTable*Options`, and `GhostTable*RootProps` types. The helper
+`mergeGhostTablePartAttrs`, which the parts use to merge consumer `class` and
+`style` with their hooks, is internal since 0.12.0.
 
 `GhostTable.containHorizontal` when `true` renders:
 

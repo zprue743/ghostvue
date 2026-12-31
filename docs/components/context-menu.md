@@ -103,6 +103,82 @@ Right-click or focus the target and press `Shift+F10` to open. Item keyboard beh
 comes from `useGhostMenuCollection` (shared with `GhostDropdownMenu`). The native
 `contextmenu` event is suppressed only when this menu actually opens.
 
+### Your own markup with `useGhostContextMenu` {#use-ghost-context-menu}
+
+`useGhostContextMenu` from `@ghostvue/vue` holds the open state, the ids and the
+point where the menu opened. `openAtPointer(x, y)` stores the point and opens the
+menu. Pass `virtualReference` to `useFloating` to place the menu there:
+
+```vue
+<script setup lang="ts">
+import { nextTick, useTemplateRef } from 'vue'
+import {
+  focusFirstMenuItem,
+  useDismissableLayer,
+  useFloating,
+  useGhostContextMenu,
+  useGhostMenuCollection,
+} from '@ghostvue/vue'
+
+const area = useTemplateRef<HTMLElement>('area')
+const menu = useTemplateRef<HTMLElement>('menu')
+
+const { isOpen, close, openAtPointer, virtualReference, contentId } =
+  useGhostContextMenu()
+const { x, y, strategy } = useFloating(virtualReference, menu, {
+  placement: 'bottom-start',
+  strategy: 'fixed',
+})
+
+function closeAndReturn() {
+  close()
+  area.value?.focus()
+}
+
+useGhostMenuCollection(menu, { onClose: close })
+useDismissableLayer(menu, { onDismiss: closeAndReturn })
+
+async function openMenu(x: number, y: number) {
+  openAtPointer(x, y)
+  await nextTick()
+  if (menu.value) focusFirstMenuItem(menu.value)
+}
+
+function openFromKeyboard() {
+  const box = area.value?.getBoundingClientRect()
+  if (box) void openMenu(box.left, box.top)
+}
+</script>
+
+<template>
+  <div
+    ref="area"
+    tabindex="0"
+    role="group"
+    aria-label="Canvas"
+    @contextmenu.prevent="openMenu($event.clientX, $event.clientY)"
+    @keydown.shift.f10.prevent="openFromKeyboard"
+  >
+    Right-click here
+  </div>
+  <div
+    v-if="isOpen"
+    :id="contentId"
+    ref="menu"
+    role="menu"
+    aria-label="Canvas"
+    tabindex="-1"
+    :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
+  >
+    <div role="menuitem" tabindex="-1" @click="closeAndReturn">Paste</div>
+  </div>
+</template>
+```
+
+[Dropdown menu](./dropdown-menu.md#use-ghost-dropdown-menu) describes the helpers
+for the items. A long press on a touch screen is yours to add, or use
+`GhostContextMenuTrigger`, which has it.
+
 ### Styling hooks
 
 <!-- @generated docs-api:styling/ghost-context-menu begin -->

@@ -115,6 +115,46 @@ dims disabled options.
 
 <GhostExample id="radio-group/form" />
 
+### Your own markup with `useGhostRadioGroup` {#use-ghost-radio-group}
+
+`useGhostRadioGroup` from `@ghostvue/vue` holds the chosen value. Give all
+radios the same `name`: the browser then handles the arrow keys and submits the
+value.
+
+```vue
+<script setup lang="ts">
+import { useGhostRadioGroup } from '@ghostvue/vue'
+
+const plans = ['Starter', 'Team', 'Business']
+const { name, select, isSelected } = useGhostRadioGroup({
+  name: 'plan',
+  defaultValue: 'Team',
+})
+</script>
+
+<template>
+  <fieldset>
+    <legend>Plan</legend>
+    <label v-for="plan in plans" :key="plan">
+      <input
+        type="radio"
+        :name="name"
+        :value="plan"
+        :checked="isSelected(plan)"
+        @change="select(plan)"
+      />
+      {{ plan }}
+    </label>
+  </fieldset>
+</template>
+```
+
+Register each radio with `registerItem(value, disabled, () => element)` when one
+of them can be disabled, when a parent controls the value and may refuse a
+change, or when the form can be reset. Then `isItemDisabled` knows the state of
+each radio, and `applyFormReset`, called from your `reset` listener, puts the
+radios back to the first value. Call `unregisterItem` when a radio leaves.
+
 ## Styling hooks
 
 <!-- @generated docs-api:styling/ghost-radio-group begin -->

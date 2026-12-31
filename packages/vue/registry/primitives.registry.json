@@ -121,7 +121,7 @@
     "export {\n  useRovingFocus,\n  type RovingOrientation,\n  type TextDirection,\n  type UseRovingFocusOptions,\n} from './use-roving-focus'",
     "export {\n  useDismissableLayer,\n  type DismissableLayerIgnore,\n  type DismissableLayerTarget,\n  type DismissReason,\n  type UseDismissableLayerOptions,\n} from './use-dismissable-layer'",
     "export {\n  useFloating,\n  type UseFloatingOptions,\n  type UseFloatingReturn,\n} from './use-floating'",
-    "export {\n  MENU_ITEM_SELECTOR,\n  focusFirstMenuItem,\n  focusLastMenuItem,\n  getMenuItems,\n  useGhostMenuCollection,\n  type GhostMenuCollectionCloseReason,\n  type UseGhostMenuCollectionOptions,\n} from './use-ghost-menu-collection'",
+    "export {\n  focusFirstMenuItem,\n  focusLastMenuItem,\n  getMenuItems,\n  useGhostMenuCollection,\n  type GhostMenuCollectionCloseReason,\n  type UseGhostMenuCollectionOptions,\n} from './use-ghost-menu-collection'",
     "export {\n  getPaginationRange,\n  type GhostPaginationRangeEntry,\n} from './get-pagination-range'"
   ],
   "vueBarrelOrdered": [

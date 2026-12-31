@@ -155,6 +155,50 @@ Bind `GhostFieldControl` slot props to the spinbutton input through `v-bind`.
 
 The ref exposes `element`, `focus`, `blur`, `increment`, and `decrement`.
 
+### Your own markup with `useGhostNumberInput` {#use-ghost-number-input}
+
+`useGhostNumberInput` from `@ghostvue/vue` returns the attributes and listeners
+of every part, so your elements get the same typing, steps and limits as
+`GhostNumberInput`. Pass both inputs as `element` and `formInput`: the hidden one
+submits the number under `name`, without the format of the visible one.
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { useGhostNumberInput } from '@ghostvue/vue'
+
+const element = useTemplateRef<HTMLInputElement>('element')
+const formInput = useTemplateRef<HTMLInputElement>('formInput')
+const {
+  rootProps,
+  inputProps,
+  hiddenInputProps,
+  decrementProps,
+  incrementProps,
+} = useGhostNumberInput({
+  defaultValue: 2,
+  min: 1,
+  max: 10,
+  name: 'seats',
+  element,
+  formInput,
+})
+</script>
+
+<template>
+  <div v-bind="rootProps">
+    <input ref="element" v-bind="inputProps" aria-label="Seats" />
+    <button v-bind="decrementProps">Fewer</button>
+    <button v-bind="incrementProps">More</button>
+    <input ref="formInput" v-bind="hiddenInputProps" />
+  </div>
+</template>
+```
+
+It also returns the `value` and the functions `increment` and `decrement`. It does
+not listen for a form reset: call `applyFormReset()` from your own `reset`
+listener.
+
 ### Styling hooks
 
 - Root: `ghost-number-input`, `data-part="root"`, optional `data-state`

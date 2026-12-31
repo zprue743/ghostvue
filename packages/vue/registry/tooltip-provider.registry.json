@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostTooltipProvider } from './GhostTooltipProvider.vue'",
-    "export {\n  ghostTooltipProviderContextKey,\n  type GhostTooltipProviderContext,\n  type GhostTooltipProviderProps,\n} from './ghost-tooltip-provider'"
+    "export {\n  type GhostTooltipProviderContext,\n  type GhostTooltipProviderProps,\n} from './ghost-tooltip-provider'"
   ],
   "themesBarrel": [
     "export { GhostTooltipProvider, type GhostTooltipProviderProps } from '@ghostvue/vue'"

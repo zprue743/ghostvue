@@ -121,17 +121,18 @@ SSR and multi-provider trees stay isolated.
 
 Headless exports from `@ghostvue/vue`:
 
-| Export                         | Role                                                                                                                 |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `GhostToastProvider`           | Renderless `provide` / `inject` root; owns toast store, timers, and queue policy for one subtree.                    |
-| `GhostToastViewport`           | Renders the notification region, visible toast stack, and twin screen-reader announcers. Typically one per provider. |
-| `GhostToast`                   | Presentational root for one visible toast item (stable `data-ghost-toast` + part hooks).                             |
-| `GhostToastTitle`              | Short heading / primary line for a toast.                                                                            |
-| `GhostToastDescription`        | Supporting copy (optional).                                                                                          |
-| `GhostToastAction`             | Optional action control (native `<button type="button">`).                                                           |
-| `GhostToastClose`              | Optional dismiss control (native `<button type="button">`).                                                          |
-| `useGhostToast`                | Imperative API: `toast`, `update`, `dismiss`, `dismissAll`, plus reactive read models.                               |
-| `ghostToastProviderContextKey` | Advanced composition / testing.                                                                                      |
+| Export                  | Role                                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `GhostToastProvider`    | Renderless `provide` / `inject` root; owns toast store, timers, and queue policy for one subtree.                    |
+| `GhostToastViewport`    | Renders the notification region, visible toast stack, and twin screen-reader announcers. Typically one per provider. |
+| `GhostToast`            | Presentational root for one visible toast item (stable `data-ghost-toast` + part hooks).                             |
+| `GhostToastTitle`       | Short heading / primary line for a toast.                                                                            |
+| `GhostToastDescription` | Supporting copy (optional).                                                                                          |
+| `GhostToastAction`      | Optional action control (native `<button type="button">`).                                                           |
+| `GhostToastClose`       | Optional dismiss control (native `<button type="button">`).                                                          |
+| `useGhostToast`         | Imperative API: `toast`, `update`, `dismiss`, `dismissAll`, plus reactive read models.                               |
+
+The context key `ghostToastProviderContextKey` is internal since 0.12.0.
 
 Types (representative; exact names follow manifest generation):
 
