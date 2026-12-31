@@ -85,7 +85,7 @@ command registry and no built-in fuzzy search.
 > long lists, with no new API. See
 > [Pages, shortcuts and long lists](#pages-and-shortcuts-amendment).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an opt-in prop that lets Enter run the best match. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** an opt-in prop that lets Enter run the best match. See
 > [Enter runs the best match](#highlight-first-amendment).
 
 ## Purpose and user problems
@@ -840,7 +840,7 @@ replaced by [Long lists](#palette-long-lists), and so is the example that
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437), with decisions C11 and C12.
-> It is not implemented yet.
+> Implemented in [PR #1447](https://github.com/zprue743/ghostvue/pull/1447).
 
 **User task.** Someone types `sett`, sees Settings as the only result, and presses Enter.
 

@@ -1203,7 +1203,7 @@ the sentence "A diff without changed lines has no table, so it shows no threads"
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet.
+> Implemented in [PR #1449](https://github.com/zprue743/ghostvue/pull/1449).
 
 ### Problem {#diff-start-problem}
 
@@ -1250,8 +1250,6 @@ one. Both sides count from 1. The numbers look like places in the files and are 
 | A thread below a line stays when only the start changes                          | A half-written comment is lost     | Vue test, both components                        |
 | A start together with `hunks` is a type error                                    | A start that silently does nothing | Strict-template fixture, both packages           |
 | Without the props nothing changes                                                | A changed snapshot                 | Existing tests                                   |
-
-Not tried yet.
 
 ### Compatibility {#diff-start-compatibility}
 

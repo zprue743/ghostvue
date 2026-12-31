@@ -49,8 +49,15 @@ import { GhostInteractiveSurface } from '@ghostvue/themes'
       <strong>Core sample</strong>
       <small>X-Ray</small>
     </GhostInteractiveSurface>
-    <GhostInteractiveSurface class="pass atlas" :effects="['deep-space']">
-      <template #background><div class="planet" /></template>
+    <!-- The scene is the picture of this card, so it does not wait for a pointer. -->
+    <GhostInteractiveSurface
+      class="pass atlas"
+      :effects="['deep-space']"
+      rest="visible"
+    >
+      <template #background>
+        <div class="sky"><div class="planet" /></div>
+      </template>
       <template #foreground><div class="ridge" /></template>
       <span>Atlas / 12</span>
       <strong>Kepler</strong>
@@ -87,7 +94,7 @@ import { GhostInteractiveSurface } from '@ghostvue/themes'
 .layers {
   position: absolute;
   width: min(48%, 10rem);
-  right: 3%;
+  inset-inline-end: 3%;
   top: 10%;
   color: #f6d6ff;
   pointer-events: none;
@@ -112,12 +119,31 @@ import { GhostInteractiveSurface } from '@ghostvue/themes'
   box-shadow: inset 1px 2px 3px #c4ffff;
 }
 .surface-collection :deep(.atlas) {
+  background: #10142c;
+}
+.sky,
+.sky::before {
+  position: absolute;
+  inset: 0;
+}
+.sky {
+  direction: ltr;
+  background:
+    radial-gradient(ellipse at 88% 45%, #dc758b, transparent 27%),
+    radial-gradient(ellipse at 74% 38%, #7847bd, transparent 58%);
+}
+/* The planet stays opposite the text. */
+[dir='rtl'] .sky,
+[dir='rtl'] .ridge {
+  scale: -1 1;
+}
+/* No stars behind the text. It is always over the scene and has to stay readable. */
+.sky::before {
+  content: '';
   background:
     radial-gradient(circle, #fff9 0.6px, transparent 1px) 0 0 / 31px 41px,
-    radial-gradient(circle, #fff9 0.7px, transparent 1px) 7px 11px / 69px 59px,
-    radial-gradient(ellipse at 88% 45%, #dc758b, transparent 27%),
-    radial-gradient(ellipse at 74% 38%, #7847bd, transparent 58%),
-    #10142c;
+    radial-gradient(circle, #fff9 0.7px, transparent 1px) 7px 11px / 69px 59px;
+  mask-image: linear-gradient(to right, transparent 45%, #000 65%);
 }
 .pass > span:not([data-part]) {
   position: absolute;
@@ -137,7 +163,7 @@ import { GhostInteractiveSurface } from '@ghostvue/themes'
   position: absolute;
   width: min(43%, 9rem);
   aspect-ratio: 1;
-  right: 5%;
+  inset-inline-end: 5%;
   top: 14%;
   border-radius: 50%;
 }

@@ -8,6 +8,7 @@ import type { GhostCardProps } from './ghost-card'
 import type {
   GhostInteractiveSurfaceExposed,
   InteractiveEffect,
+  InteractiveSurfaceRest,
 } from './ghost-interactive-surface'
 
 afterEach(() => {
@@ -183,6 +184,71 @@ describe('GhostInteractiveSurface', () => {
     expect(container.querySelector('em')).toBe(scene)
     expect(container.querySelectorAll('button')).toHaveLength(1)
     client.unmount()
+  })
+
+  it('marks artwork that shows at rest, and writes nothing by default', async () => {
+    stubFinePointer()
+    const wrapper = mount(GhostInteractiveSurface, {
+      props: { effects: ['deep-space'] },
+      slots: { background: '<em>Far</em>' },
+    })
+    expect(wrapper.attributes()).not.toHaveProperty('data-rest')
+    await wrapper.setProps({ rest: 'hidden' })
+    expect(wrapper.attributes()).not.toHaveProperty('data-rest')
+
+    const scene = wrapper.get('em').element
+    await wrapper.trigger('pointerenter', { clientX: 19, clientY: 24 })
+    await wrapper.setProps({ rest: 'visible' })
+    expect(wrapper.attributes('data-rest')).toBe('visible')
+    expect(wrapper.attributes('data-state')).toBe('tracking')
+    expect(wrapper.attributes('style')).toContain('19px')
+    expect(wrapper.get('[data-part="face"][inert] em').element).toBe(scene)
+
+    // Without effects there is no artwork to show.
+    await wrapper.setProps({ effects: [] })
+    expect(wrapper.find('[data-part="face"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    expectTypeOf<InteractiveSurfaceRest>().toEqualTypeOf<'hidden' | 'visible'>()
+    expectTypeOf<GhostCardProps>().not.toHaveProperty('rest')
+  })
+
+  it('keeps the off state of resting artwork where tracking is off', async () => {
+    stubFinePointer()
+    for (const query of [
+      '(prefers-reduced-motion: reduce)',
+      '(pointer: coarse)',
+    ]) {
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        matches: media === query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        media,
+      }))
+      const wrapper = mount(GhostInteractiveSurface, {
+        props: { effects: ['deep-space'], rest: 'visible' },
+      })
+      await wrapper.trigger('pointerenter', { clientX: 19, clientY: 24 })
+      expect(wrapper.attributes('data-state')).toBe('off')
+      expect(wrapper.attributes('style')).toContain('--ghost-pointer-nx: 0')
+      wrapper.unmount()
+    }
+  })
+
+  it('ships resting artwork in the server markup', async () => {
+    const html = await renderToString(
+      h(
+        GhostInteractiveSurface,
+        { effects: ['deep-space'], rest: 'visible' },
+        { background: () => h('em', 'Far') },
+      ),
+    )
+    expect(html).toContain('data-rest="visible"')
+    expect(html).toContain('data-state="off"')
+    expect(html).toContain('<em>Far</em>')
+    expect(
+      await renderToString(h(GhostInteractiveSurface, { effects: ['tilt'] })),
+    ).not.toContain('data-rest')
   })
 
   it('renders a glow layer and default spotlight hooks', () => {
