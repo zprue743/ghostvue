@@ -598,6 +598,14 @@ The GhostDataTableColumnResizer for column "{columnId}" is not inside an element
 
 Related: [./components/data-table.md#column-widths-and-pins](./components/data-table.md#column-widths-and-pins)
 
+## GHOST073
+
+**Warning:** More than one GhostDataTable row header column
+
+GhostDataTable columns "{first}" and "{other}" both set rowHeader. Only the first is rendered as the row header.
+
+Related: [./components/data-table.md#row-headers](./components/data-table.md#row-headers)
+
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
 ## GHOST077

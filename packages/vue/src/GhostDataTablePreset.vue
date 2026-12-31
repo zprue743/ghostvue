@@ -827,13 +827,15 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
                   }}</span>
                 </button>
               </GhostTableCell>
-              <GhostTableCell
+              <component
+                :is="cell.isRowHeader ? GhostTableHeaderCell : GhostTableCell"
                 v-for="cell in row.cells"
                 :key="cell.columnId"
                 v-bind="sizing?.cells.get(cell.columnId)"
+                :scope="cell.isRowHeader ? 'row' : undefined"
               >
                 <CellContent :render="() => renderCell(cell)" />
-              </GhostTableCell>
+              </component>
             </GhostTableRow>
             <GhostTableRow v-if="row.isExpanded" v-bind="row.detailRowProps">
               <GhostTableCell :colspan="rendered.columnCount">
