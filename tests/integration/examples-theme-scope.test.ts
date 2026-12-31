@@ -30,11 +30,18 @@ const OWN_THEME_HOST: Readonly<Record<string, string>> = {
 const STRING_OR_COMMENT =
   /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/[^\n]*/g
 
+// Repeated until nothing changes, so that no half of a comment marker is left.
 function withoutComments(source: string): string {
-  return source.replaceAll(
-    STRING_OR_COMMENT,
-    (_match, text: string | undefined) => text ?? '',
-  )
+  let text = source
+  let before: string
+  do {
+    before = text
+    text = text.replaceAll(
+      STRING_OR_COMMENT,
+      (_match, string: string | undefined) => string ?? '',
+    )
+  } while (text !== before)
+  return text
 }
 
 /*
