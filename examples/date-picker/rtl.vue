@@ -17,7 +17,7 @@ const today = new CalendarDate(2026, 11, 17)
 <template>
   <!-- English copy keeps the demo readable; the mirrored calendar and arrow
        keys come from dir="rtl", not from the locale. -->
-  <div class="ghost-theme date-picker-rtl" dir="rtl">
+  <div class="date-picker-rtl" dir="rtl">
     <label for="date-picker-rtl-date">Delivery date</label>
     <span class="date-picker-rtl__row">
       <GhostDatePicker v-model="date" locale="en-US" :today="today">
