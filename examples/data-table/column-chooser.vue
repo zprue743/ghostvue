@@ -207,6 +207,7 @@ function reset(): void {
   <div ref="table">
     <GhostDataTable
       v-model:sorting="sorting"
+      class="invoices"
       :data="invoices"
       :columns="columns"
       :get-row-id="(row) => row.id"
@@ -421,6 +422,9 @@ function reset(): void {
             @resize-end="store"
           />
         </template>
+        <template #id="{ value }">
+          <span class="invoice-id">{{ value }}</span>
+        </template>
         <template #amount="{ value }">
           <span class="invoice-amount">{{ currency.format(value) }}</span>
         </template>
@@ -479,9 +483,24 @@ function reset(): void {
   }
 }
 
-/* Tabular figures keep the decimal places aligned down the column. */
+/* Amounts end on one line, under their heading, so sizes compare at a glance. */
 .invoice-amount {
+  display: block;
+  text-align: end;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.invoices :deep(th[data-column-id='amount']) {
+  text-align: end;
+}
+
+.invoices :deep(th[data-column-id='amount'] > button) {
+  justify-content: flex-end;
+}
+
+/* An invoice number never breaks at its hyphen. */
+.invoice-id {
   white-space: nowrap;
 }
 </style>

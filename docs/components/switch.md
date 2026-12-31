@@ -75,6 +75,10 @@ activation, and is omitted from `FormData`. Read-only stays focusable, sets
 Programmatic `v-model` writes apply in both states. When both flags are set,
 native disabled wins.
 
+With the theme, a disabled switch fades by `--ghost-action-disabled-opacity`. On keeps
+a trace of its tone, and off stays gray. In forced colors, on is a filled gray track
+and off a hollow one.
+
 ## Error state {#error}
 
 <GhostExample id="switch/invalid" />
