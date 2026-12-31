@@ -215,6 +215,10 @@ A disabled `fieldset` around a slider disables it too: the thumbs leave the tab
 order and get `aria-disabled="true"`. Server markup shows them enabled until the
 slider mounts, so also pass `disabled` when that first moment matters.
 
+With the theme, the track and the fill of a disabled slider fade by
+`--ghost-action-disabled-opacity`. The thumb stays solid, so the value is easy to
+read.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 For teams that bring their own design system, the headless `GhostSlider` from
