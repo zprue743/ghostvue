@@ -30,6 +30,16 @@ async function centerOf(target: Locator): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
+async function focusRingBottom(trigger: Locator): Promise<number> {
+  await expect(trigger).toBeFocused()
+  return trigger.evaluate((el) => {
+    const style = getComputedStyle(el)
+    const width = Number.parseFloat(style.outlineWidth)
+    const offset = Number.parseFloat(style.outlineOffset)
+    return el.getBoundingClientRect().bottom + offset + width
+  })
+}
+
 async function expectNoViolations(page: Page, label: string): Promise<void> {
   await waitForAnimationsToSettle(page, "[data-part='content']")
   const results = await new AxeBuilder({ page })
@@ -83,13 +93,7 @@ test.describe('GhostToolCall', () => {
     await expect(input).toContainText('since 14:08 UTC')
     await waitForAnimationsToSettle(page, "[data-part='content']")
     await details(request).focus()
-    await expect(details(request)).toBeFocused()
-    const ringBottom = await details(request).evaluate((el) => {
-      const style = getComputedStyle(el)
-      const width = Number.parseFloat(style.outlineWidth)
-      const offset = Number.parseFloat(style.outlineOffset)
-      return el.getBoundingClientRect().bottom + offset + width
-    })
+    const ringBottom = await focusRingBottom(details(request))
     const inputTop = await request
       .locator('[data-part="input"]')
       .evaluate((el) => el.getBoundingClientRect().top)
@@ -193,11 +197,16 @@ test.describe('GhostToolCall', () => {
     playgroundUrl,
   }) => {
     const history = await waitForExamplePreview(page, playgroundUrl, HISTORY)
-    await details(history).last().focus()
+    const trigger = details(history).last()
+    const retry = history.getByRole('button', {
+      name: 'Retry check_storage_key',
+    })
+    await trigger.focus()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    const ringBottom = await focusRingBottom(trigger)
+    expect((await retry.boundingBox())?.y).toBeGreaterThan(ringBottom)
     await page.keyboard.press('Tab')
-    await expect(
-      history.getByRole('button', { name: 'Retry check_storage_key' }),
-    ).toBeFocused()
+    await expect(retry).toBeFocused()
 
     for (const key of ['Enter', 'Space']) {
       const preview = await waitForExamplePreview(page, playgroundUrl, APPROVAL)

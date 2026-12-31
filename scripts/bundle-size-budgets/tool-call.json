@@ -5,6 +5,6 @@
     "@ghostvue/vue:GhostToolCall": 10800
   },
   "sharedGrowth": {
-    "@ghostvue/themes/default.css": 269
+    "@ghostvue/themes/default.css": 292
   }
 }

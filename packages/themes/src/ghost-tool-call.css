@@ -184,6 +184,16 @@
     padding-inline: var(--ghost-space-inset-xs);
   }
 
+  /* When the payload is closed its padding cannot separate the trigger
+   * from Retry or the approval controls. Leave room for either focus ring. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tool-call[data-state='closed']
+    )
+    > :where([data-part='approval'], [data-part='footer']) {
+    padding-block-start: var(--ghost-space-inset-xs);
+  }
+
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-tool-call
