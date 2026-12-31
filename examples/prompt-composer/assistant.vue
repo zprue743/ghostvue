@@ -431,6 +431,11 @@ form > div:first-child :deep(button) {
 }
 
 @container (inline-size < 18rem) {
+  /* Keep all three touch targets on the same baseline in a narrow sidebar. */
+  form :deep(:is(.ghost-prompt-composer-submit, .ghost-prompt-composer-stop)) {
+    padding-inline: var(--ghost-space-inset-sm);
+  }
+
   form > div:first-child :deep(button) {
     padding-inline: var(--ghost-space-inset-2xs);
   }

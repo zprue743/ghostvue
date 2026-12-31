@@ -337,6 +337,36 @@ test.describe('GhostPromptComposer', () => {
     expect((await boxOf(field)).y).toBeCloseTo(top, 0)
   })
 
+  test('keeps Stop still when a narrow transcript scrolls away from the pending request', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    await input(preview).press('Enter')
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    await expect(
+      log.getByRole('button', { name: 'Approve Read request metrics' }),
+    ).toBeInViewport()
+    const before = await boxOf(stopButton(preview))
+    await log.evaluate((el) => {
+      el.scrollTop = 0
+    })
+    const jump = preview.getByRole('button', { name: 'Jump to latest' })
+    await expect(jump).toBeVisible()
+    expect((await boxOf(stopButton(preview))).y).toBeCloseTo(before.y, 0)
+    for (const control of [jump, stopButton(preview), sendButton(preview)]) {
+      const { width, height } = await boxOf(control)
+      expect(width).toBeGreaterThanOrEqual(44)
+      expect(height).toBeGreaterThanOrEqual(44)
+    }
+    await expect(input(preview)).toBeFocused()
+  })
+
   test('cancels an outstanding approval and rejects the next request independently', async ({
     page,
     playgroundUrl,
