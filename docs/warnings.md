@@ -950,7 +950,7 @@ GhostField with label "{label}" contains no element with its control ID, so the 
 
 Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
 
-<!-- Reserved range GHOST136–GHOST136: GhostDiff -->
+<!-- Reserved range GHOST136–GHOST137: GhostDiff -->
 
 ## GHOST136
 
@@ -959,6 +959,14 @@ Related: [./components/field.md#label-the-control](./components/field.md#label-t
 GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.
 
 Related: [./components/diff.md](./components/diff.md)
+
+## GHOST137
+
+**Warning:** Invalid GhostDiff beforeStart or afterStart
+
+GhostDiff {name} is {value}, which is not a whole number of 1 or more, so that side counts from 1.
+
+Related: [./components/diff.md#excerpts](./components/diff.md#excerpts)
 
 <!-- Reserved range GHOST140–GHOST140: GhostNavigationShell -->
 

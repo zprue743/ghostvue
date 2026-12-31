@@ -99,6 +99,19 @@ export interface GhostDiffProps {
    */
   after: string
   /**
+   * Number of the first line of `before`, 1-based, for an excerpt of a file.
+   * Moves every old line number that is shown or given to a slot. A number
+   * below 1, a fraction or `NaN` warns in development and counts as 1.
+   * @default 1
+   */
+  beforeStart?: number
+  /**
+   * Number of the first line of `after`, 1-based, like `beforeStart` for the
+   * new text.
+   * @default 1
+   */
+  afterStart?: number
+  /**
    * Header title, usually a file name. Also part of the table's accessible
    * name, so pass it when a page has more than one diff. Replaces the native
    * `title` attribute.
@@ -130,12 +143,16 @@ export interface GhostDiffProps {
  */
 export interface GhostDiffHunksProps extends Omit<
   GhostDiffProps,
-  'before' | 'after'
+  'before' | 'after' | 'beforeStart' | 'afterStart'
 > {
   /** Not used with `hunks`. */
   before?: undefined
   /** Not used with `hunks`. */
   after?: undefined
+  /** Not used with `hunks`, which have a start of their own. */
+  beforeStart?: undefined
+  /** Not used with `hunks`, which have a start of their own. */
+  afterStart?: undefined
   /**
    * Changes that are already computed, in order, in place of `before` and
    * `after`. Every given line is shown, also when none of them changed, so

@@ -47,6 +47,8 @@ const {
   after,
   hunks,
   afterLineCount,
+  beforeStart = 1,
+  afterStart = 1,
   title,
   contextLines = 3,
   // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- the manifest records it
@@ -66,6 +68,7 @@ const label = computed(() => text.value.label(title))
 const { diff, rows } = useDiffRows(
   () => ({ before, after, hunks, afterLineCount }),
   () => contextLines,
+  () => ({ beforeStart, afterStart }),
 )
 
 const HEADERS = [

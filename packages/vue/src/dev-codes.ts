@@ -838,13 +838,20 @@ export const ghostCodes = {
       'GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.',
     relatedDocs: './components/field.md#label-the-control',
   },
-  // Reserved range GHOST136–GHOST136: GhostDiff
+  // Reserved range GHOST136–GHOST137: GhostDiff
   GHOST136: {
     level: 'warn',
     title: 'Invalid GhostDiff contextLines',
     message:
       'GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.',
     relatedDocs: './components/diff.md',
+  },
+  GHOST137: {
+    level: 'warn',
+    title: 'Invalid GhostDiff beforeStart or afterStart',
+    message:
+      'GhostDiff {name} is {value}, which is not a whole number of 1 or more, so that side counts from 1.',
+    relatedDocs: './components/diff.md#excerpts',
   },
   // Reserved range GHOST140–GHOST140: GhostNavigationShell
   GHOST140: {
@@ -1638,7 +1645,7 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // The short form of GhostField (docs/components/field.md#label-the-control).
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST127' },
   // GhostDiff (docs/components/diff-spec.md).
-  { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
+  { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST137' },
   // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
   // before it leaves room for components developed at the same time.
   {

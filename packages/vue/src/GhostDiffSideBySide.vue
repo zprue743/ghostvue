@@ -44,6 +44,8 @@ const {
   after,
   hunks,
   afterLineCount,
+  beforeStart = 1,
+  afterStart = 1,
   title,
   contextLines = 3,
   minWidth = 720,
@@ -66,6 +68,7 @@ const label = computed(() => text.value.label(title))
 const { diff, rows } = useDiffRows(
   () => ({ before, after, hunks, afterLineCount }),
   () => contextLines,
+  () => ({ beforeStart, afterStart }),
 )
 const sides = computed(() => toDiffSides(rows.value, diff.value.hunks))
 
