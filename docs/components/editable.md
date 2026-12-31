@@ -26,8 +26,10 @@ keeps the title as its name.
 field saves, and `Escape` restores the old text. The text is saved as typed, so
 trim it yourself if you need to.
 
-The text takes its font from the element around it. `size` changes only the field
-and buttons. Native attributes such as `maxlength` and `autocomplete` go to the
+The text takes its font from the element around it, and keeps it while someone
+edits. On touch screens the field uses at least 16px, so that phones do not zoom
+in. `size` sets the padding and the smallest height of the field, and the
+buttons. Native attributes such as `maxlength` and `autocomplete` go to the
 field, and `class` goes to the root.
 
 ## Refuse a value {#validation}
@@ -207,9 +209,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 `@ghostvue/themes` adds these to the headless `GhostEditable` API, which it forwards:
 
-| Prop    | Type                   | Default | Description                                                       |
-| ------- | ---------------------- | ------- | ----------------------------------------------------------------- |
-| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Size of the field and buttons. The text keeps the font around it. |
-| `block` | `boolean`              | `false` | Fills the available width.                                        |
+| Prop    | Type                   | Default | Description                                                                                                               |
+| ------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `size`  | `'sm' \| 'md' \| 'lg'` | `"md"`  | Padding and smallest height of the field, and size of the buttons. The text keeps the font around it, also while editing. |
+| `block` | `boolean`              | `false` | Fills the available width.                                                                                                |
 
 <!-- @generated docs-api:themes/ghost-editable end -->

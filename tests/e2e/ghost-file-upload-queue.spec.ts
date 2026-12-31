@@ -117,3 +117,36 @@ playgroundTest(
     )
   },
 )
+
+playgroundTest(
+  'file-upload/upload-queue tells its states apart by color, icon and words',
+  async ({ page, playgroundUrl }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'file-upload/upload-queue',
+    )
+    const look = (name: string) =>
+      preview
+        .getByRole('listitem')
+        .filter({ hasText: name })
+        .evaluate((item) => {
+          const status = item.querySelector('[data-part="item-status"]')
+          return {
+            edge: getComputedStyle(item).borderTopColor,
+            icon: status?.querySelector('svg')?.innerHTML,
+            text: status && getComputedStyle(status).color,
+            tone: item.getAttribute('data-tone'),
+            words: status?.textContent.trim(),
+          }
+        })
+    const rows = [
+      await look('logo.svg'),
+      await look('report.pdf'),
+      await look('photo.png'),
+    ]
+    expect(rows.map(({ tone }) => tone)).toEqual(['success', 'danger', null])
+    for (const key of ['edge', 'icon', 'text', 'words'] as const)
+      expect(new Set(rows.map((row) => row[key])).size, key).toBe(3)
+  },
+)

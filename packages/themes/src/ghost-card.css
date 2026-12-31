@@ -18,6 +18,8 @@
     display: block;
     padding: var(--_ghost-card-padding);
     position: relative;
+    /* A card that is a link would underline every line of its content. */
+    text-decoration: none;
   }
 
   /*

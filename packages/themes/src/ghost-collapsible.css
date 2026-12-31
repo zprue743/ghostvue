@@ -39,6 +39,66 @@
     width: 100%;
   }
 
+  /*
+   * Default disclosure mark (collapsible spec, "Default disclosure mark"; ADR
+   * 0013). The accordion's chevron, painted on `::after` with `content: ''`, so
+   * it adds nothing to the button's name. `aria-expanded` carries the state.
+   *
+   * `data-disclosure` is private wiring that only the themed wrapper adds.
+   * Headless triggers get this sheet's frame inside `.ghost-theme` too, and
+   * the parts of reasoning, tool call and accordion carry `data-themed`, so
+   * neither tells which trigger may have a mark.
+   *
+   * The wrapper leaves it out for a host such as GhostButton. An app's component
+   * that renders one puts that control's `ghost-*` class first, and it keeps its
+   * own look too. A direct child with `data-part="expand-indicator"` replaces the
+   * mark.
+   */
+  :where(
+    .ghost-collapsible-trigger[data-disclosure]:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger']),
+        :has(> [data-part='expand-indicator'])
+      )
+  )::after {
+    background: var(--_ghost-collapsible-mark, currentColor);
+    block-size: var(--ghost-action-icon-size);
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+    content: '';
+    flex: none;
+    /* Forced colors replace backgrounds, which would hide the mark. */
+    forced-color-adjust: none;
+    inline-size: var(--ghost-action-icon-size);
+    margin-inline-start: auto;
+    rotate: var(--_ghost-collapsible-turn, none);
+    transition: rotate var(--_ghost-collapsible-turn-duration, 0s)
+      var(--ghost-motion-easing-standard);
+  }
+
+  /* Up and down do not mirror, so right to left needs no rule. */
+  :where(.ghost-collapsible-trigger[data-disclosure][data-state='open']) {
+    --_ghost-collapsible-turn: 180deg;
+  }
+
+  /*
+   * The framed panel right below has no top border, so the trigger's own lower
+   * border is the shared line. By `hidden`, not by state: the corners stay
+   * square until the panel has closed.
+   */
+  :where(
+    .ghost-collapsible-trigger[data-disclosure]:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):has(+ .ghost-collapsible-content:not([hidden], [data-variant='plain']))
+  ) {
+    border-end-end-radius: 0;
+    border-end-start-radius: 0;
+  }
+
   :where(
     .ghost-theme .ghost-collapsible-trigger:focus-visible,
     .ghost-themed-scope .ghost-collapsible-trigger:focus-visible,
@@ -230,6 +290,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    :where(.ghost-collapsible-trigger[data-disclosure]) {
+      --_ghost-collapsible-turn-duration: var(--ghost-motion-duration-fast);
+    }
+
     :where(
       .ghost-theme
         .ghost-collapsible-content:has([data-part='content-inner']):not(
@@ -355,6 +419,19 @@
 
   /* Opacity alone does not survive forced colors; use the system GrayText. */
   @media (forced-colors: active) {
+    :where(.ghost-collapsible-trigger[data-disclosure]) {
+      --_ghost-collapsible-mark: ButtonText;
+    }
+
+    :where(
+      .ghost-collapsible-trigger[data-disclosure]:is(
+          :disabled,
+          [aria-disabled='true']
+        )
+    ) {
+      --_ghost-collapsible-mark: GrayText;
+    }
+
     :where(
       .ghost-theme .ghost-collapsible-trigger:disabled,
       .ghost-themed-scope .ghost-collapsible-trigger:disabled,
