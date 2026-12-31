@@ -53,7 +53,16 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="composer-model">
+  <div
+    class="composer-model"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
     <GhostPromptComposer
       v-model="draft"
       :busy="replying"
@@ -62,48 +71,74 @@ onBeforeUnmount(stop)
       @stop="stop"
     >
       <GhostPromptComposerInput
+        dir="auto"
         aria-label="Message"
         placeholder="Write a prompt"
         enterkeyhint="send"
       />
       <div class="composer-model__tools">
         <!-- `required`: the form does not send until a model is chosen. -->
-        <GhostSelect
-          v-model="model"
-          name="model"
-          required
-          placeholder="Choose a model"
-        >
-          <GhostSelectTrigger aria-label="Model" class="composer-model__select">
-            <GhostSelectValue />
-          </GhostSelectTrigger>
-          <GhostSelectContent :offset="6">
-            <GhostSelectOption
-              v-for="option in models"
-              :key="option.value"
-              :value="option.value"
+        <div>
+          <GhostSelect
+            v-model="model"
+            name="model"
+            required
+            placeholder="Choose a model"
+          >
+            <GhostSelectTrigger
+              aria-label="Model"
+              class="composer-model__select"
             >
-              {{ option.label }}
-            </GhostSelectOption>
-          </GhostSelectContent>
-        </GhostSelect>
-        <span :id="countId" class="composer-model__count">
-          {{ count }}
+              <GhostSelectValue />
+            </GhostSelectTrigger>
+            <GhostSelectContent :offset="6">
+              <GhostSelectOption
+                v-for="option in models"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </GhostSelectOption>
+            </GhostSelectContent>
+          </GhostSelect>
+        </div>
+        <span
+          :id="countId"
+          class="composer-model__count"
+          style="
+            color: var(--ghost-text-muted);
+            flex: 1 1 7rem;
+            min-inline-size: 0;
+            overflow-wrap: anywhere;
+          "
+        >
+          <bdi>{{ count }}</bdi>
         </span>
-        <GhostPromptComposerStop />
-        <GhostPromptComposerSubmit :aria-describedby="countId" />
+        <div
+          style="
+            display: flex;
+            gap: var(--ghost-space-gap-sm);
+            margin-inline-start: auto;
+          "
+        >
+          <GhostPromptComposerStop />
+          <GhostPromptComposerSubmit :aria-describedby="countId" />
+        </div>
       </div>
     </GhostPromptComposer>
-    <p class="composer-model__sent" role="status">{{ sent }}</p>
+    <p
+      class="composer-model__sent"
+      style="margin: 0; min-block-size: 1lh; overflow-wrap: anywhere"
+      role="status"
+    >
+      <bdi>{{ sent }}</bdi>
+    </p>
   </div>
 </template>
 
 <style scoped>
 .composer-model {
-  display: grid;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-sm);
-  max-inline-size: 36rem;
+  container: composer-model / inline-size;
 }
 
 .composer-model__tools {
@@ -117,13 +152,33 @@ onBeforeUnmount(stop)
   inline-size: 11rem;
 }
 
-.composer-model__count {
-  color: var(--ghost-text-muted);
-  flex: 1 1 8rem;
+/* At narrow widths keep Send at the end of a stable second row. */
+@container composer-model (inline-size < 31rem) {
+  .composer-model__tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .composer-model__tools > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .composer-model__select {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
 }
 
-.composer-model__sent {
-  margin: 0;
-  min-block-size: 1lh;
+/* When text is enlarged, leave a full line for the count and wrap actions. */
+@container composer-model (inline-size < 13rem) {
+  .composer-model__tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .composer-model__tools > div:last-child {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-inline-size: 100%;
+  }
 }
 </style>

@@ -142,7 +142,7 @@
       },
       {
         "name": "preview-host",
-        "description": "Host the link leads to, in the default preview. Absent for a relative address."
+        "description": "Destination host below the excerpt in the default preview. Absent for a relative address."
       }
     ],
     "states": [

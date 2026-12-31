@@ -24,6 +24,12 @@
   ],
   "examples": [
     {
+      "id": "prompt-composer/assistant",
+      "title": "Deployment assistant",
+      "description": "Inspect a tool request, approve or reject it, and follow a simulated reply to its source without losing the next draft.",
+      "layer": "themed"
+    },
+    {
       "id": "prompt-composer/text-only",
       "title": "Text and Stop",
       "description": "Write the next question while a simulated reply runs, stop the reply, and send once it has ended.",

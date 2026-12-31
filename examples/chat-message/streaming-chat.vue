@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
+import { onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
 
-import { GhostVisuallyHidden } from '@ghostvue/vue'
+import { GhostVisuallyHidden, useGhostScrollArea } from '@ghostvue/vue'
 import {
   GhostAvatar,
   GhostButton,
@@ -9,7 +9,6 @@ import {
   GhostCheckbox,
   GhostInlineAlert,
   GhostReasoning,
-  GhostScrollArea,
   GhostTextarea,
   type GhostChatMessageStatus,
   type GhostTextareaExposed,
@@ -48,6 +47,8 @@ const CHUNK_MS = 120
 const headingId = useId()
 const hintId = useId()
 
+// One simulated clock for the saved history and new rows, whatever the local time.
+const startedAt = Date.parse('2026-03-02T09:30:00Z')
 let nextId = 1
 const messages = ref<ChatMessage[]>([
   message(ASSISTANT, false, 'Hi! How can I help with your workspace today?'),
@@ -60,7 +61,7 @@ const messages = ref<ChatMessage[]>([
   message(
     ME,
     true,
-    'Workspace "Northwind ops". The last one came on Sunday night.',
+    'The Northstar Studio workspace. The last one came on Sunday night.',
   ),
   message(
     ASSISTANT,
@@ -72,7 +73,13 @@ const messages = ref<ChatMessage[]>([
 
 const draft = ref('')
 const sending = ref(false)
-const following = ref(true)
+// Binding the log directly keeps v-memo in the list's own render, including SSR.
+const log = useTemplateRef<HTMLElement>('log')
+const {
+  rootProps,
+  stuck: following,
+  scrollToBottom,
+} = useGhostScrollArea({ stickToBottom: true }, log)
 const unread = ref(0)
 const announcement = ref('')
 const dropNextReply = ref(false)
@@ -92,6 +99,7 @@ function later(callback: () => void, delay: number): void {
 onBeforeUnmount(() => {
   for (const timer of timers) clearTimeout(timer)
   timers.clear()
+  clearTimeout(clearAnnouncement)
 })
 
 function message(
@@ -100,15 +108,15 @@ function message(
   text: string,
   status: GhostChatMessageStatus = 'complete',
 ): ChatMessage {
-  const minutes = 30 + nextId
+  const id = nextId++
   return {
-    id: nextId++,
+    id,
     author,
     mine,
     status,
     text,
     steps: [],
-    at: `2026-03-02T09:${String(minutes).padStart(2, '0')}:00Z`,
+    at: new Date(startedAt + id * 60_000).toISOString(),
   }
 }
 
@@ -122,10 +130,6 @@ function formatTime(iso: string): string {
   return timeFormat.format(new Date(iso))
 }
 
-function nowIso(): string {
-  return new Date().toISOString()
-}
-
 let clearAnnouncement: ReturnType<typeof setTimeout> | undefined
 
 /**
@@ -136,13 +140,12 @@ let clearAnnouncement: ReturnType<typeof setTimeout> | undefined
  */
 function announce(text: string): void {
   announcement.value = ''
-  if (clearAnnouncement) clearTimeout(clearAnnouncement)
-  later(() => {
+  clearTimeout(clearAnnouncement)
+  clearAnnouncement = setTimeout(() => {
     announcement.value = text
     clearAnnouncement = setTimeout(() => {
       announcement.value = ''
     }, 5000)
-    timers.add(clearAnnouncement)
   }, 100)
 }
 
@@ -155,7 +158,7 @@ function send(): void {
   const text = draft.value.trim()
   if (!text || sending.value) return
 
-  messages.value.push({ ...message(ME, true, text), at: nowIso() })
+  messages.value.push(message(ME, true, text))
   draft.value = ''
   sending.value = true
   // The user's own message is not announced; they just typed it.
@@ -164,10 +167,8 @@ function send(): void {
 
 function startReply(): void {
   sending.value = false
-  const reply: ChatMessage = {
-    ...message(ASSISTANT, false, '', 'typing'),
-    at: nowIso(),
-  }
+  // Each stream holds its own reactive reply, even if a later one finishes first.
+  const reply = reactive(message(ASSISTANT, false, '', 'typing'))
   messages.value.push(reply)
   announce(`${ASSISTANT} is replying`)
 
@@ -176,45 +177,37 @@ function startReply(): void {
   dropNextReply.value = false
   let index = 0
 
-  const findReply = (): ChatMessage | undefined =>
-    messages.value.find((entry) => entry.id === reply.id)
-
   const streamNext = (): void => {
-    const current = findReply()
-    if (!current) return
-
     if (drop && index === 12) {
-      current.status = 'complete'
-      current.failed = true
+      reply.status = 'complete'
+      reply.failed = true
       // Replaces this message's arrival announcement.
       announce('Reply failed')
       return
     }
 
     if (index >= words.length) {
-      current.status = 'complete'
-      announce(`${ASSISTANT} replied: ${preview(current.text)}`)
+      reply.status = 'complete'
+      announce(`${ASSISTANT} replied: ${preview(reply.text)}`)
       if (!following.value) unread.value += 1
       return
     }
 
-    current.text =
-      index === 0 ? (words[0] ?? '') : `${current.text} ${words[index] ?? ''}`
+    reply.text =
+      index === 0 ? (words[0] ?? '') : `${reply.text} ${words[index] ?? ''}`
     index += 1
     later(streamNext, CHUNK_MS)
   }
 
   const showStep = (step: number): void => {
-    const current = findReply()
-    if (!current) return
     const text = STEPS[step]
     if (text === undefined) {
       streamNext()
       return
     }
     // The first summary ends typing: a typing message hides its content.
-    current.status = 'streaming'
-    current.steps.push(text)
+    reply.status = 'streaming'
+    reply.steps.push(text)
     later(() => {
       showStep(step + 1)
     }, STEP_MS)
@@ -232,24 +225,87 @@ function jumpToLatest(event: MouseEvent): void {
   if (button instanceof HTMLElement && button.matches(':focus-visible')) {
     composer.value?.focus()
   }
-  // Setting the model scrolls to the bottom instantly and resumes following.
-  following.value = true
+  // An explicit jump resumes following.
+  scrollToBottom()
   unread.value = 0
 }
 </script>
 
 <template>
-  <section class="chat" :aria-labelledby="headingId">
-    <h2 :id="headingId" class="chat__title">Support chat</h2>
-    <div class="chat__log-frame">
-      <GhostScrollArea
-        v-model:stuck="following"
-        stick-to-bottom
-        label="Conversation"
+  <!-- Reserve room for Jump before the first scroll away from the end. -->
+  <section
+    class="chat"
+    style="
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows:
+        minmax(var(--ghost-control-touch-min), auto) minmax(0, 1fr)
+        auto auto;
+      gap: var(--ghost-space-gap-sm);
+      block-size: 34.5rem;
+      margin-inline: auto;
+      max-inline-size: 40rem;
+    "
+    :aria-labelledby="headingId"
+  >
+    <h2
+      :id="headingId"
+      class="chat__title"
+      style="
+        align-self: center;
+        border: 0;
+        grid-area: 1 / 1;
+        font-size: var(--ghost-type-size-lg);
+        font-weight: var(--ghost-type-weight-semibold);
+        line-height: var(--ghost-type-line-tight);
+        margin: 0;
+        padding: 0;
+      "
+    >
+      Support chat
+    </h2>
+    <!-- Keep Jump after the log in Tab order, alongside the heading on screen. -->
+    <div class="chat__log-frame" style="display: contents">
+      <!-- Keep the region named even when the first disclosure takes over
+           the tab stop. Changing its role can restyle the entire history. -->
+      <!-- Reserve scrollbar space even when a lazy route has only loaded the chat recipes. -->
+      <div
+        ref="log"
         class="chat__log"
+        data-themed
+        v-bind="rootProps"
+        style="
+          border: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+          border-radius: var(--ghost-radius-md);
+          grid-area: 2 / 1 / 3 / -1;
+          min-inline-size: 0;
+          min-block-size: 0;
+          box-sizing: border-box;
+          overscroll-behavior: contain;
+          padding-inline-end: var(--ghost-space-inset-scrollbar);
+          scrollbar-color: var(--ghost-border-strong) transparent;
+        "
+        role="region"
+        aria-label="Conversation"
       >
-        <ol class="chat__messages" role="list">
-          <li v-for="entry in messages" :key="entry.id">
+        <ol
+          class="chat__messages"
+          style="
+            display: grid;
+            gap: var(--ghost-space-gap-md);
+            list-style: none;
+            margin: 0;
+          "
+          role="list"
+        >
+          <!-- Rows are append-only. The slot tracks text and steps itself.
+               Only these two fields change the row's props or slots. -->
+          <li
+            v-for="entry in messages"
+            :key="entry.id"
+            v-memo="[entry.status, entry.failed]"
+          >
             <GhostChatMessage
               :side="entry.mine ? 'end' : 'start'"
               :status="entry.status"
@@ -264,18 +320,24 @@ function jumpToLatest(event: MouseEvent): void {
               </template>
               <template #header>
                 <span class="chat__author">{{ entry.author }}</span>
-                <time :datetime="entry.at">{{ formatTime(entry.at) }}</time>
+                <time :datetime="entry.at" dir="auto">{{
+                  formatTime(entry.at)
+                }}</time>
               </template>
               <GhostReasoning
                 v-if="entry.steps.length"
                 class="chat__reasoning"
+                style="margin-block-end: var(--ghost-space-gap-xs)"
                 :status="
                   entry.status === 'streaming' && !entry.text
                     ? 'streaming'
                     : 'complete'
                 "
               >
-                <ul class="chat__steps">
+                <ul
+                  class="chat__steps"
+                  style="list-style: none; margin: 0; padding: 0"
+                >
                   <li v-for="step in entry.steps" :key="step">{{ step }}</li>
                 </ul>
               </GhostReasoning>
@@ -283,17 +345,25 @@ function jumpToLatest(event: MouseEvent): void {
               <template v-if="entry.failed" #footer>
                 <GhostInlineAlert tone="danger">
                   <template #message>
-                    Reply interrupted. Ask again to get the full answer.
+                    <bdi
+                      >Reply interrupted. Ask again to get the full answer.</bdi
+                    >
                   </template>
                 </GhostInlineAlert>
               </template>
             </GhostChatMessage>
           </li>
         </ol>
-      </GhostScrollArea>
+      </div>
       <GhostButton
         v-if="!following"
         class="chat__jump"
+        style="
+          align-self: center;
+          grid-area: 1 / 2;
+          min-block-size: var(--ghost-control-touch-min);
+          white-space: normal;
+        "
         size="sm"
         variant="soft"
         tone="neutral"
@@ -305,11 +375,22 @@ function jumpToLatest(event: MouseEvent): void {
     <GhostVisuallyHidden role="status" aria-atomic="true">
       {{ announcement }}
     </GhostVisuallyHidden>
-    <form class="chat__composer" @submit.prevent="send">
+    <form
+      class="chat__composer"
+      style="
+        align-items: end;
+        grid-column: 1 / -1;
+        display: grid;
+        gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+        margin: 0;
+      "
+      @submit.prevent="send"
+    >
       <GhostTextarea
         ref="composer"
         v-model="draft"
         class="chat__input"
+        dir="auto"
         submit-on-enter
         auto-resize
         :rows="1"
@@ -320,11 +401,29 @@ function jumpToLatest(event: MouseEvent): void {
         :aria-describedby="hintId"
       />
       <GhostButton type="submit" :loading="sending">Send</GhostButton>
-      <p :id="hintId" class="chat__hint">
+      <p
+        :id="hintId"
+        class="chat__hint"
+        style="
+          margin: 0;
+          color: var(--ghost-text-muted);
+          font-size: var(--ghost-type-size-sm);
+          grid-column: 1 / -1;
+        "
+      >
         Enter to send, Shift+Enter for a new line
       </p>
     </form>
-    <label class="chat__option">
+    <label
+      class="chat__option"
+      style="
+        align-items: center;
+        display: inline-flex;
+        grid-column: 1 / -1;
+        font-size: var(--ghost-type-size-sm);
+        gap: var(--ghost-space-gap-xs);
+      "
+    >
       <GhostCheckbox v-model="dropNextReply" size="sm" />
       Simulate a dropped connection on the next reply
     </label>
@@ -333,47 +432,40 @@ function jumpToLatest(event: MouseEvent): void {
 
 <style scoped>
 .chat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ghost-space-gap-sm);
-  block-size: 30rem;
-  max-inline-size: 40rem;
-}
-
-.chat__title {
-  border: 0;
-  font-size: var(--ghost-type-size-lg);
-  font-weight: var(--ghost-type-weight-semibold);
-  line-height: var(--ghost-type-line-tight);
-  margin: 0;
-  padding: 0;
-}
-
-/* The log takes the remaining height, so a growing composer shrinks it. */
-.chat__log-frame {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-  position: relative;
-}
-
-.chat__log {
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-  border-radius: var(--ghost-radius-md);
-  flex: 1;
-  min-block-size: 0;
+  container: support-chat / inline-size;
 }
 
 .chat__messages {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
   padding: var(--ghost-space-inset-sm);
 }
 
-.chat__messages > li {
+.chat__composer {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* A side-by-side avatar and a fixed Send column would each leave a
+   one-letter text column at large magnification. */
+@container support-chat (inline-size < 11rem) {
+  .chat__messages {
+    padding: var(--ghost-space-inset-2xs);
+  }
+
+  .chat__messages :deep(.ghost-chat-message) {
+    grid-template-areas: 'avatar' 'header' 'bubble' 'footer';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat__composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat__option {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+li {
   margin: 0;
 }
 
@@ -382,51 +474,36 @@ function jumpToLatest(event: MouseEvent): void {
   font-weight: var(--ghost-type-weight-medium);
 }
 
-.chat__reasoning {
-  margin-block-end: var(--ghost-space-gap-xs);
-}
-
-.chat__steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat__steps > li {
-  margin: 0;
+/* Resolve the reply and its caret as one paragraph. Isolating just the
+   span can put the caret before the first word in an RTL conversation. */
+.chat__log :deep(.ghost-chat-message > [data-part='bubble']) {
+  unicode-bidi: plaintext;
 }
 
 .chat__text {
   white-space: pre-wrap;
 }
 
-.chat__jump {
-  inline-size: fit-content;
-  inset-block-end: var(--ghost-space-inset-sm);
-  inset-inline: 0;
-  margin-inline: auto;
-  position: absolute;
+/* The open summary already signals progress. Start the caret at the first
+   word so it never sits on a blank line underneath that summary. */
+.chat__log
+  :deep(
+    .ghost-chat-message[data-status='streaming']
+      > [data-part='bubble']:has(> .chat__text:empty)::after
+  ) {
+  content: none;
 }
 
-.chat__composer {
-  align-items: end;
-  display: grid;
-  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
-  grid-template-columns: minmax(0, 1fr) auto;
-  margin: 0;
+@media (pointer: coarse) {
+  .chat__input {
+    font-size: max(1rem, var(--ghost-type-size-lg));
+    min-block-size: var(--ghost-control-touch-min);
+  }
 }
 
-.chat__hint {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-sm);
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
-.chat__option {
-  align-items: center;
-  display: inline-flex;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-xs);
+@media (prefers-reduced-motion: reduce) {
+  form :deep(.ghost-button) {
+    transition: none;
+  }
 }
 </style>
