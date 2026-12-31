@@ -871,10 +871,10 @@ import '@ghostvue/themes/recipes/query-builder.css'
 The recipe styles the builder's own parts. The Field and Operator triggers,
 the value editors and the Add condition, Add group and Remove buttons are
 themed by their own recipes, which `default.css` already includes. The
-query builder recipe only turns Add condition, Add group and Remove into
-neutral outline buttons, through the button recipe's `--ghost-button-*` input
-properties, so they never outweigh your own Apply and your value for those
-properties wins. With a
+query builder recipe only turns Add condition and Add group into neutral
+outline buttons and Remove into a ghost button, through the button recipe's
+`--ghost-button-*` input properties, so they never outweigh your own Apply and
+your value for those properties wins. With a
 palette plus `base.css` instead, import the recipes of the controls you use
 too, such as `button.css`, `select.css`, `input.css`, `radio-group.css` and
 `checkbox.css`.
@@ -891,11 +891,19 @@ In 0.9.0 and earlier, import it after
   every palette apply. Gaps and frame padding follow the density
   (`data-ghost-density`).
 - **Layout.** Each group puts its header, conditions and messages on full
-  rows, with Add condition and Add group sharing the last one. A condition's
-  Field, Operator and Value share a row and wrap onto separate lines when it
-  is narrow. Nested groups are framed and indented along a rail, and the
+  rows, with Add condition and Add group sharing the last one. When a list of
+  conditions is at least 39rem wide, Field, Operator, Value and Remove share a
+  row in columns. In a narrower one, Field and Operator share a row, and Value
+  and Remove the next. A value that needs more room, such as a date on a small
+  phone, takes a row of its own. Nested groups are framed and indented along a
+  rail, and the
   indent shrinks on narrow screens, so the page does not scroll sideways at
   phone widths. Logical properties mirror the layout for `dir="rtl"`.
+- **Labels.** In columns, only the first condition of a group shows "Field",
+  "Operator" and "Value", like column heads, and so does the first one after a
+  nested group. The other labels are hidden from sight but still name their
+  controls. A condition with an issue, or with a From and a To, always shows
+  its labels. See [Labels on every row](#labels-on-every-row).
 - **States.** No state relies on color alone, including under forced
   colors. A negated group has a double rule at its inline start, a condition
   or group with an issue a thick double danger bar with its issue next to the
@@ -906,6 +914,21 @@ In 0.9.0 and earlier, import it after
   controls show their own disabled state.
 - **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
   specificity, so any rule of yours wins, even a single class selector.
+
+### Labels on every row {#labels-on-every-row}
+
+To show the labels of all conditions in a wide builder too, add one rule:
+
+```css
+.ghost-query-builder [data-part='rule'] [data-part='label'] {
+  clip-path: none;
+  position: static;
+}
+```
+
+Use it as well if you scan your app with axe and its best-practice rule
+`label-title-only` reports a date value. The rule counts only labels that are
+visible themselves, not the label at the top of the column.
 
 ## Styling hooks {#styling}
 

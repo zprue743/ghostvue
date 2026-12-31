@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { waitForExamplePreview } from '../support'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 import {
@@ -64,6 +65,28 @@ const rule = (scope: Locator, nodeId: string) =>
 const titleRule = (scope: Locator) => rule(scope, 'r-title')
 const retiredRule = (scope: Locator) =>
   scope.locator('[data-part="rule"][data-retired]')
+
+/** Where Field, Operator and Value of a condition start. */
+const partTops = (condition: Locator) =>
+  condition
+    .locator(
+      '> :is([data-part="field"], [data-part="operator"], [data-part="value"])',
+    )
+    .evaluateAll((parts) =>
+      parts.map((part) => Math.round(part.getBoundingClientRect().top)),
+    )
+
+/** The Field, Operator and Value labels of a condition that can be seen. */
+const shownLabels = (condition: Locator) =>
+  condition
+    .locator('> * > [data-part="label"]')
+    .evaluateAll((labels) =>
+      labels
+        .filter((label) => getComputedStyle(label).clipPath === 'none')
+        .map((label) => label.textContent.trim()),
+    )
+
+const allLabels = ['Field', 'Operator', 'Value']
 
 async function style(
   target: Locator,
@@ -162,15 +185,9 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
     await expect(
       group(builder, 1).locator('> [data-part="children"]'),
     ).toHaveCSS('list-style-type', 'none')
-    await expect(titleRule(builder)).toHaveCSS('display', 'flex')
+    await expect(titleRule(builder)).toHaveCSS('display', 'grid')
     // Field, Operator and Value share one row at 1280 px.
-    const tops = await titleRule(builder)
-      .locator(
-        '> :is([data-part="field"], [data-part="operator"], [data-part="value"])',
-      )
-      .evaluateAll((parts) =>
-        parts.map((part) => Math.round(part.getBoundingClientRect().top)),
-      )
+    const tops = await partTops(titleRule(builder))
     expect(tops).toHaveLength(3)
     expect(new Set(tops).size).toBe(1)
   })
@@ -350,14 +367,9 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
     for (const dir of [undefined, 'rtl'] as const) {
       const builder = await openRecipe(page, playgroundUrl, dir ? { dir } : {})
       expect(await indent()).toBeLessThan(wide)
-      const tops = await titleRule(builder)
-        .locator(
-          '> :is([data-part="field"], [data-part="operator"], [data-part="value"])',
-        )
-        .evaluateAll((parts) =>
-          parts.map((part) => Math.round(part.getBoundingClientRect().top)),
-        )
-      expect(new Set(tops).size, `dir ${String(dir)}`).toBe(3)
+      const [field, operator, value] = await partTops(rule(builder, 'r-status'))
+      expect(operator, `dir ${String(dir)}`).toBe(field)
+      expect(value, `dir ${String(dir)}`).toBeGreaterThan(field ?? 0)
       expect(
         await page.evaluate(
           () =>
@@ -499,9 +511,252 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
 })
 
 /*
+ * docs/components/query-builder-spec.md#lighter-builder-amendment: labels once
+ * per run of conditions in a wide list, two rows per condition in a narrow
+ * one, and controls that line up in columns.
+ */
+test.describe('Query builder recipe labels and columns @component:GhostQueryBuilder', () => {
+  const REPORT = 'query-builder/themed-issue-report'
+  const conditions = (scope: Locator) =>
+    scope.locator(':scope > [data-part="children"] > li > [data-part="rule"]')
+
+  async function openReport(page: Page, playgroundUrl: string) {
+    await waitForExamplePreview(page, playgroundUrl, REPORT)
+    const builder = page.getByRole('group', { name: 'Release blockers' })
+    await expect(builder).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    return { builder, root: group(builder, 1), nested: group(builder, 2) }
+  }
+
+  test('only the first condition of a run shows its labels, and they come back when conditions change', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { builder, root, nested } = await openReport(page, playgroundUrl)
+    for (const scope of [root, nested]) {
+      await expect(conditions(scope)).toHaveCount(3)
+      expect(await shownLabels(conditions(scope).nth(0))).toEqual(allLabels)
+      expect(await shownLabels(conditions(scope).nth(1))).toEqual([])
+      expect(await shownLabels(conditions(scope).nth(2))).toEqual([])
+    }
+
+    // The first condition after a nested group starts a new run.
+    await root.locator('> [data-part="add-rule"]').click()
+    await expect(conditions(root)).toHaveCount(4)
+    expect(await shownLabels(conditions(root).nth(3))).toContain('Field')
+
+    // The next condition takes over the labels of a removed first one.
+    await conditions(root).nth(0).locator('> [data-part="remove"]').click()
+    await expect(conditions(root)).toHaveCount(3)
+    expect(await shownLabels(conditions(root).nth(0))).toEqual(allLabels)
+    expect(await shownLabels(conditions(root).nth(1))).toEqual([])
+
+    // One rule of the app shows them on every row, as the guide says.
+    await page.addStyleTag({
+      content: `.qb-report [data-part='rule'] [data-part='label'] { clip-path: none; position: static; }`,
+    })
+    for (const condition of await conditions(nested).all()) {
+      expect(await shownLabels(condition)).toEqual(allLabels)
+    }
+    await expectNoAxeViolations(page, { include: '.qb-report' })
+    await expect(builder).toBeVisible()
+  })
+
+  test('a condition with an issue shows its labels, and the controls of the others stay in line', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { builder, nested } = await openReport(page, playgroundUrl)
+    const title = conditions(nested).nth(2)
+    const lefts = () =>
+      conditions(nested)
+        .nth(1)
+        .locator('> *')
+        .evaluateAll((parts) =>
+          parts.map((part) => part.getBoundingClientRect().left),
+        )
+    const before = await lefts()
+    await title.getByRole('textbox', { name: 'Value' }).fill('')
+    await builder.getByRole('button', { name: 'Apply filter' }).click()
+    await expect(title).toHaveAttribute('data-invalid', '')
+    expect(await shownLabels(title)).toEqual(allLabels)
+    expect(await shownLabels(conditions(nested).nth(1))).toEqual([])
+    expect(await lefts()).toEqual(before)
+
+    // Remove stays beside the controls, not beside the text of the issue.
+    const field = await title
+      .getByRole('combobox', { name: 'Field' })
+      .boundingBox()
+    const remove = await title.locator('> [data-part="remove"]').boundingBox()
+    if (!field || !remove) throw new Error('missing box')
+    expect(Math.abs(remove.y - field.y)).toBeLessThanOrEqual(1)
+  })
+
+  test('a condition with a From and a To shows its labels', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openRecipe(page, playgroundUrl, { dates: true })
+    const between = rule(page.locator('.date-filter'), 'r-due-between')
+    expect(await shownLabels(between)).toEqual(allLabels)
+    await expect(between.getByText('From', { exact: true })).toBeVisible()
+  })
+
+  test('choice, number, date and text values line up under one row of labels', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root, nested } = await openReport(page, playgroundUrl)
+    for (const scope of [root, nested]) {
+      const rows = await conditions(scope).evaluateAll((rules) =>
+        rules.map((element) =>
+          [...element.children].map((part) => {
+            const { left, right } = part.getBoundingClientRect()
+            return [Math.round(left), Math.round(right)]
+          }),
+        ),
+      )
+      expect(rows).toHaveLength(3)
+      expect(rows[0]).toHaveLength(4)
+      expect(rows[1]).toEqual(rows[0])
+      expect(rows[2]).toEqual(rows[0])
+    }
+  })
+
+  test('AND and OR have the same gap above and below', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 900 })
+      const { builder } = await openReport(page, playgroundUrl)
+      const gaps = await builder
+        .locator('[data-part="connector"]')
+        .evaluateAll((connectors) =>
+          connectors.map((connector) => {
+            const item = connector.parentElement
+            const above = item?.previousElementSibling
+            const below = connector.nextElementSibling
+            if (!above || !below) throw new Error('missing sibling')
+            const box = connector.getBoundingClientRect()
+            return [
+              Math.round(box.top - above.getBoundingClientRect().bottom),
+              Math.round(below.getBoundingClientRect().top - box.bottom),
+            ]
+          }),
+        )
+      expect(gaps).toHaveLength(5)
+      for (const [above, below] of gaps) {
+        expect(above).toBeGreaterThan(0)
+        expect(below).toBe(above)
+      }
+    }
+  })
+
+  test('the recipe changes no name, role or text for assistive technology', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Blocks beside each other join their words without a space, so the
+    // comparison leaves white space out.
+    const tree = async () =>
+      (await page.locator('#app').ariaSnapshot()).replace(/\s+/g, '')
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(
+        `${playgroundUrl}/query-builder-recipe.html?dates&recipe=manual`,
+      )
+      await expect(page.locator('.triage-filter [data-invalid]')).toHaveCount(2)
+      const headless = await tree()
+      expect(headless).toContain('combobox"Operator"')
+      await openRecipe(page, playgroundUrl, { dates: true })
+      expect(await tree(), String(width)).toBe(headless)
+    }
+  })
+
+  test('a builder in a box that shrinks to its content keeps its width', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      const builder = await openRecipe(page, playgroundUrl)
+      // Also with short words of the app in the header and the Add buttons.
+      const [box, room] = await builder.evaluate((element) => {
+        for (const part of element.querySelectorAll(
+          '[data-part="group-header"], [data-part="add-rule"], [data-part="add-group"]',
+        )) {
+          if (part instanceof HTMLElement) part.style.display = 'none'
+        }
+        const wrapper = document.createElement('div')
+        wrapper.style.float = 'left'
+        element.replaceWith(wrapper)
+        wrapper.append(element)
+        return [wrapper.offsetWidth, wrapper.parentElement?.clientWidth ?? 0]
+      })
+      expect(box).toBeGreaterThan(Math.min(600, room - 40))
+    }
+  })
+
+  for (const width of [375, 320]) {
+    test(`with a finger at ${String(width)}px conditions are short, targets are 44px and values are not cut off`, async ({
+      browser,
+      playgroundUrl,
+    }) => {
+      const context = await browser.newContext({
+        hasTouch: true,
+        isMobile: true,
+        viewport: { width, height: 800 },
+      })
+      try {
+        const page = await context.newPage()
+        const builder = await openRecipe(page, playgroundUrl, { dates: true })
+        const dates = page.locator('.date-filter')
+        for (const condition of [
+          rule(builder, 'r-status'),
+          rule(builder, 'r-priority'),
+          rule(builder, 'r-overdue'),
+          rule(dates, 'r-due-on'),
+        ]) {
+          expect(await shownLabels(condition)).toEqual(allLabels)
+          // At 320px a value that needs the row pushes Remove below it.
+          const box = await condition.boundingBox()
+          expect(box?.height).toBeLessThanOrEqual(width === 375 ? 160 : 200)
+        }
+        const targets = page.locator(
+          ':is(.triage-filter, .date-filter) [data-part="rule"] > :is([data-part="remove"], [data-part] > button)',
+        )
+        for (const target of await targets.all()) {
+          const box = await target.boundingBox()
+          expect(box?.height).toBeGreaterThanOrEqual(44)
+          expect(box?.width).toBeGreaterThanOrEqual(44)
+        }
+        const cut = await page
+          .locator('input[type="text"], input:not([type])')
+          .evaluateAll(
+            (inputs) =>
+              inputs.filter((input) => input.scrollWidth > input.clientWidth)
+                .length,
+          )
+        expect(cut).toBe(0)
+        expect(
+          await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth >
+              document.documentElement.clientWidth,
+          ),
+        ).toBe(false)
+      } finally {
+        await context.close()
+      }
+    })
+  }
+})
+
+/*
  * docs/components/query-builder-spec.md#query-builder-recipe-contract: Add
  * condition, Add group and Remove repeat on every group and condition, so the
- * recipe paints them as neutral outline buttons.
+ * recipe paints them as neutral outline buttons, and Remove without a border.
  */
 test.describe('Query builder recipe per-row buttons @component:GhostQueryBuilder', () => {
   const buttons = (builder: Locator): [string, Locator][] => [
@@ -516,7 +771,7 @@ test.describe('Query builder recipe per-row buttons @component:GhostQueryBuilder
     ['remove condition', titleRule(builder).locator('> [data-part="remove"]')],
   ]
 
-  test('Add and Remove are quiet outline buttons with readable text, hover and focus in every flagship palette', async ({
+  test('Add and Remove are quiet buttons with readable text, hover and focus in every flagship palette', async ({
     page,
     playgroundUrl,
   }) => {
@@ -526,6 +781,21 @@ test.describe('Query builder recipe per-row buttons @component:GhostQueryBuilder
         for (const [name, target] of buttons(builder)) {
           await expectQuietButton(target, `${theme} ${mode} ${name}`)
         }
+      }
+    }
+  })
+
+  test('Remove has no border, Add condition and Add group have one', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const builder = await openRecipe(page, playgroundUrl)
+    for (const [name, target] of buttons(builder)) {
+      const border = expect(target, name)
+      if (name.startsWith('remove')) {
+        await border.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+      } else {
+        await border.not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
       }
     }
   })
