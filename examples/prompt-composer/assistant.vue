@@ -368,7 +368,7 @@ section > .ghost-scroll-area {
 
 @container (inline-size < 28rem) {
   section > .ghost-scroll-area {
-    block-size: 26rem;
+    block-size: 27rem;
   }
 }
 
