@@ -196,8 +196,10 @@ export function resolveMcpLaunch(snippet, pkg) {
         `npx args must be -y -p ${pkg.name}@<version> <bin>; got ${args.join(' ')}`,
       )
     }
-    if (!pinned || !/^\d+\.\d+\.\d+$/.test(pinned)) {
-      throw new Error(`npx must pin ${pkg.name}@<x.y.z>; got ${String(spec)}`)
+    if (!pinned || !/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/.test(pinned)) {
+      throw new Error(
+        `npx must pin ${pkg.name}@<x.y.z> or <x.y.z-rc.n>; got ${String(spec)}`,
+      )
     }
     return { ...binEntry(name), pinnedVersion: pinned }
   }

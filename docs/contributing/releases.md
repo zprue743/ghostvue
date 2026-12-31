@@ -336,9 +336,11 @@ The report names what needs attention:
    `npm-release` deployment when it pauses.
 3. The publish job checks the commit, version, package names, and tarball
    hashes, then publishes with npm provenance. `master` uses npm's `latest`
-   tag. A `release/X.Y.x` branch uses `maintenance` so it cannot move
+   tag, or `next` for a [release candidate](#release-candidates). A
+   `release/X.Y.x` branch uses `maintenance` so it cannot move
    `latest` off the main line. `scripts/publish-release.mjs` rejects any
-   other branch, a version from another line, and `X.Y.0`. Install a
+   other branch, and on a maintenance branch a version from another line,
+   `X.Y.0`, and a candidate. Install a
    maintained line with `npm install @ghostvue/vue@0.2`, or opt in to
    `@ghostvue/vue@maintenance` for the most recent maintenance patch of any
    line. Use matching versions for the other packages.
@@ -347,8 +349,8 @@ The report names what needs attention:
    workflow creates a GitHub Release and a `vX.Y.Z` tag at the published
    commit. The notes come from the package changelogs and link to npm and the
    verification run. A maintenance release leaves GitHub's latest release
-   badge on the main line.
-5. For a `master` release, **Deploy GhostVue docs** builds the same commit in
+   badge on the main line. So does a candidate, which is marked as a prerelease.
+5. For a stable `master` release, **Deploy GhostVue docs** builds the same commit in
    GitHub Actions and publishes the staged site after smoke checks pass. A docs
    deployment failure leaves the npm packages and GitHub Release available.
 
@@ -365,6 +367,120 @@ If the versions were changed another way, run
 `node scripts/sync-mcp-version-pins.mjs`. The unit tests fail when an example
 does not match `packages/mcp/package.json`. Add any new page with a pinned
 example to the list in that script.
+
+### Release candidates
+
+A release candidate such as `1.0.0-rc.0` lets apps try a version from npm before
+it is final. It comes from `master`, goes to the npm tag `next`, and is a
+prerelease on GitHub. `latest`, GitHub's latest release badge, and the live docs
+stay on the stable release. An app gets a candidate only when it asks for one:
+`npm install @ghostvue/vue` and a range such as `^0.13.0` never pick it.
+
+The examples below release `1.0.0` after `0.13.0`. Each candidate needs the same
+explicit authorization as any other version.
+
+Do not publish a new package for the first time in a candidate. npm points
+`latest` at the first version of a new name, whatever its tag.
+
+#### Publish the first candidate
+
+1. Make sure that a pending Changeset has the bump you want. Only a `major`
+   Changeset leads from `0.13.0` to `1.0.0`. One package is enough, because the
+   six share a version.
+2. On a branch from `master`, enter prerelease mode and raise the versions:
+
+   ```bash
+   pnpm changeset pre enter rc
+   pnpm changeset version
+   ```
+
+   Changesets counts candidates from zero, so this gives `1.0.0-rc.0`.
+
+3. Commit the six manifests, their changelogs, the
+   [`@ghostvue/mcp` examples](#mcp-version-examples), `.changeset/pre.json`, and
+   the files that moved to `.changeset/pre/`. The mode lives in these files, so
+   `master` stays in it until the [stable version](#publish-the-stable-version).
+   Leave out the changes in `apps/playground`. The version pull request needs the
+   `no-changeset` label.
+4. Run the **Release dry run** on that branch with `1.0.0-rc.0`, merge, and
+   [publish](#publish-an-approved-version) from `master` with the same version.
+5. Check the tags of each package. `latest` must still be the stable version:
+
+   ```bash
+   npm view @ghostvue/vue dist-tags
+   ```
+
+Testers install exact versions, with the same version for every package:
+
+```bash
+npm install --save-exact @ghostvue/vue@1.0.0-rc.0 @ghostvue/themes@1.0.0-rc.0
+```
+
+`@ghostvue/vue@next` gives the newest candidate. Without `--save-exact`, npm
+writes `^1.0.0-rc.0`, which also accepts later candidates and `1.0.0`.
+
+The live docs describe the stable release, so send testers to the upgrade page
+on GitHub. Do not run **Deploy GhostVue docs** with `publish-master` while
+`master` is in prerelease mode: it would show the candidate's docs to everyone.
+
+#### Publish another candidate
+
+Merge each fix with its Changeset as usual. Then, on a branch from `master`, run
+`pnpm changeset version` without entering the mode again. It uses only the new
+Changesets and gives `1.0.0-rc.1`. Without a new one it changes nothing.
+Continue with step 3 above. Publishing moves `next` to the new candidate.
+
+Replace a broken candidate with another one. A published version cannot be used
+again.
+
+#### Publish the stable version
+
+1. Read `.changeset/pre/`. These files become the changelog of `1.0.0`. Remove
+   an entry that only repairs an earlier candidate, because no stable release had
+   that bug.
+2. On a branch from `master`, leave prerelease mode and raise the versions:
+
+   ```bash
+   pnpm changeset pre exit
+   pnpm changeset version
+   ```
+
+   This gives `1.0.0`, with every Changeset since `0.13.0` in one changelog
+   section above those of the candidates, and removes `.changeset/pre.json` and
+   the files in `.changeset/pre/`.
+
+3. [Publish it](#publish-an-approved-version) like any stable version. It goes to
+   `latest`, and its docs go live.
+4. `next` still points at the last candidate. The owner of the npm packages moves
+   it, signed in with 2FA, once for each of the six:
+
+   ```bash
+   npm dist-tag add @ghostvue/vue@1.0.0 next
+   ```
+
+#### Patch the current release meanwhile
+
+While `master` is in prerelease mode, it can release only candidates. A fix for
+apps on `0.13.0` ships from `release/0.13.x`:
+
+1. [Start the maintenance line](#start-a-maintenance-line) from `v0.13.0`, which
+   is not in prerelease mode.
+2. Merge the fix into `master` first, with a patch Changeset, so that the next
+   candidate has it too. Then [backport it](#backport-a-fix) with
+   `backport:0.13.x`.
+3. Publish `0.13.1` from `release/0.13.x`. As for every maintenance release, it
+   goes to `maintenance`. Apps with `^0.13.0` get it with their next update.
+4. A plain `npm install @ghostvue/vue` still gives `0.13.0`, because `latest`
+   does not move. If new apps need the fix before `1.0.0`, the owner of the npm
+   packages moves `latest` for each of the six, then the badge and the docs
+   follow:
+
+   ```bash
+   npm dist-tag add @ghostvue/vue@0.13.1 latest
+   gh release edit v0.13.1 --latest
+   ```
+
+   Then run **Deploy GhostVue docs** on `master` with `publish-latest`.
 
 ### Move a preview app to the npm release
 

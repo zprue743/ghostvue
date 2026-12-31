@@ -7,7 +7,7 @@ interface ReleaseTarball {
 export function distributionTag(
   ref: string | undefined,
   version: string | undefined,
-): 'latest' | 'maintenance'
+): 'latest' | 'next' | 'maintenance'
 
 export function releaseTarballs(
   evidenceDir: string,

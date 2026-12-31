@@ -100,6 +100,33 @@ it('keeps a later maintenance line off the latest release badge', async () => {
   expect(options.input).not.toContain('Minor release')
 })
 
+it.each([
+  ['1.0.0-rc.1', ['--prerelease', '--latest=false']],
+  ['1.0.0', ['--latest']],
+])('marks %s from master with %j', async (version, flags) => {
+  vi.mocked(execFileSync).mockReturnValue('')
+  vi.mocked(readFile).mockResolvedValue(
+    '# Changelog\n\n## 1.0.0\n\n### Major Changes\n\n- Stable\n\n## 1.0.0-rc.1\n\n### Patch Changes\n\n- Fix the candidate\n\n## 1.0.0-rc.0\n\n- First candidate',
+  )
+
+  await createRelease({
+    ...release,
+    GITHUB_REF: 'refs/heads/master',
+    EXPECTED_VERSION: version,
+  })
+
+  const [, args, options] = vi.mocked(execFileSync).mock.calls[1]
+  expect(args).toContain(`v${version}`)
+  expect(
+    args.filter((flag) => /^--(prerelease|latest)/.test(flag)).sort(),
+  ).toEqual([...flags].sort())
+  expect(options.input).toContain(`@ghostvue/vue/v/${version}`)
+  expect(options.input).toContain(
+    version === '1.0.0' ? '- Stable' : '- Fix the candidate',
+  )
+  expect(options.input).not.toContain('First candidate')
+})
+
 function notesFor(sections) {
   return releaseNotes({
     intro: 'Intro',
@@ -137,6 +164,16 @@ it('lists an entry shared by packages once and leaves out sibling bumps', () => 
       '- fed: Fix a color\n',
     ].join('\n\n'),
   )
+})
+
+it('leaves out a sibling bump that Changesets lists without a heading', () => {
+  const notes = notesFor({
+    core: '### Patch Changes\n\n- abc: Fix a list',
+    vue: '### Patch Changes\n\n- @ghostvue/core@0.9.0',
+  })
+
+  expect(notes).toContain('- abc: Fix a list')
+  expect(notes).not.toContain('- @ghostvue/core@0.9.0')
 })
 
 it('links to the changelogs when the notes are too long for GitHub', () => {

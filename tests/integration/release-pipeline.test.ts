@@ -12,6 +12,7 @@ import {
   createIsolatedNpmEnv,
   internalRangeProblems,
   parseReleaseDryRunArgs,
+  publishDryRunArgs,
   sourceManifestProblems,
   stagePublishManifest,
 } from '../../scripts/lib/release-dry-run.js'
@@ -211,11 +212,11 @@ describe('npm publish workflow', () => {
     expect(release).not.toContain('NPM_TOKEN')
   })
 
-  it('deploys docs after a verified mainline release only after cutover', () => {
+  it('deploys docs after a verified stable mainline release, never for a candidate', () => {
     const docs = jobs.get('docs')
     expect(docs).toContain('needs: github-release')
     expect(docs).toContain(
-      "if: github.ref == 'refs/heads/master' && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'",
+      "if: github.ref == 'refs/heads/master' && !contains(inputs.expected_version, '-') && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'",
     )
     expect(docs).toContain('uses: ./.github/workflows/deploy-docs.yml')
     expect(docs).toContain('release_version: ${{ inputs.expected_version }}')
@@ -520,6 +521,15 @@ describe('release dry-run guards', () => {
       npm_config_update_notifier: 'false',
     })
     expect(new URL(DRY_RUN_REGISTRY).hostname.endsWith('.invalid')).toBe(true)
+  })
+
+  it('dry-runs a candidate under next, because npm refuses a prerelease without a tag', () => {
+    const args = publishDryRunArgs('1.0.0-rc.1')
+    expect(args.slice(args.indexOf('--tag'))).toEqual(['--tag', 'next'])
+    expect(() => {
+      assertSafeNpmArgs(args)
+    }).not.toThrow()
+    expect(publishDryRunArgs('1.0.0')).not.toContain('--tag')
   })
 
   it('stages a planned manifest without mutating the packed one', () => {

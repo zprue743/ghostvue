@@ -111,6 +111,16 @@ describe('release tarballs', () => {
     })
   })
 
+  it('matches a release candidate against the evidence', async () => {
+    const { directory } = await evidence('1.0.0-rc.1')
+    await expect(
+      releaseTarballs(directory, commit, '1.0.0-rc.1'),
+    ).resolves.toHaveLength(6)
+    await expect(releaseTarballs(directory, commit, '1.0.0')).rejects.toThrow(
+      'does not match this workflow run',
+    )
+  })
+
   it('uses the verified artifact in dependency order', async () => {
     const { directory, summary, save } = await evidence()
     summary.packages.reverse()
@@ -158,6 +168,38 @@ describe('release branch routing', () => {
     expect(distributionTag('refs/heads/release/1.10.x', '1.10.3')).toBe(
       'maintenance',
     )
+  })
+
+  it('publishes a release candidate from master under next, never latest', () => {
+    expect(distributionTag('refs/heads/master', '1.0.0-rc.0')).toBe('next')
+    expect(distributionTag('refs/heads/master', '1.0.0-rc.1')).toBe('next')
+    expect(distributionTag('refs/heads/master', '1.0.0-rc.12')).toBe('next')
+    expect(distributionTag('refs/heads/master', '1.0.0')).toBe('latest')
+  })
+
+  it('rejects candidates from other branches and other prerelease names', () => {
+    for (const ref of [
+      'refs/heads/release/1.0.x',
+      'refs/heads/feature',
+      undefined,
+    ]) {
+      expect(() => distributionTag(ref, '1.0.1-rc.1'), ref).toThrow()
+    }
+    for (const candidate of [
+      '1.0.0-beta.1',
+      '1.0.0-rc',
+      '1.0.0-rc.01',
+      '1.0.0-rc.1.2',
+      '1.0.0-rc.1+build',
+      '1.0-rc.1',
+      'v1.0.0-rc.1',
+      '1.0.0-rc.1\n',
+    ]) {
+      expect(
+        () => distributionTag('refs/heads/master', candidate),
+        candidate,
+      ).toThrow('Supply an exact release version')
+    }
   })
 
   it('rejects mismatched branches, an already cut baseline, and version ranges', () => {

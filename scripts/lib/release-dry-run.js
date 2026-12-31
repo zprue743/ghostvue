@@ -54,6 +54,28 @@ export const REPOSITORY_URL = 'git+https://github.com/zprue743/ghostvue.git'
 
 export const DEFAULT_EVIDENCE_DIRECTORY = 'reports/release-dry-run'
 
+/**
+ * `X.Y.Z-rc.N`, as Changesets writes it in prerelease mode with the tag `rc`.
+ *
+ * @param {string | null | undefined} version
+ */
+export function isReleaseCandidate(version) {
+  return /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)-rc\.(?:0|[1-9]\d*)$/.test(
+    version ?? '',
+  )
+}
+
+/**
+ * npm 11 refuses even a dry run of a prerelease that names no tag, so that it
+ * cannot land on `latest`.
+ *
+ * @param {string} version
+ */
+export function publishDryRunArgs(version) {
+  const args = ['publish', '--dry-run', '--json', '--ignore-scripts']
+  return isReleaseCandidate(version) ? [...args, '--tag', 'next'] : args
+}
+
 /** Thrown when an invocation could publish or bypass the dry-run guard. */
 export class ReleaseSafetyError extends Error {
   /** @param {string} message */
@@ -702,7 +724,7 @@ export async function runReleaseDryRun(options) {
         ),
       )
       const published = parseNpmJson(
-        runGuardedNpm(['publish', '--dry-run', '--json', '--ignore-scripts'], {
+        runGuardedNpm(publishDryRunArgs(String(stagedManifest.version)), {
           cwd: stagedDirectory,
           env: npmEnv,
         }),

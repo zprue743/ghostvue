@@ -252,6 +252,13 @@ describe('AI agents guide snippet parser', () => {
     ).toThrow('must use stdio')
   })
 
+  it('accepts an npx launch pinned to a release candidate', () => {
+    const args = ['-y', '-p', '@ghostvue/mcp@1.0.0-rc.1', 'ghostvue-mcp']
+    expect(resolveMcpLaunch({ command: 'npx', args }, pkg).pinnedVersion).toBe(
+      '1.0.0-rc.1',
+    )
+  })
+
   it.each([
     ['another package', ['-y', '-p', '@ghostvue/vue@0.1.0', 'ghostvue-mcp']],
     ['an unknown bin', ['-y', '-p', '@ghostvue/mcp@0.1.0', 'ghostvue']],
