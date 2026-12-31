@@ -348,11 +348,33 @@ test.describe('GhostEditable @component:GhostEditable', () => {
       }
   })
 
-  test('the message of a refused title does not touch the field', async ({
+  test('a full table column leaves the field room to type @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 800 })
+    await page.goto(`${playgroundUrl}/editable-text.html`)
+    const region = page.getByRole('region', { name: 'squeezed' })
+    await region.getByRole('button').click()
+    const field = await region.getByRole('textbox').boundingBox()
+    expect(field?.width).toBeGreaterThanOrEqual(120)
+  })
+
+  test('buttons and messages below a large field do not touch it @cross-browser', async ({
     page,
     playgroundUrl,
   }) => {
     await page.goto(`${playgroundUrl}/editable-text.html`)
+    const narrow = page.getByRole('region', { name: 'wrapped' })
+    await narrow.getByRole('button').click()
+    const [title, cancel] = await Promise.all([
+      narrow.getByRole('textbox').boundingBox(),
+      narrow.getByRole('button', { name: 'Cancel' }).boundingBox(),
+    ])
+    expect(
+      (cancel?.y ?? 0) - (title?.y ?? 0) - (title?.height ?? 0),
+    ).toBeGreaterThanOrEqual(6)
+
     const region = page.getByRole('region', { name: 'refused' })
     await region.getByRole('button').click()
     const field = region.getByRole('textbox')

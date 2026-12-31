@@ -45,7 +45,7 @@ test.describe('Collapsible mark @component:GhostCollapsible', () => {
     for (const name of ['Default', 'Plain', 'Apart', 'Disabled'])
       expect((await part(name).mark()).drawn, name).toBe(true)
     // The themed button draws its state layer there, which has no chevron.
-    for (const name of ['Own mark', 'Headless', 'No theme'])
+    for (const name of ['Own mark', 'Headless'])
       expect((await part(name).mark()).drawn, name).toBe(false)
     for (const [name, clip] of [
       ['Default', true],
@@ -53,6 +53,8 @@ test.describe('Collapsible mark @component:GhostCollapsible', () => {
       ['Reasoning', true],
       ['Tool call', true],
       ['Button', false],
+      ['Link', false],
+      ['No theme', false],
     ] as const) {
       const shapes = await part(name).trigger.evaluate((element) =>
         ['::before', '::after'].map((pseudo) =>
@@ -129,6 +131,13 @@ test.describe('Collapsible mark @component:GhostCollapsible', () => {
     expect((await part('Disabled').mark()).backgroundColor).not.toBe(
       mark.backgroundColor,
     )
+    // Without a theme, a sign of the app's own is left alone.
+    const plain = part('No theme')
+    await plain.trigger.click()
+    const own = await plain.mark()
+    // Transparent: forced colors change only the channels before the alpha.
+    expect(own.backgroundColor).toMatch(/, 0\)$/)
+    expect(own.rotate).toBe('none')
   })
 
   test('a themed card that is a link does not underline its text', async ({

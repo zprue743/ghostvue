@@ -13,6 +13,7 @@ import {
   GhostCollapsible,
   GhostCollapsibleContent,
   GhostCollapsibleTrigger,
+  GhostLink,
   GhostReasoning,
   GhostToolCall,
 } from '@ghostvue/themes'
@@ -46,6 +47,14 @@ import {
     <section aria-label="Button">
       <GhostCollapsible>
         <GhostCollapsibleTrigger :as="GhostButton">
+          Details
+        </GhostCollapsibleTrigger>
+        <GhostCollapsibleContent>Text</GhostCollapsibleContent>
+      </GhostCollapsible>
+    </section>
+    <section aria-label="Link">
+      <GhostCollapsible>
+        <GhostCollapsibleTrigger :as="GhostLink" href="#details">
           Details
         </GhostCollapsibleTrigger>
         <GhostCollapsibleContent>Text</GhostCollapsibleContent>
@@ -100,8 +109,16 @@ import {
   <!-- Without a theme host and `data-themed`, the wrapper has no look at all. -->
   <section aria-label="No theme">
     <GhostCollapsible>
-      <GhostCollapsibleTrigger>Details</GhostCollapsibleTrigger>
+      <GhostCollapsibleTrigger class="own-sign"
+        >Details</GhostCollapsibleTrigger
+      >
       <GhostCollapsibleContent>Text</GhostCollapsibleContent>
     </GhostCollapsible>
   </section>
 </template>
+
+<style scoped>
+.own-sign::after {
+  content: '+';
+}
+</style>

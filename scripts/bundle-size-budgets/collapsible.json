@@ -8,8 +8,8 @@
     "@ghostvue/vue:GhostCollapsibleTrigger": 1400
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 16,
-    "@ghostvue/themes/components": 16,
-    "@ghostvue/themes/default.css": 395
+    "@ghostvue/themes": 67,
+    "@ghostvue/themes/components": 67,
+    "@ghostvue/themes/default.css": 427
   }
 }

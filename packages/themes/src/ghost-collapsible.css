@@ -49,8 +49,9 @@
    * the parts of reasoning, tool call and accordion carry `data-themed`, so
    * neither tells which trigger may have a mark.
    *
-   * A host such as GhostButton puts its own `ghost-*` class first and keeps its
-   * own look. A direct child with `data-part="expand-indicator"` replaces the
+   * The wrapper leaves it out for a host such as GhostButton. An app's component
+   * that renders one puts that control's `ghost-*` class first, and it keeps its
+   * own look too. A direct child with `data-part="expand-indicator"` replaces the
    * mark.
    */
   :where(
@@ -70,13 +71,32 @@
     flex: none;
     inline-size: var(--ghost-action-icon-size);
     margin-inline-start: auto;
+    rotate: var(--_ghost-collapsible-turn, none);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: rotate var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
+    }
+
+    /* Forced colors replace backgrounds, which would hide the mark. */
+    @media (forced-colors: active) {
+      background: var(--_ghost-collapsible-mark, ButtonText);
+      forced-color-adjust: none;
+    }
   }
 
   /* Up and down do not mirror, so right to left needs no rule. */
+  :where(.ghost-collapsible-trigger[data-disclosure][data-state='open']) {
+    --_ghost-collapsible-turn: 180deg;
+  }
+
   :where(
-    .ghost-collapsible-trigger[data-disclosure][data-state='open']
-  )::after {
-    rotate: 180deg;
+    .ghost-collapsible-trigger[data-disclosure]:is(
+        :disabled,
+        [aria-disabled='true']
+      )
+  ) {
+    --_ghost-collapsible-mark: GrayText;
   }
 
   /*
@@ -286,11 +306,6 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    :where(.ghost-collapsible-trigger[data-disclosure])::after {
-      transition: rotate var(--ghost-motion-duration-fast)
-        var(--ghost-motion-easing-standard);
-    }
-
     :where(
       .ghost-theme
         .ghost-collapsible-content:has([data-part='content-inner']):not(
@@ -414,23 +429,8 @@
     display: none;
   }
 
-  /* Opacity alone does not survive forced colors; use the system GrayText.
-   * They also replace backgrounds, which would hide the mark. */
+  /* Opacity alone does not survive forced colors; use the system GrayText. */
   @media (forced-colors: active) {
-    :where(.ghost-collapsible-trigger[data-disclosure])::after {
-      background: ButtonText;
-      forced-color-adjust: none;
-    }
-
-    :where(
-      .ghost-collapsible-trigger[data-disclosure]:is(
-          :disabled,
-          [aria-disabled='true']
-        )
-    )::after {
-      background: GrayText;
-    }
-
     :where(
       .ghost-theme .ghost-collapsible-trigger:disabled,
       .ghost-themed-scope .ghost-collapsible-trigger:disabled,

@@ -42,6 +42,25 @@ const sizes = ['sm', 'md', 'lg'] as const
         <p>Below</p>
       </section>
     </div>
+    <section aria-label="squeezed">
+      <table>
+        <tbody>
+          <tr>
+            <td><GhostEditable label="Title" default-value="Plan" /></td>
+            <td>
+              A long text takes all the width that the other column leaves to
+              it. A long text takes all the width that the other column leaves
+              to it.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section aria-label="wrapped" class="narrow">
+      <h1>
+        <GhostEditable commit-on="action" label="Title" default-value="Plan" />
+      </h1>
+    </section>
     <section aria-label="refused" class="grid">
       <h2>
         <GhostEditable
@@ -59,6 +78,10 @@ const sizes = ['sm', 'md', 'lg'] as const
 .grid {
   display: grid;
   gap: 8px;
+}
+
+.narrow {
+  inline-size: 200px;
 }
 
 section :is(h1, h2, p) {
