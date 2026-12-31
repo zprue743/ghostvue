@@ -76,6 +76,7 @@
     "select/themed",
     "select/size",
     "select/optional-choice",
+    "select/lazy-options",
     "select/grouped"
   ],
   "spec": {

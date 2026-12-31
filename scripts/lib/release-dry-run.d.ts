@@ -2,6 +2,10 @@ export const DRY_RUN_REGISTRY: string
 export const REPOSITORY_URL: string
 export const DEFAULT_EVIDENCE_DIRECTORY: string
 
+export function isReleaseCandidate(version: string | null | undefined): boolean
+
+export function publishDryRunArgs(version: string): string[]
+
 export class ReleaseSafetyError extends Error {
   constructor(message: string)
 }

@@ -96,6 +96,12 @@
       "layer": "themed"
     },
     {
+      "id": "select/lazy-options",
+      "title": "Labels before the options",
+      "description": "Two selects of the same repositories. Both name their choice from the first moment and create their options when the list first opens.",
+      "layer": "themed"
+    },
+    {
       "id": "select/grouped",
       "title": "Grouped options",
       "description": "Region picker whose options are grouped by area, each group named by its label.",
