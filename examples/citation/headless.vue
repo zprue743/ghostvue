@@ -28,6 +28,16 @@ const messages: Partial<GhostCitationMessages> = {
       v-for="source in sources"
       :key="source.index"
       class="citation-headless__marker"
+      style="
+        border: 1px solid currentcolor;
+        border-radius: 999px;
+        color: inherit;
+        font-size: 0.75em;
+        margin-inline-end: 0.25em;
+        padding: 0.1em 0.6em;
+        text-decoration: none;
+        white-space: nowrap;
+      "
       :messages="messages"
       v-bind="source"
     >
@@ -37,17 +47,6 @@ const messages: Partial<GhostCitationMessages> = {
 </template>
 
 <style scoped>
-a {
-  border: 1px solid currentcolor;
-  border-radius: 999px;
-  color: inherit;
-  font-size: 0.75em;
-  margin-inline-end: 0.25em;
-  padding: 0.1em 0.6em;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
 a:is(:hover, :focus-visible) {
   outline: 2px solid currentcolor;
 }

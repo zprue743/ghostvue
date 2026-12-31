@@ -19,6 +19,13 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
 <template>
   <GhostToolCall
     class="tool-call-headless"
+    style="
+      display: grid;
+      gap: 0.5rem;
+      grid-template-columns: minmax(0, 1fr);
+      max-inline-size: 32rem;
+      padding-inline-start: 1rem;
+    "
     call-id="mail-1"
     name="send_mail"
     :status="status"
@@ -28,7 +35,15 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   >
     <template #label>Send a mail to the crew</template>
     <template #approval="{ approve, reject, decided }">
-      <label>
+      <label
+        style="
+          align-items: center;
+          display: inline-flex;
+          gap: 0.375rem;
+          margin-inline-end: auto;
+          min-block-size: 44px;
+        "
+      >
         <input v-model="alwaysAllow" type="checkbox" :disabled="decided" />
         Always allow
       </label>
@@ -45,13 +60,7 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
 <style scoped>
 .tool-call-headless {
   border-inline-start: 0.25rem solid currentcolor;
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: minmax(0, 1fr);
-  max-inline-size: 32rem;
-  padding-inline-start: 1rem;
 }
-
 .tool-call-headless[data-status='rejected'] {
   border-inline-start-style: dashed;
 }
@@ -98,14 +107,6 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   margin-block: 0.5rem;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-label {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.375rem;
-  margin-inline-end: auto;
-  min-block-size: 44px;
 }
 
 /* Keep both decisions on the same row below the option on a small screen. */
