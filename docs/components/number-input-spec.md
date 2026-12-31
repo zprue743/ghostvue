@@ -51,6 +51,9 @@ unresolvedQuestions: []
 > repeat. See [Range and steppers](#number-input-amendment), which wins where it differs
 > from the text above it.
 
+> **Amendment (proposed for 0.12.0, not approved yet):** one frame around the number and its buttons. See
+> [One frame](#number-frame-amendment).
+
 ## Purpose and user problems
 
 `GhostNumberInput` is a locale-aware numeric spinbutton for forms and DataTable
@@ -489,3 +492,32 @@ package total has to be raised together with the other `0.9.0` work.
 1. `outOfRange="keep"`, with clamping as the default.
 2. Two slots for the icons.
 3. Holding a button repeats for everyone, without a prop.
+
+## One frame (proposed) {#number-frame-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+The two buttons are gray boxes with a gap on both sides of the input, so one field looks like three. This changes
+the themed recipe only. Markup, order, names and the hidden input stay.
+
+- One border and radius around the three parts, with a hairline between them. The frame looks like a
+  `GhostInput` of the same size and is as tall.
+- The signs are painted in CSS under rules 2 and 3 of [ADR 0013](../adr/0013-icon-strategy.md).
+  Content in the [`decrement` and `increment` slots](#number-input-stepper-slots) replaces
+  them. The headless part still renders `−` and `+`.
+- Invalid, disabled and read-only show on the whole frame. The focus ring is around the frame
+  while the input has focus, and around a button inside the frame while the button has it.
+- With a coarse pointer each button is at least 44px by 44px. The field grows, the buttons do not shrink.
+- The total width stays. The number gets the room of the two gaps.
+
+| Must hold                                                       | Would break it                            | Evidence                                         |
+| --------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------ |
+| The frame is as tall as a `GhostInput` at each size and density | Borders of the parts add up to 2px more   | The size parity browser fixture                  |
+| The largest formatted number in the examples is not cut off     | "$1,250.00" ends under the button         | Browser test of the scroll width of the input    |
+| Only one ring shows, and it is not cut off by the frame         | A ring on the frame and one on the button | Browser test, screenshots in forced colors       |
+| It fits a data grid cell and the query builder as before        | A second border inside the cell           | Their existing screenshots, looked at one by one |
+| Content in a slot replaces the sign                             | An icon beside our minus                  | Browser test                                     |
+
+**Compatibility.** Minor for `@ghostvue/themes`. An app that styles the buttons itself keeps its rules, since the theme sits in a layer.

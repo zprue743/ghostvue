@@ -59,6 +59,9 @@ unresolvedQuestions: []
 > [composite trigger amendment](/specs/context-menu#composite-trigger-amendment)
 > in the context menu spec, approved with this spec.
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a check for chosen options when several can be chosen. See
+> [Check for several chosen options](/specs/select#option-check-amendment) in the Select specification.
+
 ## Purpose and user problems
 
 An application needs a visible list of items where one or more rows are the

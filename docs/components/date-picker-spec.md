@@ -79,6 +79,10 @@ unresolvedQuestions: []
 
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
+> **Amendment (proposed for 0.12.0, not approved yet):** input and trigger in one frame. See
+> [Date and time inputs in one frame](/specs/input-group#picker-frame-amendment) in the input group specification.
+> [A range as one band](/specs/calendar#range-band-amendment) changes the calendar in the popup and the close mark.
+
 ## Purpose and user problems
 
 `GhostDatePicker` provides a headless date-entry and selection family in `@ghostvue/vue` (with optional themed wrappers and token-based CSS in `@ghostvue/themes`) combining ordinary text entry with an anchored **modal** calendar for single-date or inclusive-range selection.

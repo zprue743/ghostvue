@@ -58,6 +58,9 @@ unresolvedQuestions: []
 > **Amendment (accepted 2026-12-28 for `0.10.0`, implemented):** a `blur()`
 > method. See [Blur method](#tags-input-blur).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** tags with the look of `GhostTag`. See
+> [The look of a tag](#tag-look-amendment).
+
 ## Purpose and user problems
 
 A Vue author needs a labelled field for editable strings such as project
@@ -619,3 +622,26 @@ emits no update; it leaves a focused remove button alone.
 **Compatibility.** Additive. Minor Changesets for both packages. The type is what the
 component returns, so only code that builds a `GhostTagsInputExposed` itself, such as a
 test double, has to add the method.
+
+## The look of a tag (proposed) {#tag-look-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+A tag in the field is a dark block with white text. The same label in `GhostTag` is a pale pill with dark text.
+This changes the themed recipe:
+
+- A tag has the fill, corners, text color and font size of a neutral, soft [`GhostTag`](/specs/tag), at the size that belongs to the field.
+- The remove button shows the drawn cross of `GhostTag` instead of the character `×`, under rules 2 and 3 of
+  [ADR 0013](../adr/0013-icon-strategy.md). Its name stays, and the headless part still renders the character.
+- Content in the `tag` slot is inside the pill as today.
+- The field keeps the height of a `GhostInput` ([Size and height](#tags-input-0-9-0-amendment)).
+
+| Must hold                                                                     | Would break it                         | Evidence                                    |
+| ----------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
+| A tag in the field and a `GhostTag` have the same computed colors and corners | The two recipes drift apart            | Browser test that compares both on one page |
+| Remove has a visible ring, and a target as large as today                     | A smaller cross takes the target along | Browser test of the boxes, screenshot       |
+| The field with one row is as tall as a `GhostInput`                           | The pill adds 2px                      | The existing size parity test               |
+
+**Compatibility.** Minor for `@ghostvue/themes`.

@@ -77,6 +77,9 @@ amendments below were approved separately.
 > **Decision (approved 2026-12-27):** a parent cannot clear the selection with
 > `undefined`, on purpose. See [Clearing the selection](#always-selected).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a baseline with a marker, vertical labels at the start, one scrolling row. See
+> [Baseline and marker](#tabs-baseline-amendment).
+
 ## Purpose and user problems
 
 `GhostTabs` groups related views behind a shared tab list so users can switch
@@ -713,3 +716,39 @@ gets GHOST001, as today.
 For sections that can all be closed, use `GhostAccordion` or `GhostCollapsible`.
 When there is no tab left to select, set `''`, as the
 [closable tabs recipe](#tabs-recipes) does.
+
+## Baseline and marker (proposed) {#tabs-baseline-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+The active tab is a raised card and the others are plain text, so the strip has no start and no end.
+Vertical labels are centered and start at three different places. At 375px the fourth tab drops to a second
+row. This changes the themed recipe.
+
+- **Baseline.** The list has a hairline along its end edge, over its full width. The active tab has a thicker marker on that line
+  and medium weight, without a card, border or shadow. Other tabs are muted text with a hover fill.
+- **Vertical.** Labels start at one edge. The hairline is on the side of the panel, and the marker sits on it.
+- **Height.** Line and marker are painted inside the triggers' height. The [sizing contract](#control-size-amendment) stays true: a trigger is as tall as a
+  `GhostInput` and the strip as tall as its triggers. This replaces the sentence "The list has no track or
+  border of its own". Acceptance case 4 of that amendment, "Default unchanged", no longer applies to the look of `tabs/themed`.
+- **One row.** A horizontal list never wraps. A list that is too long scrolls sideways inside its container, and the page does not. After mounting, and after a change of the active tab,
+  that tab is in view. Only the list scrolls for it, never the page. Focus with an arrow key brings a tab into view.
+- Weight must not change the width of a tab, so that the strip does not move when the active tab changes.
+- The panel variants `plain` and `framed` stay. The marker does not slide.
+
+| Must hold                                                                                      | Would break it                                          | Evidence                                           |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| Active, hover, focus and disabled can be told apart in light, dark and forced colors           | The marker is a background and is gone in forced colors | Screenshots of the four states                     |
+| The size parity test passes unchanged                                                          | The line adds 1px                                       | The existing test                                  |
+| At 320px and 375px there is one row, and `End` brings the last tab into view, in LTR and RTL   | The last tab has focus outside the view                 | Browser test                                       |
+| With the last of ten tabs active, it is in view after loading and the page is still at the top | `scrollIntoView` moves the page                         | Browser test with the strip below the first screen |
+| The focus ring of the first and last tab is not cut off                                        | Half a ring                                             | Screenshot                                         |
+| Other tabs keep their place when the active one changes                                        | Medium weight widens the tab                            | Browser test of the boxes                          |
+
+**Compatibility.** Minor for `@ghostvue/themes`. All themed tabs look different. An app that lets tabs
+wrap on purpose sets `flex-wrap: wrap` itself.
+
+**Alternative:** a track like the segmented control has. The two would look the same and mean different
+things: tabs change a panel, a segmented control changes a value.

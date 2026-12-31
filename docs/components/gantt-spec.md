@@ -64,6 +64,9 @@ unresolvedQuestions: []
 > dates, application columns, long charts, and functions for slack, cascades and
 > roll-ups are implemented. See [0.10.0 additions](#gantt-additions-0-10).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** more room for the timeline and shorter rows. See
+> [More room for the timeline](#timeline-room-amendment).
+
 ## Purpose and user problems
 
 A planner needs to see which tasks overlap, what blocks a milestone, and what
@@ -2532,3 +2535,37 @@ the gestures and a long chart with real connectors were not tried.
 5. **D18: Dates cannot be left out or moved.** Alternative: any order, with a second place for
    the **Edit dates** button.
 6. **D19: The row window is a separate import.** Alternative: a boolean, which adds its code to every chart.
+
+## More room for the timeline (proposed) {#timeline-room-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In a chart 734px wide the three columns take 592px, and four days are left. Rows are 92px tall because of the
+dependency text. This changes the opt-in recipe `gantt.css`. Columns, messages, names and
+the three size variables stay.
+
+- **Dependencies.** Each one starts on its own line. The cell shows as many full lines as the row has room for, and
+  ends a longer text with an ellipsis. The whole text stays in the page, so a screen reader reads all of it. An app that sets a larger
+  `--ghost-gantt-row-height` shows more lines. Print shows two lines.
+- **Rows** fit two lines of text. In the comfortable density and with a fine pointer that is at most 60px.
+- **Columns.** In a container under 60rem, Dates and Dependencies are narrower, so that the timeline gets at least 40% of a chart 734px wide with the default columns.
+  Under 40rem they are hidden from view, as today.
+- **Edit dates.** With a fine pointer the button covers the end of the Dates cell while the row is hovered or has
+  focus, instead of taking a line of its own in every row. With a coarse pointer it always shows, and rows are as tall as it needs.
+  It stays in the accessibility tree at all times.
+
+| Must hold                                                                                     | Would break it                         | Evidence                                      |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------- |
+| The timeline gets at least 40% of 734px, and rows of the release plan are at most 60px        | The Dates cell wraps and the row grows | Browser test of the boxes                     |
+| The text of each dependency is complete in the accessibility tree                             | The text itself is shortened           | Existing tests of the descriptions, unchanged |
+| Edit dates shows on hover, on keyboard focus of the row and always on touch, as a full target | A button that only a mouse can find    | Browser test with keyboard and both pointers  |
+| Connectors, drag previews, the today line and printed pages line up with the rows             | A connector ends beside its bar        | Existing geometry and print tests             |
+| An app's `--ghost-gantt-row-height` and `--ghost-gantt-task-width` win                        | The new default overrides them         | Browser test with both set                    |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Charts without their own row height get shorter.
+
+**Alternative:** keep Edit dates in every row. The rows then stay at about 80px.
+
+**Not now:** labels beside or in the bars. They need their own text rules and wait for 1.1.

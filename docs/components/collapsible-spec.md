@@ -62,6 +62,9 @@ unresolvedQuestions:
 > **Amendment (approved 2026-12-26):** focus that survives closing and an opt-in `lazy`
 > prop, both implemented, are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a default disclosure mark, and one edge when open. See
+> [Default disclosure mark](#default-mark-amendment).
+
 ## Purpose and user problems
 
 `GhostCollapsible` is an accessible **disclosure** primitive: a trigger control
@@ -480,3 +483,32 @@ A patch Changeset for the fix and a minor one for `lazy`, on `@ghostvue/vue` and
 `@ghostvue/themes`. The fix changes focus only where it was lost before. Estimate: about
 80 B gzip for the fix and 50 B for `lazy`, in `GhostCollapsibleContent` and the parts built
 on it.
+
+## Default disclosure mark (proposed) {#default-mark-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+A themed trigger is a bordered row of text. Nothing shows that it opens something. The accordion had the
+same gap and got a [default mark](/specs/accordion). This gives the themed
+`GhostCollapsibleTrigger` the same one, and narrows the non-goal "chevron icons" in
+[Non-goals](#non-goals) to headless `@ghostvue/vue`.
+
+- The chevron of the accordion at the end edge, painted in CSS. It points down when closed and turns when open. With
+  reduced motion it changes without turning.
+- **Replace.** A direct child with `data-part="expand-indicator"` removes the default mark.
+- A trigger whose `as` renders another themed control, such as `GhostButton`, gets no mark.
+- **One edge.** When the panel is open, framed, and the next sibling of its trigger, the two share one border:
+  no rounded corners and no double line where they meet. Any other layout looks as it does today.
+- The mark has no text and no role. `aria-expanded` still tells the state.
+
+| Must hold                                                                   | Would break it                          | Evidence                                    |
+| --------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------- |
+| A trigger with its own mark shows one mark                                  | Two chevrons                            | Browser test with a direct child            |
+| Reasoning, tool call and other parts built on the collapsible keep one mark | A second chevron in the tool call       | Their screenshots, unchanged                |
+| The name of the trigger is the same                                         | A character in `content` joins the name | Browser test by role and name               |
+| The mark shows in forced colors and does not turn with reduced motion       | A background that forced colors drop    | Screenshots, browser test of the transition |
+| A `plain` panel gets no edge                                                | Plain panels are framed again           | Existing screenshot of the variant          |
+
+**Compatibility.** Minor for `@ghostvue/themes`. An app that draws its own mark sees two until it adds the attribute.

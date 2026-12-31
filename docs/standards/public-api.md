@@ -116,6 +116,7 @@ working: where a family differs, the exception is listed with its reason. The
 | Accessible names | Native `aria-label` and `aria-labelledby` on the element they name. A `label` prop only when the component renders or places the name itself.                                         | headless |
 | Polymorphism     | `as`, typed with `GhostAsAttributes`. No `asChild`, `tag` or `component`.                                                                                                             | both     |
 | Overrides        | Own prop, then the nearest parent part, then the application default, then the built-in default. `undefined` means "not set".                                                         | both     |
+| Popup position   | Proposed: 6px between a trigger and its popup. Menus, lists and pickers start at the edge of the trigger, popover, hover card and tooltip are centered.                               | themed   |
 
 ### Selection {#convention-selection}
 
@@ -380,6 +381,44 @@ withDefaults(defineProps<{ block?: boolean }>(), { block: false })
   explicitly set under a parent that sets the opposite.
 - **Migration.** A component without a parent or a provider resolves to the
   same built-in default as before.
+
+### Popup position (proposed) {#convention-popup-position}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+
+A popup that hangs from a trigger has the same distance and the same edge in every component, without a
+prop. Today the themed distance is 0px in most components and 4px in the date picker, and the examples set 4, 6, 8 or
+12 by hand. With 0px the popup covers the trigger's focus ring. The ring reaches 4px from the trigger, so
+4px still touches it.
+
+| Themed content part                                                                                    | `offset` | `placement`                                                                          |
+| ------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------ |
+| Select, Combobox, Tree select, Dropdown menu, Menubar, Date picker, Time picker, Color picker, Mention | `6`      | `bottom-start`. New for Tree select, Dropdown menu and Color picker (`bottom` today) |
+| Popover, Hover card                                                                                    | `6`      | `bottom`, as today                                                                   |
+| Tooltip                                                                                                | `6`      | `top`, as today                                                                      |
+
+- `offset` and `placement` on the content part win, `:offset="0"` too. `undefined` means the default.
+- When the popup flips to the other side it keeps the distance.
+- The defaults are the theme's. Headless parts keep theirs, because their app draws the trigger and its ring.
+- Context menus open at the pointer, and submenus beside their item. Both stay as they are. So does the navigation menu, whose
+  panel belongs to its bar.
+- Each specification of these families gets a line with the new default when it is built.
+
+| Must hold                                                                              | Would break it                          | Evidence                                                      |
+| -------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| Each themed popup is 6px from its trigger and on the edge in the table, in LTR and RTL | One wrapper is forgotten                | One browser test over a list of all twelve parts              |
+| The distance is the same after a flip                                                  | The popup covers the trigger above it   | The same test near the lower edge of the window               |
+| A hover card and a tooltip stay open while the pointer crosses the gap                 | The card closes on the way to its link  | Browser test that moves the pointer slowly over the gap       |
+| An app that sets `offset` or `placement` sees no change                                | The default is added to the app's value | Wrapper unit test for each part                               |
+| The trigger's focus ring does not touch the popup                                      | A ring under the edge of a menu         | Screenshot of an open menu with keyboard focus on the trigger |
+
+**Migration.** Minor for `@ghostvue/themes`, and a row in the upgrade guide. Popups without their own `offset` move by 6px, those of the date
+picker by 2px, and three kinds move from the middle to the start edge. Examples that only repeat the default lose
+the prop.
+
+**Alternatives.** 4px, so that the date picker stays in place: the popup then touches the focus ring. 8px, as most
+popovers in the examples have: far from a small trigger in a dense toolbar.
 
 ### Shared names {#convention-names-list}
 

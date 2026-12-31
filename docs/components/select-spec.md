@@ -101,6 +101,9 @@ behavior and the multiple-selection contract approved for implementation in
 > **Amendment (approved 2026-12-30 for 0.12.0, implemented):** a label and a shorter list in the server's HTML. See
 > [Labels and options before the first opening](#lazy-options-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a check for chosen options when several can be chosen. See
+> [Check for several chosen options](#option-check-amendment).
+
 ## Purpose and user problems
 
 `GhostSelect` is an accessible single-value select built from the WAI-ARIA APG
@@ -2066,3 +2069,33 @@ list" under [Not added](#select-not-added) stands: with `lazy` every option exis
    values, and the app would have to look the label up again after each choice.
 2. **`lazy` is off by default.** Alternative: on for everyone. Every app without `getLabel` or the slot would then show ids until
    the first opening.
+
+## Check for several chosen options (proposed) {#option-check-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In a list where several options can be chosen, a chosen one has a light tint and a thin bar. The option under
+the pointer looks almost the same. Menus already draw a check. This section covers the themed options
+of Select, [Listbox](/specs/listbox) and [Combobox](/specs/combobox), and replaces
+"A checked option has a bar at its start edge" in the Combobox specification for multiple selection.
+
+- **Several can be chosen:** a chosen option shows a check at its end edge, painted in CSS
+  under rules 2 and 3 of [ADR 0013](../adr/0013-icon-strategy.md). Every option reserves the space, so labels don't move. The bar is gone.
+- **One can be chosen:** nothing changes, the bar stays.
+- **Replace.** An option with a direct child `data-part="item-indicator"` gets no default check and no
+  reserved space, as in the [menus](/specs/dropdown-menu#menu-marks).
+- **Group names** in the three lists are one step smaller than the options and medium weight.
+- The check adds no text. Names, typeahead and `aria-selected` stay. Headless options have no mark.
+
+| Must hold                                                                                | Would break it                                           | Evidence                                                         |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------- |
+| Chosen, highlighted, and both together look different in light, dark and forced colors   | Only the tint differs                                    | Screenshots of the three states in each list                     |
+| A label does not move when its option is chosen, and a long label wraps beside the check | The text jumps, or runs under the check                  | Browser test of the label's box, LTR and RTL                     |
+| A list for a single choice keeps its width                                               | Space for a check that never shows                       | Browser test against today's width                               |
+| An app's own mark stands alone                                                           | Two checks                                               | Browser test with a direct child and a nested one                |
+| Lists with thousands of options open as fast as today                                    | A `:has()` rule that is matched again on every arrow key | The performance check of the long list example, before and after |
+
+**Compatibility.** Minor for `@ghostvue/themes`. An app that draws its own check sees two until it adds the
+attribute.

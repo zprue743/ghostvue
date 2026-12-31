@@ -80,6 +80,9 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-27, ships in 0.10.0):** lists with thousands of options. See
 > [Very long lists](#long-lists-amendment), which wins where it differs from the text above it.
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a check for chosen options when several can be chosen. See
+> [Check for several chosen options](/specs/select#option-check-amendment) in the Select specification.
+
 ## Purpose and user problems
 
 `GhostCombobox` is an accessible **editable** combobox with **list autocomplete**

@@ -56,6 +56,9 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-27, implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a line from step to step, and filled finished steps. See
+> [Connected and finished steps](#connected-steps-amendment).
+
 ## Purpose and user problems
 
 `GhostStepper` is a step indicator for multi-step tasks such as a booking
@@ -1020,3 +1023,26 @@ from the app. A `status` prop for the whole stepper.
 
 **Compatibility.** Minor Changeset for `@ghostvue/vue`. The guide shows a job that
 finishes.
+
+## Connected and finished steps (proposed) {#connected-steps-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In a vertical stepper the connector is a 16px dash in a space of 51px. A finished step is paler than an open one. This changes the
+themed recipe:
+
+- The connector runs from circle to circle, with a gap of at most 4px at each end, beside a description of any length. The same holds for the
+  horizontal stepper in a narrow container.
+- A finished step is filled with the `status-success` color and shows a check painted in CSS, under rules 2 and 3 of
+  [ADR 0013](../adr/0013-icon-strategy.md). Content in the `indicator` slot replaces it. The headless part still renders its text.
+
+| Must hold                                                                   | Would break it                         | Evidence                                         |
+| --------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| The line ends at most 4px from both circles, with and without descriptions  | A long description leaves a hole       | Browser test of the boxes, each size and density |
+| Finished, current, open, invalid and disabled steps differ in forced colors | The check is a background              | Screenshots                                      |
+| Check and circle have 3:1                                                   | White on pale green                    | `pnpm contrast`                                  |
+| The text for screen readers stays                                           | "Completed" is gone with the character | Existing tests, unchanged                        |
+
+**Compatibility.** Minor for `@ghostvue/themes`.

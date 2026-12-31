@@ -84,6 +84,9 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** an empty calendar reports `null` from code. See
 > [An empty calendar reports `null`](#calendar-null-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** a range reads as one band, and the date picker has a drawn close mark. See
+> [A range as one band](#range-band-amendment).
+
 ## Purpose and user problems
 
 `GhostCalendar` is a month-grid date surface for choosing one date, a range or
@@ -957,3 +960,29 @@ with `null`. Only apps that call `useGhostCalendar` themselves are affected.
 
 **Only the report changes.** Alternative: also read `null` from `modelValue` and the slot. It is more uniform, but it breaks
 every app that draws its own calendar from the slot, for no gain in behavior.
+
+## A range as one band (proposed) {#range-band-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+The days of a range are single squares with gaps between them. This changes the themed recipe only.
+
+- The days between start and end are joined into one band per week. Start and end keep their
+  strong fill and round only their outer corners. The band stops at the edges of a week row, and at the first and last
+  day of the month. In RTL it is mirrored.
+- The highlighted, disabled, unavailable and focused looks still show on top of the band. In forced
+  colors the band has an outline.
+- The size of a day and the target size stay.
+- The close button of the [date picker](/specs/date-picker) shows a cross painted in CSS, as on
+  `GhostTag`, instead of the character `×`, under rules 2 and 3 of [ADR 0013](../adr/0013-icon-strategy.md).
+  Its name stays.
+
+| Must hold                                                                   | Would break it                            | Evidence                                       |
+| --------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------- |
+| No gap between neighboring days of a range over three weeks, in LTR and RTL | A 2px line of background between two days | Browser test of the painted boxes, screenshots |
+| Today, a disabled day and a focused day can be told apart inside the band   | The band covers the mark of today         | Screenshots in light, dark and forced colors   |
+| A single date looks as it does today                                        | A square corner on a single date          | Existing screenshots, unchanged                |
+
+**Compatibility.** Minor for `@ghostvue/themes`. No markup changes.

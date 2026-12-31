@@ -52,6 +52,9 @@ screen reader checks are open.
 whose cell editing rules this control follows for a single value, and
 [GhostNumberInput](/specs/number-input).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** the field keeps the size and weight of its text. See
+> [Same text while editing](#same-text-amendment).
+
 ## Purpose and user problems
 
 `GhostEditable` shows a short text value that turns into a text field in place:
@@ -312,3 +315,25 @@ None blocking. The approval of 2026-12-25 covers these choices:
 1. Leaving the field saves by default. `commitOn="action"` is the explicit mode.
 2. An outside change ends the edit and reports the draft, as the data grid does.
 3. Single-line text only.
+
+## Same text while editing (proposed) {#same-text-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+A title of 24px in bold turns into 14px regular while one edits it. The displayed text inherits its
+font, the field does not. This changes the themed recipe:
+
+- The field inherits font size, weight and line height from the place it stands in, as the displayed text does. The font size is
+  at least 16px with a coarse pointer, as in [Mobile and touch](#mobile-and-touch).
+- `size` still sets the padding, the minimum height and the buttons. The field is taller than that minimum when its text needs it.
+- Opening and closing the field does not move the content below.
+
+| Must hold                                                                            | Would break it         | Evidence                                    |
+| ------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------- |
+| In a heading the text has the same computed size and weight before and while editing | The title shrinks      | Browser test in `h1`, `h2` and a table cell |
+| The content below stays in place at each size                                        | The page jumps by 10px | Browser test of the next element's position |
+| With a coarse pointer a 14px text is edited at 16px                                  | iOS zooms in           | Browser test with touch emulated            |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Where the text around the field is larger or smaller than the control's own font size, the field now follows it.

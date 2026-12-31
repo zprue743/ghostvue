@@ -89,6 +89,9 @@ decisions.
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
 
+> **Amendment (proposed for 0.12.0, not approved yet):** `data-tone` on an item, and a quieter trigger. See
+> [Status look of an item](#item-tone-amendment).
+
 ## Purpose and user problems
 
 `GhostFileUpload` lets a person choose files for a consumer to upload, and shows
@@ -983,3 +986,39 @@ component offers no props for them, and `addFiles` takes files from any source.
 1. Pass `addFiles` on in the slot and the template ref.
 2. Show paste, folder, camera and preview as examples.
 3. No cropping in `0.9.0`.
+
+## Status look of an item (proposed) {#item-tone-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+In a queue "Uploaded", "Failed" and "Canceled" look the same. The upload is the app's
+([Non-goals](#non-goals)), so the component cannot know the status. The recipe can offer the look.
+
+- **`data-tone` on `GhostFileUploadItem`** is a documented styling hook that the app sets: `success`, `warning` or
+  `danger`. No attribute means neutral. It is not a prop, and the headless part gives it no meaning.
+- The tone colors the item's edge. A child with `data-part="item-status"` gets the readable text
+  color of the tone.
+- **Color is never the only sign.** The app shows the status in words, with an icon if it likes. The queue example does both.
+- **Trigger.** The themed `GhostFileUploadTrigger` is as wide as its text and looks like a
+  neutral outline button. Today it is a dark bar over the full width, stronger than the page's own
+  primary button. An app that sets a width keeps it.
+
+```vue
+<GhostFileUploadItem :file="file" data-tone="danger">
+  <span>{{ file.name }}</span>
+  <span data-part="item-status">Failed. Check your connection.</span>
+</GhostFileUploadItem>
+```
+
+| Must hold                                                                     | Would break it                               | Evidence                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| Failed and uploaded rows differ by icon and words, not only by color          | Two rows that differ by a red and green edge | Screenshot of the example in forced colors |
+| Status text has 4.5:1 and the edge 3:1 on the item, in each palette           | Pale green text                              | `pnpm contrast` pairs for the three tones  |
+| Without `data-tone` an item looks as it does today                            | A new edge color on every list               | Existing screenshots of the other examples |
+| The trigger is as wide as its text in a grid, a flex column and a plain block | It stretches again in a grid                 | Browser test in the three layouts          |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Triggers get narrower and lighter.
+
+**Alternative:** a `tone` prop. It would look as if the component tracked the upload.

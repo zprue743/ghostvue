@@ -52,6 +52,9 @@ unresolvedQuestions: []
 **Related:** [GhostDatePicker](/specs/date-picker) and the
 [scheduler's time zone rules](/specs/scheduler).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** input and trigger in one frame. See
+> [Date and time inputs in one frame](/specs/input-group#picker-frame-amendment) in the input group specification.
+
 ## Purpose and user problems
 
 `GhostDateTimePicker` takes a date and a time as one value, with or without a

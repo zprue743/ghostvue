@@ -61,6 +61,9 @@ unresolvedQuestions: []
 > collapsing, and adapters. See the
 > [Duplicate and move amendment](#query-item-actions-amendment).
 
+> **Amendment (proposed for 0.12.0, not approved yet):** labels once per group, two rows on a phone, a quieter Remove. See
+> [A lighter builder](#lighter-builder-amendment).
+
 ## Purpose and user problems
 
 A team lead triages issues with a filter such as
@@ -2536,3 +2539,38 @@ Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. New: one slot, two
 methods, three messages, one `data-part` and one exported type. An app that translates
 all messages adds three. The build updates the non-goals, the slots, the composable,
 the messages and the styling hooks above.
+
+## A lighter builder (proposed) {#lighter-builder-amendment}
+
+> [!IMPORTANT]
+> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> Where the text above differs, this section replaces it.
+
+"Field", "Operator" and "Value" stand above every condition. At 375px a condition is 266px tall, and six
+of them fill three screens. This changes the opt-in recipe `query-builder.css`. Roles, names, keys, messages and markup stay.
+
+- **Wide.** While Field, Operator and Value share one row, only the first condition of a group, and the first one after a nested
+  group, shows the three labels. They work as column heads. The others keep their `label` parts in the page, visually hidden, and are still named by them.
+- **A condition with an issue always shows its labels.** So does an editor with two fields, "From" and "To", and every condition whose
+  parts wrap. That keeps the reason for which visible labels were chosen in
+  [PR #783](https://github.com/zprue743/ghostvue/pull/783), while the labels no longer repeat on every row.
+- **Narrow.** Field and Operator share a row, Value and Remove the next. Labels are visible. An editor that needs more
+  room takes its own row.
+- **Remove** is a ghost button instead of an outline one, on conditions and groups. Its text and its name stay.
+- The gap above and below AND and OR is the same.
+- An app that wants labels on each row shows them with one rule on
+  `[data-part='label']`. The guide has it.
+
+| Must hold                                                                                          | Would break it                                     | Evidence                                            |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------- |
+| Every control has the same name as today, wide and narrow                                          | `display: none` on a label that names a control    | Accessibility tree of the example, before and after |
+| At 375px with a coarse pointer a condition with one value is at most 160px tall, with 44px targets | A third row for Remove                             | Browser test of the boxes                           |
+| A condition that gets an issue shows its labels, and the others stay in line                       | "Choose a value" beside three fields without names | Browser test, screenshot                            |
+| Columns line up under their labels in a group                                                      | A date editor pushes Remove to another place       | Screenshot with date, number and choice values      |
+| Removing the first condition gives its labels to the next one                                      | A group without any label                          | Browser test                                        |
+| A builder in a box that shrinks to its content does not collapse                                   | A container query without a width                  | Browser test, as today                              |
+| Nested groups can be told apart in forced colors                                                   | Only the fill differs                              | Existing screenshot                                 |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Only apps that import the recipe see a change.
+
+**Alternative:** keep the labels on every row, and only tighten the phone layout and Remove.
