@@ -112,9 +112,8 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
             Select {{ look }}
           </button>
         </GhostInteractiveSurface>
-      </div>
-      <h3>Artwork at rest</h3>
-      <div class="demo-grid">
+        <!-- In the same grid, so the page below moves by whole pixels and its
+             pictures stay the same. -->
         <GhostInteractiveSurface
           v-for="look in showcases"
           :key="look"
@@ -127,7 +126,7 @@ const flagships = ['calm', 'vibrant', 'mono'] as const
           <template #background><div class="scene-sky" /></template>
           <template #foreground><div class="scene-hill" /></template>
           <template #reveal><div class="scene-sky" /></template>
-          <strong>{{ look }}</strong>
+          <strong>{{ look }} at rest</strong>
           <button type="button" @click="selected = 'resting ' + look">
             Select resting {{ look }}
           </button>
