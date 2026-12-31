@@ -135,6 +135,50 @@ test('GhostSlider ignores presses on the fill and track while disabled', async (
   await expect(single.getByRole('slider')).not.toBeFocused()
 })
 
+test('a disabled themed GhostSlider fades its fill and keeps the thumb solid', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'slider/audio-mixer',
+    { theme: 'default', density: 'comfortable', mode: 'light' },
+  )
+  const paint = (name: RegExp) =>
+    preview
+      .getByRole('slider', { name })
+      .first()
+      .evaluate((thumb) => {
+        const read = (part: string) =>
+          getComputedStyle(
+            thumb.parentElement?.querySelector(`[data-part="${part}"]`) ??
+              thumb,
+          )
+        return {
+          track: read('track').opacity,
+          range: read('range').opacity,
+          fill: read('range').backgroundColor,
+          thumb: read('thumb').opacity,
+          edge: read('thumb').borderTopColor,
+        }
+      })
+
+  const enabled = await paint(/master output/i)
+  expect(enabled).toMatchObject({ track: '1', range: '1', thumb: '1' })
+  expect(enabled.edge).toBe(enabled.fill)
+
+  const disabled = await paint(/safety limiter/i)
+  expect(disabled).toMatchObject({ track: '0.55', range: '0.55', thumb: '1' })
+  expect(disabled.edge).not.toBe(disabled.fill)
+
+  await page.emulateMedia({ forcedColors: 'active' })
+  const forced = await paint(/safety limiter/i)
+  expect(forced).toMatchObject({ track: '1', range: '1', thumb: '1' })
+  expect(forced.edge).toBe(forced.fill)
+  expect(forced.fill).not.toBe((await paint(/master output/i)).fill)
+})
+
 test('GhostSlider ignores the pointer and keys inside a disabled fieldset @cross-browser', async ({
   page,
   playgroundUrl,

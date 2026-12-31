@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, waitForExamplePreview } from '../support'
 
 test.describe('GhostSwitch', () => {
   test('toggles from pointer and keyboard, participates in forms, and has no axe violations', async ({
@@ -66,6 +66,55 @@ test.describe('GhostSwitch', () => {
         .include('[aria-labelledby="switch-heading"]')
         .analyze()
       expect(results.violations).toEqual([])
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a disabled switch is quieter and still shows its value', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(
+        page,
+        playground.url,
+        'switch/states',
+        { theme: 'default', density: 'comfortable', mode: 'light' },
+      )
+      const paint = (name: string) =>
+        preview.getByRole('switch', { name }).evaluate((root) => {
+          const [track, thumb] = ['track', 'thumb'].map((part) =>
+            getComputedStyle(
+              root.querySelector(`[data-part="${part}"]`) ?? root,
+            ),
+          )
+          return {
+            opacity: track?.opacity,
+            track: track?.backgroundColor,
+            thumb: thumb?.backgroundColor,
+          }
+        })
+
+      const off = await paint('Disabled off')
+      const on = await paint('Disabled on')
+      const enabled = await paint('Read-only policy')
+      expect(enabled.opacity).toBe('1')
+      expect(on).toEqual({ ...enabled, opacity: '0.55' })
+      expect(off.opacity).toBe('0.55')
+      expect(off.track).not.toBe(on.track)
+
+      // In forced colors both are gray, so on is filled and off is hollow.
+      await page.emulateMedia({ forcedColors: 'active' })
+      const forcedOff = await paint('Disabled off')
+      const forcedOn = await paint('Disabled on')
+      expect(forcedOff.opacity).toBe('1')
+      expect(forcedOn.opacity).toBe('1')
+      expect(forcedOn.track).toBe(forcedOff.thumb)
+      expect(forcedOn.thumb).toBe(forcedOff.track)
+      expect(forcedOn.track).not.toBe(forcedOn.thumb)
     } finally {
       await playground.close()
     }

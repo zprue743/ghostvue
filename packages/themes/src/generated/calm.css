@@ -213,8 +213,8 @@
     --ghost-action-danger-gradient-from: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
     --ghost-action-danger-gradient-to: var(--_ghost-light, #900009)var(--_ghost-dark, #ff908d);
     --ghost-action-danger-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
-    --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #444c4e);
-    --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #5c686a);
+    --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #2d3233);
+    --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #444c4e);
     --ghost-action-disabled-fg: var(--_ghost-light, #26464d)var(--_ghost-dark, #cfdfe2);
     --ghost-action-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px oklch(1 0.008 213.303574/ 0.16))var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
     --ghost-action-info-bg: var(--_ghost-light, #0369a1)var(--_ghost-dark, #38bdf8);
@@ -349,8 +349,8 @@
       --ghost-action-danger-gradient-from: var(--_ghost-light, #b91c1c)var(--_ghost-dark, #f87171);
       --ghost-action-danger-gradient-to: var(--_ghost-light, #900009)var(--_ghost-dark, #ff908d);
       --ghost-action-danger-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #ffffff);
-      --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #444c4e);
-      --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #5c686a);
+      --ghost-action-disabled-bg: var(--_ghost-light, #d5e0e3)var(--_ghost-dark, #2d3233);
+      --ghost-action-disabled-border: var(--_ghost-light, #b6c8cc)var(--_ghost-dark, #444c4e);
       --ghost-action-disabled-fg: var(--_ghost-light, #26464d)var(--_ghost-dark, #cfdfe2);
       --ghost-action-highlight: var(--_ghost-light, inset 0px 0.5px 0px 0px oklch(1 0.008 213.303574/ 0.16))var(--_ghost-dark, inset 0px 0.5px 0px 0px oklch(1 0.005 213.303574/ 0.12));
       --ghost-action-info-bg: var(--_ghost-light, #0369a1)var(--_ghost-dark, #38bdf8);

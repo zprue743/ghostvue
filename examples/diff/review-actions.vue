@@ -274,7 +274,7 @@ function startAgain(): void {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
+  gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-lg);
 }
 
 .diff-review__choice {

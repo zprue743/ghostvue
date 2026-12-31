@@ -96,6 +96,10 @@
         "description": "Default range fill and thumb ring."
       },
       {
+        "name": "--ghost-action-disabled-opacity",
+        "description": "Opacity of the track and range of a disabled slider, and the share of the tone in the edge of its thumb."
+      },
+      {
         "name": "--ghost-track-thickness-sm",
         "description": "Track and range thickness for size sm. Density-independent."
       },

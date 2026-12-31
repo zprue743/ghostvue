@@ -380,6 +380,11 @@ async function openSaved() {
   gap: var(--ghost-space-gap-sm);
 }
 
+/* The checkbox's target is wider than its box, so it needs room. */
+.qb-loaded__toolbar {
+  column-gap: var(--ghost-space-gap-lg);
+}
+
 .qb-loaded__chosen,
 .qb-loaded__list {
   list-style: none;
