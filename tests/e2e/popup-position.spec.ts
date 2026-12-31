@@ -322,3 +322,20 @@ test('the focus ring of a trigger does not reach its popup', async ({
     expect(reach).toBeLessThanOrEqual(RING)
   }
 })
+
+// A combobox keeps the focus on its field while the list is open.
+test('an open list stays clear of the focus ring of its trigger @visual', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.setViewportSize({ width: 720, height: 320 })
+  await openPopup(page, playgroundUrl, {
+    ...popupOf('combobox'),
+    open: async () => {
+      await page.keyboard.press('Tab')
+      await page.keyboard.press('ArrowDown')
+    },
+  })
+  await expect(page.locator(ANCHOR)).toBeFocused()
+  await expect(page).toHaveScreenshot('popup-position-focus-ring.png')
+})
