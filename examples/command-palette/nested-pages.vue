@@ -116,6 +116,7 @@ const messages = {
     <GhostCommandPalette
       v-model:open="open"
       v-model:search="query"
+      highlight-first
       :close-on-select="false"
       :messages="messages"
       @command="onCommand"

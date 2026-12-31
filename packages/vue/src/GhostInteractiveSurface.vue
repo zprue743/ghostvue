@@ -5,6 +5,7 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   InteractiveEffect,
   InteractiveSurfaceElement,
+  InteractiveSurfaceRest,
   GhostInteractiveSurfaceExposed,
 } from './ghost-interactive-surface'
 import { useGhostInteractiveSurface } from './use-ghost-interactive-surface'
@@ -20,11 +21,18 @@ const props = withDefaults(
        * Spotlight or pass [] to disable.
        */
       effects?: readonly InteractiveEffect[]
+      /**
+       * Whether the artwork shows while no pointer is over it. `visible` shows
+       * it still, also on touch screens and with reduced motion. Spotlight,
+       * Edge Light and the X-Ray lens always wait for a pointer.
+       */
+      rest?: InteractiveSurfaceRest
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
     effects: () => ['spotlight'],
+    rest: 'hidden',
   },
 )
 
@@ -56,7 +64,12 @@ defineExpose<GhostInteractiveSurfaceExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="element" v-bind="rootProps">
+  <component
+    :is="as"
+    ref="element"
+    v-bind="rootProps"
+    :data-rest="rest === 'visible' ? rest : undefined"
+  >
     <!-- Keep the stable hook without taking a grid cell or flex gap when Spotlight is absent. -->
     <span
       data-part="glow"
