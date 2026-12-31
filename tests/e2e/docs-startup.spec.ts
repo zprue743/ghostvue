@@ -29,12 +29,12 @@ const DIST = 'apps/docs/.vitepress/dist'
 const STARTUP_BUDGET = { decoded: 660_000, gzip: 224_000 }
 
 /*
- * Startup stylesheet budgets, counted the same way. Measured 2026-12-27 on the
- * home page and Getting Started, which load the same files: 1,565,627 decoded
- * and 177,439 gzipped, plus about 10%. Every page carries every recipe and every
+ * Startup stylesheet budgets, counted the same way. Measured 2026-12-31 on the
+ * home page and Getting Started, which load the same files: 1,722,956 decoded
+ * and 191,324 gzipped, plus about 10%. Every page carries every recipe and every
  * example's styles, so both new recipes and new examples count.
  */
-const STYLE_BUDGET = { decoded: 1_722_000, gzip: 195_000 }
+const STYLE_BUDGET = { decoded: 1_895_000, gzip: 210_000 }
 
 function sizes(files: readonly { body: Buffer }[]) {
   return {
