@@ -783,6 +783,12 @@
       block-size: 0.5rem;
       border: 0.09375rem solid var(--ghost-text-subtle);
       inline-size: 0.5rem;
+      /* The corners of the turned square stay in a row of two lines. */
+      inset-block-start: min(
+        50% + var(--_ghost-gantt-bar) / 2 + var(--ghost-focus-ring-offset) +
+          var(--ghost-focus-ring-width) + 0.125rem,
+        100% - 0.625rem
+      );
       inset-inline-start: calc(
         (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) - 0.25rem
       );
