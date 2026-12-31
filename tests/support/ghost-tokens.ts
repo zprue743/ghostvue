@@ -20,6 +20,10 @@ const declarationPattern = /(--ghost-[a-z0-9-]+)\s*:/g
 const quotedNamePattern = /['"`](--ghost-[a-z0-9-]+)['"`]/g
 // Comments quote names too, without setting them.
 const commentPattern = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm
+// A recipe gives a palette token the text color of a highlighted row in forced
+// colors, for the content an app puts there. The token stays the palette's.
+const systemColorPattern =
+  /--ghost-[a-z0-9-]+\s*:\s*(?:HighlightText|SelectedItemText|CanvasText)\s*;/g
 const fallbackReadPattern = /var\(\s*(--ghost-[a-z0-9-]+)\s*,/g
 
 function matchNames(source: string, patterns: RegExp[]): Set<string> {
@@ -68,7 +72,7 @@ export function readPackageSource(): string {
  * out and a recipe that reads a removed token still fails.
  */
 export function collectManifestProperties(): Set<string> {
-  const source = readPackageSource()
+  const source = readPackageSource().replaceAll(systemColorPattern, '')
   const owned = new Set([
     ...collectSetGhostProperties(source),
     ...matchNames(source, [fallbackReadPattern]),
