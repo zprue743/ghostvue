@@ -80,7 +80,7 @@ unresolvedQuestions: []
 
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** input and trigger in one frame. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** input and trigger in one frame. See
 > [Date and time inputs in one frame](/specs/input-group#picker-frame-amendment) in the input group specification.
 > [A range as one band](/specs/calendar#range-band-amendment) changes the calendar in the popup and the close mark.
 

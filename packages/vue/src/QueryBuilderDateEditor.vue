@@ -155,15 +155,17 @@ const reporters = {
       :invalid="invalid"
       @update:model-value="onEnd('start', $event)"
     >
-      <GhostDatePickerInput
-        :id="editor.controlProps.value.id"
-        :aria-labelledby="editor.ids.value.valueStartLabel"
-        :aria-describedby="editor.controlProps.value['aria-describedby']"
-      />
-      <GhostDatePickerTrigger
-        :id="`${editor.controlProps.value.id}-calendar`"
-        :aria-describedby="editor.ids.value.valueStartLabel"
-      />
+      <div class="ghost-input-group">
+        <GhostDatePickerInput
+          :id="editor.controlProps.value.id"
+          :aria-labelledby="editor.ids.value.valueStartLabel"
+          :aria-describedby="editor.controlProps.value['aria-describedby']"
+        />
+        <GhostDatePickerTrigger
+          :id="`${editor.controlProps.value.id}-calendar`"
+          :aria-describedby="editor.ids.value.valueStartLabel"
+        />
+      </div>
       <GhostDatePickerContent
         :offset="BUILT_IN_POPUP_OFFSET"
         class="ghost-query-builder-calendar"
@@ -185,15 +187,17 @@ const reporters = {
       :invalid="invalid"
       @update:model-value="onEnd('end', $event)"
     >
-      <GhostDatePickerInput
-        :id="editor.ids.value.valueEnd"
-        :aria-labelledby="editor.ids.value.valueEndLabel"
-        :aria-describedby="editor.controlProps.value['aria-describedby']"
-      />
-      <GhostDatePickerTrigger
-        :id="`${editor.ids.value.valueEnd}-calendar`"
-        :aria-describedby="editor.ids.value.valueEndLabel"
-      />
+      <div class="ghost-input-group">
+        <GhostDatePickerInput
+          :id="editor.ids.value.valueEnd"
+          :aria-labelledby="editor.ids.value.valueEndLabel"
+          :aria-describedby="editor.controlProps.value['aria-describedby']"
+        />
+        <GhostDatePickerTrigger
+          :id="`${editor.ids.value.valueEnd}-calendar`"
+          :aria-describedby="editor.ids.value.valueEndLabel"
+        />
+      </div>
       <GhostDatePickerContent
         :offset="BUILT_IN_POPUP_OFFSET"
         class="ghost-query-builder-calendar"
@@ -214,12 +218,16 @@ const reporters = {
     :invalid="invalid"
     @update:model-value="onSingle"
   >
-    <GhostDatePickerInput
-      :id="editor.controlProps.value.id"
-      :aria-labelledby="editor.controlProps.value['aria-labelledby']"
-      :aria-describedby="editor.controlProps.value['aria-describedby']"
-    />
-    <GhostDatePickerTrigger :id="`${editor.controlProps.value.id}-calendar`" />
+    <div class="ghost-input-group">
+      <GhostDatePickerInput
+        :id="editor.controlProps.value.id"
+        :aria-labelledby="editor.controlProps.value['aria-labelledby']"
+        :aria-describedby="editor.controlProps.value['aria-describedby']"
+      />
+      <GhostDatePickerTrigger
+        :id="`${editor.controlProps.value.id}-calendar`"
+      />
+    </div>
     <GhostDatePickerContent
       :offset="BUILT_IN_POPUP_OFFSET"
       class="ghost-query-builder-calendar"

@@ -8,6 +8,7 @@ import {
   GhostDatePickerContent,
   GhostDatePickerInput,
   GhostDatePickerTrigger,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -26,8 +27,10 @@ const today = new CalendarDate(2026, 11, 17)
       :today="today"
     >
       <span class="date-picker-controlled__row">
-        <GhostDatePickerInput id="date-picker-controlled-launch" />
-        <GhostDatePickerTrigger />
+        <GhostInputGroup id="date-picker-controlled-launch" v-slot="control">
+          <GhostDatePickerInput v-bind="control" />
+          <GhostDatePickerTrigger />
+        </GhostInputGroup>
         <GhostButton type="button" @click="clear">Clear</GhostButton>
       </span>
       <GhostDatePickerContent />

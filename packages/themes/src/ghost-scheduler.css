@@ -1487,41 +1487,6 @@
       min-inline-size: 0;
     }
 
-    /*
-     * The date input and its calendar button on one row. They are direct
-     * children of the field (no field-control element wraps them), so the
-     * field becomes a grid: label, hint and error span every column, the
-     * input takes its own width, then the button, then free space. This
-     * overrides the field recipe's column stack.
-     */
-    & > :where(form) > :where([data-scheduler-part='date-field']) {
-      align-items: center;
-      display: grid;
-      gap: var(--ghost-space-stack-sm) var(--ghost-space-gap-xs);
-      grid-template-columns: minmax(0, max-content) auto minmax(0, 1fr);
-    }
-
-    &
-      > :where(form)
-      > :where([data-scheduler-part='date-field'])
-      > :where(:not([data-part='input'], [data-part='trigger'])) {
-      grid-column: 1 / -1;
-    }
-
-    &
-      > :where(form)
-      > :where([data-scheduler-part='date-field'])
-      > :where([data-part='input']) {
-      grid-column: 1;
-    }
-
-    &
-      > :where(form)
-      > :where([data-scheduler-part='date-field'])
-      > :where([data-part='trigger']) {
-      grid-column: 2;
-    }
-
     /* The browser draws the arrow that the input recipe takes away. */
     & > :where(form) :where(select) {
       appearance: auto;

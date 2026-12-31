@@ -10,6 +10,7 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -27,37 +28,39 @@ const period = shallowRef<GhostDatePickerValue>({
       <GhostField>
         <GhostFieldLabel>Due date</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
-          <div class="invoice-dates__row">
-            <GhostDatePickerInput v-bind="field" block />
+          <GhostInputGroup v-slot="control" v-bind="field" block>
+            <GhostDatePickerInput v-bind="control" />
             <GhostDatePickerTrigger />
-          </div>
+          </GhostInputGroup>
         </GhostFieldControl>
       </GhostField>
       <GhostDatePickerContent />
     </GhostDatePicker>
 
-    <div class="invoice-dates__row" role="group" aria-label="Billing period">
+    <div class="invoice-dates__pair" role="group" aria-label="Billing period">
       <GhostDatePicker
         v-model="period"
         selection-mode="range"
         :today="today"
         name="period"
       >
-        <div class="invoice-dates__pair">
-          <GhostField class="invoice-dates__date">
-            <GhostFieldLabel>Period start</GhostFieldLabel>
-            <GhostFieldControl v-slot="field">
-              <GhostDatePickerInput v-bind="field" part="start" block />
-            </GhostFieldControl>
-          </GhostField>
-          <GhostField class="invoice-dates__date">
-            <GhostFieldLabel>Period end</GhostFieldLabel>
-            <GhostFieldControl v-slot="field">
-              <GhostDatePickerInput v-bind="field" part="end" block />
-            </GhostFieldControl>
-          </GhostField>
-        </div>
-        <GhostDatePickerTrigger aria-label="Choose billing period" />
+        <GhostField class="invoice-dates__date">
+          <GhostFieldLabel>Period start</GhostFieldLabel>
+          <GhostFieldControl v-slot="field">
+            <GhostInputGroup v-slot="control" v-bind="field" block>
+              <GhostDatePickerInput v-bind="control" part="start" />
+            </GhostInputGroup>
+          </GhostFieldControl>
+        </GhostField>
+        <GhostField class="invoice-dates__date">
+          <GhostFieldLabel>Period end</GhostFieldLabel>
+          <GhostFieldControl v-slot="field">
+            <GhostInputGroup v-slot="control" v-bind="field" block>
+              <GhostDatePickerInput v-bind="control" part="end" />
+              <GhostDatePickerTrigger aria-label="Choose billing period" />
+            </GhostInputGroup>
+          </GhostFieldControl>
+        </GhostField>
         <GhostDatePickerContent />
       </GhostDatePicker>
     </div>
@@ -71,16 +74,9 @@ const period = shallowRef<GhostDatePickerValue>({
   max-inline-size: 26rem;
 }
 
-.invoice-dates__row {
-  align-items: end;
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
-}
-
 /* The two dates share a line while both fit, and wrap when they don't. */
 .invoice-dates__pair {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
 }

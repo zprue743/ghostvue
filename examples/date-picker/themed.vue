@@ -10,6 +10,7 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -39,16 +40,20 @@ const today = new CalendarDate(2026, 11, 17)
         <GhostField>
           <GhostFieldLabel>Departure</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <GhostDatePickerInput v-bind="field" part="start" />
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostDatePickerInput v-bind="control" part="start" />
+            </GhostInputGroup>
           </GhostFieldControl>
         </GhostField>
         <GhostField>
           <GhostFieldLabel>Return</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <GhostDatePickerInput v-bind="field" part="end" />
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostDatePickerInput v-bind="control" part="end" />
+              <GhostDatePickerTrigger aria-label="Choose trip dates" />
+            </GhostInputGroup>
           </GhostFieldControl>
         </GhostField>
-        <GhostDatePickerTrigger aria-label="Choose trip dates" />
         <GhostDatePickerContent />
       </GhostDatePicker>
     </div>

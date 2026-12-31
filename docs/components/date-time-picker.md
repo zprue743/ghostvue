@@ -43,6 +43,7 @@ import {
   GhostDatePickerInput,
   GhostDatePickerTrigger,
   GhostDateTimePicker,
+  GhostInputGroup,
   GhostTimePickerContent,
   GhostTimePickerInput,
   GhostTimePickerTrigger,
@@ -59,11 +60,15 @@ const remindAt = shallowRef<CalendarDateTime | null>(
   <GhostDateTimePicker v-model="remindAt" name="remindAt">
     <fieldset>
       <legend>Remind me</legend>
-      <GhostDatePickerInput aria-label="Date" />
-      <GhostDatePickerTrigger />
+      <GhostInputGroup v-slot="control">
+        <GhostDatePickerInput v-bind="control" aria-label="Date" />
+        <GhostDatePickerTrigger />
+      </GhostInputGroup>
       <GhostDatePickerContent />
-      <GhostTimePickerInput aria-label="Time" />
-      <GhostTimePickerTrigger />
+      <GhostInputGroup v-slot="control">
+        <GhostTimePickerInput v-bind="control" aria-label="Time" />
+        <GhostTimePickerTrigger />
+      </GhostInputGroup>
       <GhostTimePickerContent />
     </fieldset>
   </GhostDateTimePicker>
@@ -71,7 +76,8 @@ const remindAt = shallowRef<CalendarDateTime | null>(
 ```
 
 The picker renders no element of its own. Put the parts in a `fieldset` or a
-[`GhostFieldset`](./fieldset.md), whose legend names the pair. The triggers and the
+[`GhostFieldset`](./fieldset.md), whose legend names the pair. A
+[`GhostInputGroup`](./input-group.md) draws one frame around each input and its button. The triggers and the
 content parts are optional.
 
 ### A moment in a time zone

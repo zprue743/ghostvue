@@ -7,6 +7,7 @@ import {
   GhostFieldDescription,
   GhostFieldError,
   GhostFieldLabel,
+  GhostInputGroup,
   GhostTimePicker,
   GhostTimePickerContent,
   GhostTimePickerInput,
@@ -31,10 +32,10 @@ const startsAt = shallowRef<Time | null>(new Time(9, 30))
     <GhostField>
       <GhostFieldLabel>Meeting starts</GhostFieldLabel>
       <GhostFieldControl v-slot="field">
-        <div class="time-row">
-          <GhostTimePickerInput v-bind="field" />
+        <GhostInputGroup v-slot="control" v-bind="field" class="meeting-time">
+          <GhostTimePickerInput v-bind="control" />
           <GhostTimePickerTrigger />
-        </div>
+        </GhostInputGroup>
         <GhostTimePickerContent />
       </GhostFieldControl>
       <GhostFieldDescription>
@@ -45,9 +46,11 @@ const startsAt = shallowRef<Time | null>(new Time(9, 30))
   </GhostTimePicker>
 </template>
 
+<style scoped></style>
+
 <style scoped>
-.time-row {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
+/* As wide as a time needs. */
+.meeting-time {
+  max-inline-size: 12rem;
 }
 </style>

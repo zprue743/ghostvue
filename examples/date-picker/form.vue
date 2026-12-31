@@ -13,6 +13,7 @@ import {
   GhostFieldError,
   GhostFieldLabel,
   GhostForm,
+  GhostInputGroup,
   type GhostDatePickerRange,
   type GhostDatePickerValue,
   type StandardSchemaV1,
@@ -117,20 +118,20 @@ function onReset(): void {
         <GhostField name="checkIn">
           <GhostFieldLabel>Check-in</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <GhostDatePickerInput v-bind="field" part="start" />
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostDatePickerInput v-bind="control" part="start" />
+            </GhostInputGroup>
           </GhostFieldControl>
           <GhostFieldError />
         </GhostField>
         <GhostField name="checkOut">
           <GhostFieldLabel>Check-out</GhostFieldLabel>
-          <!-- The trigger sits beside the last input, so it stays aligned
-               when a field error appears below. -->
-          <span class="date-picker-form__control">
-            <GhostFieldControl v-slot="field">
-              <GhostDatePickerInput v-bind="field" part="end" />
-            </GhostFieldControl>
-            <GhostDatePickerTrigger aria-label="Choose stay dates" />
-          </span>
+          <GhostFieldControl v-slot="field">
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostDatePickerInput v-bind="control" part="end" />
+              <GhostDatePickerTrigger aria-label="Choose stay dates" />
+            </GhostInputGroup>
+          </GhostFieldControl>
           <GhostFieldError />
         </GhostField>
         <GhostDatePickerContent />
@@ -161,12 +162,6 @@ function onReset(): void {
 .date-picker-form__legend {
   flex-basis: 100%;
   font-weight: var(--ghost-type-weight-semibold);
-}
-
-.date-picker-form__control {
-  align-items: center;
-  display: flex;
-  gap: var(--ghost-space-gap-xs);
 }
 
 .date-picker-form__actions {

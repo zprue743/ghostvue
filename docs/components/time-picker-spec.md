@@ -70,7 +70,7 @@ unresolvedQuestions: []
 [GhostCombobox](/specs/combobox) and
 [GhostDateTimePicker](/specs/date-time-picker).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** input and trigger in one frame. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** input and trigger in one frame. See
 > [Date and time inputs in one frame](/specs/input-group#picker-frame-amendment) in the input group specification.
 
 ## Purpose and user problems

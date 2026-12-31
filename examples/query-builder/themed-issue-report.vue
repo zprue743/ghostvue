@@ -29,6 +29,7 @@ import {
   GhostDatePickerInput,
   GhostDatePickerTrigger,
   GhostInput,
+  GhostInputGroup,
   GhostNumberInput,
   GhostSelect,
   GhostSelectContent,
@@ -587,14 +588,14 @@ const today = new CalendarDate(2026, 12, 6)
               :today="today"
               @update:model-value="slot.setValue(fromPickerDate($event))"
             >
-              <span class="qb-report__date">
+              <GhostInputGroup :id="slot.controlProps.id" v-slot="control">
                 <GhostDatePickerInput
-                  :id="slot.controlProps.id"
+                  v-bind="control"
                   :aria-labelledby="slot.controlProps['aria-labelledby']"
                   :aria-describedby="slot.controlProps['aria-describedby']"
                 />
                 <GhostDatePickerTrigger />
-              </span>
+              </GhostInputGroup>
               <GhostDatePickerContent />
               <ReportPending
                 :message="pendingMessage(pending, errors)"
@@ -756,11 +757,6 @@ const today = new CalendarDate(2026, 12, 6)
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
-}
-
-.qb-report__date {
-  display: flex;
-  gap: var(--ghost-space-gap-xs);
 }
 
 /*

@@ -165,6 +165,7 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
+  GhostInputGroup,
   GhostRadioGroup,
   GhostRadioGroupItem,
   type GhostDatePickerValue,
@@ -541,27 +542,27 @@ ${hideDays}`
         </h2>
         <div class="gantt-print-preview__controls">
           <GhostDatePicker v-model="startDate" :today="today">
-            <div class="gantt-print-preview__date">
-              <GhostField>
-                <GhostFieldLabel>Start</GhostFieldLabel>
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-              </GhostField>
-              <GhostDatePickerTrigger aria-label="Choose start date" />
-            </div>
+            <GhostField>
+              <GhostFieldLabel>Start</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostInputGroup v-slot="control" v-bind="field">
+                  <GhostDatePickerInput v-bind="control" />
+                  <GhostDatePickerTrigger aria-label="Choose start date" />
+                </GhostInputGroup>
+              </GhostFieldControl>
+            </GhostField>
             <GhostDatePickerContent />
           </GhostDatePicker>
           <GhostDatePicker v-model="finishDate" :today="today">
-            <div class="gantt-print-preview__date">
-              <GhostField>
-                <GhostFieldLabel>Finish</GhostFieldLabel>
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-              </GhostField>
-              <GhostDatePickerTrigger aria-label="Choose finish date" />
-            </div>
+            <GhostField>
+              <GhostFieldLabel>Finish</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostInputGroup v-slot="control" v-bind="field">
+                  <GhostDatePickerInput v-bind="control" />
+                  <GhostDatePickerTrigger aria-label="Choose finish date" />
+                </GhostInputGroup>
+              </GhostFieldControl>
+            </GhostField>
             <GhostDatePickerContent />
           </GhostDatePicker>
           <GhostRadioGroup
@@ -710,12 +711,6 @@ ${hideDays}`
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-md, 1rem);
-}
-
-.gantt-print-preview__date {
-  align-items: end;
-  display: flex;
-  gap: var(--ghost-space-gap-xs, 0.5rem);
 }
 
 .gantt-print-preview__paper {

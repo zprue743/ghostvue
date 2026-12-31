@@ -7,6 +7,7 @@ import {
   GhostFieldDescription,
   GhostFieldError,
   GhostFieldLabel,
+  GhostInputGroup,
   GhostTimePicker,
   GhostTimePickerContent,
   GhostTimePickerInput,
@@ -33,10 +34,10 @@ const breakAt = shallowRef<Time | null>(new Time(2))
     <GhostField>
       <GhostFieldLabel>Break</GhostFieldLabel>
       <GhostFieldControl v-slot="field">
-        <div class="time-row">
-          <GhostTimePickerInput v-bind="field" />
+        <GhostInputGroup v-slot="control" v-bind="field" class="break-time">
+          <GhostTimePickerInput v-bind="control" />
           <GhostTimePickerTrigger />
-        </div>
+        </GhostInputGroup>
         <GhostTimePickerContent />
       </GhostFieldControl>
       <GhostFieldDescription>
@@ -47,9 +48,11 @@ const breakAt = shallowRef<Time | null>(new Time(2))
   </GhostTimePicker>
 </template>
 
+<style scoped></style>
+
 <style scoped>
-.time-row {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
+/* As wide as a time needs. */
+.break-time {
+  max-inline-size: 12rem;
 }
 </style>

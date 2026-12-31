@@ -7,6 +7,7 @@ import {
   GhostDatePickerContent,
   GhostDatePickerInput,
   GhostDatePickerTrigger,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -19,17 +20,17 @@ const today = new CalendarDate(2026, 11, 17)
        keys come from dir="rtl", not from the locale. -->
   <div class="date-picker-rtl" dir="rtl">
     <label for="date-picker-rtl-date">Delivery date</label>
-    <span class="date-picker-rtl__row">
-      <GhostDatePicker v-model="date" locale="en-US" :today="today">
-        <GhostDatePickerInput id="date-picker-rtl-date" dir="ltr" />
+    <GhostDatePicker v-model="date" locale="en-US" :today="today">
+      <GhostInputGroup id="date-picker-rtl-date" v-slot="control">
+        <GhostDatePickerInput v-bind="control" dir="ltr" />
         <GhostDatePickerTrigger aria-label="Choose delivery date" />
-        <GhostDatePickerContent
-          dir="rtl"
-          aria-label="Choose delivery date"
-          close-label="Close calendar"
-        />
-      </GhostDatePicker>
-    </span>
+      </GhostInputGroup>
+      <GhostDatePickerContent
+        dir="rtl"
+        aria-label="Choose delivery date"
+        close-label="Close calendar"
+      />
+    </GhostDatePicker>
   </div>
 </template>
 
@@ -38,11 +39,5 @@ const today = new CalendarDate(2026, 11, 17)
   display: grid;
   gap: 0.5rem;
   justify-items: start;
-}
-
-.date-picker-rtl__row {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
 }
 </style>

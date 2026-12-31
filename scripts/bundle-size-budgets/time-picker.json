@@ -6,7 +6,7 @@
     "@ghostvue/themes:GhostTimePickerInput": 2000,
     "@ghostvue/themes:GhostTimePickerTrigger": 1300,
     "@ghostvue/vue:GhostTimePicker": 6400,
-    "@ghostvue/vue:GhostTimePickerContent": 10700,
+    "@ghostvue/vue:GhostTimePickerContent": 10800,
     "@ghostvue/vue:GhostTimePickerInput": 1800,
     "@ghostvue/vue:GhostTimePickerTrigger": 1100
   }

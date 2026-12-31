@@ -38,6 +38,8 @@ const controls = [
   'date-picker-trigger',
   'time-picker-input',
   'time-picker-trigger',
+  'date-group',
+  'time-group',
   'ghost-number-input',
   'tags-input-empty',
   'tags-input-one',
@@ -407,11 +409,11 @@ test.describe('control sizes on coarse pointers', () => {
           .evaluate((toolbar) =>
             [
               ...toolbar.querySelectorAll<HTMLElement>(
-                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"], [data-control^="date-picker"], [data-control="time-picker-trigger"], .ghost-number-input__button, .tags, [data-part="remove"]',
+                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"]:not(.ghost-input-group *), [data-control="combobox-trigger"], [data-control^="date-picker"], [data-control="time-picker-trigger"], .ghost-input-group > button, .ghost-number-input__button, .tags, [data-part="remove"]',
               ),
             ].map((target) => target.getBoundingClientRect().height),
           )
-        expect(targets.length, `${density} ${size}`).toBe(18)
+        expect(targets.length, `${density} ${size}`).toBe(20)
         for (const height of targets) {
           expect(height, `${density} ${size}`).toBeGreaterThanOrEqual(44)
         }

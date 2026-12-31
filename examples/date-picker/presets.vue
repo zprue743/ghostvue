@@ -9,6 +9,7 @@ import {
   GhostDatePickerContent,
   GhostDatePickerInput,
   GhostDatePickerTrigger,
+  GhostInputGroup,
   type GhostDatePickerInputExposed,
   type GhostDatePickerRange,
 } from '@ghostvue/themes'
@@ -76,18 +77,22 @@ const summary = computed(() =>
         :today="today"
         :max-value="today"
       >
-        <GhostDatePickerInput
-          ref="start"
-          part="start"
-          aria-label="First day"
-          class="report-period__input"
-        />
-        <GhostDatePickerInput
-          part="end"
-          aria-label="Last day"
-          class="report-period__input"
-        />
-        <GhostDatePickerTrigger aria-label="Choose report period" />
+        <GhostInputGroup v-slot="control">
+          <GhostDatePickerInput
+            v-bind="control"
+            ref="start"
+            part="start"
+            aria-label="First day"
+          />
+        </GhostInputGroup>
+        <GhostInputGroup v-slot="control">
+          <GhostDatePickerInput
+            v-bind="control"
+            part="end"
+            aria-label="Last day"
+          />
+          <GhostDatePickerTrigger aria-label="Choose report period" />
+        </GhostInputGroup>
         <GhostButton
           v-if="value"
           variant="ghost"
@@ -132,10 +137,6 @@ const summary = computed(() =>
   color: var(--ghost-text-default);
   flex-basis: 100%;
   font-weight: var(--ghost-type-weight-semibold);
-}
-
-.report-period__input {
-  inline-size: 8.5rem;
 }
 
 .report-period__presets {

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Date fields</title>
+    <script>
+      // Before the app mounts: popups portal to <body> and take their
+      // direction from the document.
+      const query = new URLSearchParams(location.search)
+      document.documentElement.dir = query.get('dir') ?? 'ltr'
+      document.documentElement.dataset.ghostMode = query.get('mode') ?? 'light'
+      document.documentElement.dataset.ghostTheme =
+        query.get('theme') ?? 'default'
+    </script>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import DateFields from './src/DateFields.vue'
+
+      createApp(DateFields).mount('#app')
+    </script>
+  </body>
+</html>

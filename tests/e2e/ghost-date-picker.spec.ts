@@ -520,11 +520,11 @@ test.describe('GhostDatePicker', { tag }, () => {
       'date-picker/themed',
     )
     await axe(page)
-    // Fine pointer, comfortable density: the inputs and trigger are one
+    // Fine pointer, comfortable density: the frames and trigger are one
     // medium control tall (36px) so they line up with GhostInput and
     // GhostButton; calendar days are one small control (32px).
-    const input = page.locator('.ghost-date-picker-input').first()
-    expect((await input.boundingBox())?.height).toBe(36)
+    const frame = page.locator('.ghost-input-group').first()
+    expect((await frame.boundingBox())?.height).toBe(36)
     const triggerBox = await trigger.boundingBox()
     expect(triggerBox?.height).toBe(36)
     expect(triggerBox?.width).toBe(36)
@@ -626,8 +626,8 @@ test.describe('GhostDatePicker on a coarse pointer', { tag }, () => {
 
     // The control-size tokens floor to 44px here, so every target the fine
     // pointer test measures at 32px or 36px grows to the touch minimum.
-    const input = page.locator('.ghost-date-picker-input').first()
-    expect((await input.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    const frame = page.locator('.ghost-input-group').first()
+    expect((await frame.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     const triggerBox = await trigger.boundingBox()
     expect(triggerBox?.height).toBeGreaterThanOrEqual(44)
     expect(triggerBox?.width).toBeGreaterThanOrEqual(44)

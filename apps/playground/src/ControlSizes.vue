@@ -10,6 +10,7 @@ import {
   GhostDatePickerInput,
   GhostDatePickerTrigger,
   GhostInput,
+  GhostInputGroup,
   GhostNumberInput,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
@@ -158,6 +159,37 @@ const longTag = 'platform'.repeat(9)
           :aria-label="`Show start times ${density} ${size}`"
           data-control="time-picker-trigger"
         />
+        <GhostTimePickerContent />
+      </GhostTimePicker>
+      <GhostDatePicker>
+        <GhostInputGroup
+          v-slot="control"
+          :size="size"
+          data-control="date-group"
+        >
+          <GhostDatePickerInput
+            v-bind="control"
+            :aria-label="`Group date ${density} ${size}`"
+          />
+          <GhostDatePickerTrigger
+            :aria-label="`Choose group date ${density} ${size}`"
+          />
+        </GhostInputGroup>
+      </GhostDatePicker>
+      <GhostTimePicker>
+        <GhostInputGroup
+          v-slot="control"
+          :size="size"
+          data-control="time-group"
+        >
+          <GhostTimePickerInput
+            v-bind="control"
+            :aria-label="`Group time ${density} ${size}`"
+          />
+          <GhostTimePickerTrigger
+            :aria-label="`Show group times ${density} ${size}`"
+          />
+        </GhostInputGroup>
         <GhostTimePickerContent />
       </GhostTimePicker>
       <GhostNumberInput

@@ -288,13 +288,90 @@
     text-decoration: line-through;
   }
 
+  /*
+   * A range is one band per week. Each day paints the band under itself and
+   * across the space to the next day, which the width of the week gives. The
+   * band is behind every day of the week, so their own marks stay on top. It
+   * stops at the edges of the week, and where the month ends: days of another
+   * month take no part in it.
+   */
+  :where(.ghost-theme, .ghost-themed-scope)
+    :where(.ghost-calendar-week:has(> [data-state^='range-'])) {
+    /* A container has no width of its own, so it gets that of seven days. */
+    contain-intrinsic-inline-size: calc(
+      7 * var(--ghost-control-size-sm-min) + 6 * var(--_ghost-calendar-gap)
+    );
+    container-type: inline-size;
+    isolation: isolate;
+
+    /* The ring of a day also reaches over the band of the next week. */
+    &:has(> :focus-visible) {
+      z-index: 1;
+    }
+
+    & > :where([data-state^='range-']) {
+      position: relative;
+    }
+
+    & > :where([data-state^='range-']:focus-visible) {
+      z-index: 1;
+    }
+
+    &
+      > :where([data-state='range-start'], [data-state='range-middle']):where(
+        :not([data-outside-month])
+      )::before {
+      /*
+       * In dark mode the muted fill is the color of a popover, so the band is
+       * lighter than that. More of it, and today reads below 4.5:1.
+       */
+      background-color: var(--_ghost-light, var(--ghost-surface-muted-bg))
+        var(
+          --_ghost-dark,
+          color-mix(
+            in oklab,
+            var(--ghost-elevation-5-bg) 45%,
+            var(--ghost-elevation-3-bg)
+          )
+        );
+      content: '';
+      inset: calc(-1 * var(--ghost-border-hairline-width));
+      position: absolute;
+      z-index: -1;
+    }
+
+    /* Nothing of the band shows in the round corners of the first day. */
+    & > :where([data-state='range-start'])::before {
+      inset-inline-start: 50%;
+    }
+
+    /* More than the space, so that no line shows where widths are rounded. */
+    &
+      > :where(
+        :has(+ [data-state^='range-']:not([data-outside-month]))
+      )::before {
+      inset-inline-end: calc(
+        -1.5px - var(--ghost-border-hairline-width) -
+          var(--_ghost-calendar-gap) -
+          max(
+            0px,
+            (100cqi - 6 * var(--_ghost-calendar-gap)) / 7 -
+              var(--ghost-control-size-sm-min)
+          )
+      );
+    }
+  }
+
   :where(
     .ghost-theme .ghost-calendar-cell[data-state='range-middle'],
     .ghost-themed-scope .ghost-calendar-cell[data-state='range-middle'],
     .ghost-calendar-cell[data-themed][data-state='range-middle']
-  ) {
-    background-color: var(--ghost-surface-muted-bg);
-    color: var(--ghost-surface-fg);
+  ):where(:hover:not(:disabled, [aria-disabled])) {
+    background-color: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-mix-soft)),
+      transparent
+    );
   }
 
   :where(
@@ -312,6 +389,23 @@
     border-color: var(--ghost-action-primary-border);
     color: var(--ghost-action-primary-fg);
     font-weight: var(--ghost-type-weight-semibold);
+  }
+
+  /* The first and last day are round on their outer side only. */
+  :where(.ghost-theme, .ghost-themed-scope)
+    :where(
+      .ghost-calendar-cell[data-state='range-start']:not([data-outside-month])
+    ) {
+    border-end-end-radius: 0;
+    border-start-end-radius: 0;
+  }
+
+  :where(.ghost-theme, .ghost-themed-scope)
+    :where(
+      .ghost-calendar-cell[data-state='range-end']:not([data-outside-month])
+    ) {
+    border-end-start-radius: 0;
+    border-start-start-radius: 0;
   }
 
   :where(
@@ -338,8 +432,8 @@
   /*
    * Forced colors: only today keeps a visible border (CanvasText); inactive
    * days use GrayText. Selected and range ends become Highlight cells (opted
-   * out so HighlightText stays on Highlight); range middles keep a Highlight
-   * border so the span still reads.
+   * out so HighlightText stays on Highlight); the band between them has a
+   * Highlight line above and below.
    */
   @media (forced-colors: active) {
     :where(
@@ -384,12 +478,18 @@
       forced-color-adjust: none;
     }
 
-    :where(
-      .ghost-theme .ghost-calendar-cell[data-state='range-middle'],
-      .ghost-themed-scope .ghost-calendar-cell[data-state='range-middle'],
-      .ghost-calendar-cell[data-themed][data-state='range-middle']
-    ) {
-      border-color: Highlight;
+    /* Lines outside the days, so that their own borders do not cover them. */
+    :where(.ghost-theme, .ghost-themed-scope)
+      :where(.ghost-calendar-week)
+      > :where([data-state^='range-'])::before {
+      border-block: var(--ghost-border-hairline-width) solid Highlight;
+      inset-block: calc(-2 * var(--ghost-border-hairline-width));
+    }
+
+    :where(.ghost-theme, .ghost-themed-scope)
+      :where(.ghost-calendar-week)
+      > :where([data-state='range-start'])::before {
+      inset-inline-start: 100%;
     }
   }
 

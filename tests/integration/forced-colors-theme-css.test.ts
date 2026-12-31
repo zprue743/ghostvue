@@ -76,7 +76,7 @@ const cases: readonly {
       'background-color: Highlight',
       'color: HighlightText',
       'forced-color-adjust: none',
-      "[data-state='range-middle'] ) { border-color: Highlight; }",
+      "[data-state^='range-'])::before { border-block: var(--ghost-border-hairline-width) solid Highlight;",
     ],
   },
   {
