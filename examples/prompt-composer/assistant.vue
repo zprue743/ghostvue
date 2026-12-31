@@ -216,12 +216,8 @@ onBeforeUnmount(() => {
       label="Conversation"
     >
       <ol role="list">
-        <!-- The live reply's slots read its reactive text. Settled rows keep their VNodes. -->
-        <li
-          v-for="message in messages"
-          :key="message.id"
-          v-memo="[message.status, message.source, message.stopped]"
-        >
+        <!-- Read each chunk in the live message's slot, outside the list render. -->
+        <li v-for="message in messages" :key="message.id">
           <GhostChatMessage
             :side="message.author === 'You' ? 'end' : 'start'"
             :status="message.status"
