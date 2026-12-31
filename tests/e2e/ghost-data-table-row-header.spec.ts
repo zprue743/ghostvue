@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 import { waitForExamplePreview } from '../support'
 import { expectNoAxeViolations } from '../support/axe'
@@ -37,6 +37,22 @@ const textStart = (cell: Locator): Promise<number> =>
 const background = (cell: Locator): Promise<string> =>
   cell.evaluate((node) => getComputedStyle(node).backgroundColor)
 
+async function openThemed(
+  page: Page,
+  playgroundUrl: string,
+  mode: 'light' | 'dark',
+): Promise<Locator> {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'data-table/themed-invoices',
+    { mode },
+  )
+  const table = preview.getByRole('table', { name: 'Invoices' })
+  await expect(table.getByRole('rowheader')).toHaveCount(4)
+  return table
+}
+
 test.describe('DataTable row header @component:GhostDataTablePreset', () => {
   test('names every row by role, also once the column is pinned @cross-browser', async ({
     page,
@@ -67,58 +83,62 @@ test.describe('DataTable row header @component:GhostDataTablePreset', () => {
     await expect(headers).toHaveCount(5)
   })
 
-  test('lines up with its heading and takes the row background @cross-browser', async ({
-    page,
-    playgroundUrl,
-  }) => {
-    const preview = await waitForExamplePreview(
+  for (const mode of ['light', 'dark'] as const) {
+    test(`lines up with its heading and takes the row background in ${mode} @cross-browser`, async ({
       page,
       playgroundUrl,
-      'data-table/themed-invoices',
-    )
-    const table = preview.getByRole('table', { name: 'Invoices' })
-    const headers = table.getByRole('rowheader')
-    await expect(headers).toHaveCount(4)
+    }) => {
+      const table = await openThemed(page, playgroundUrl, mode)
+      const headers = table.getByRole('rowheader')
+      const heading = table.getByRole('columnheader', { name: 'Customer' })
+      expect(await textStart(headers.first())).toBe(
+        await textStart(heading.getByRole('button')),
+      )
+      await expect(headers.first()).toHaveCSS('font-weight', '600')
 
-    const heading = table.getByRole('columnheader', { name: 'Customer' })
-    expect(await textStart(headers.first())).toBe(
-      await textStart(heading.getByRole('button')),
-    )
-    await expect(headers.first()).toHaveCSS('font-weight', '600')
+      const selected = table.locator('tbody tr[data-selected="true"]').first()
+      expect(await background(selected.getByRole('rowheader'))).toBe(
+        await background(selected.getByRole('cell').last()),
+      )
 
-    const selected = table.locator('tbody tr[data-selected="true"]').first()
-    expect(await background(selected.getByRole('rowheader'))).toBe(
-      await background(selected.getByRole('cell').last()),
-    )
-
-    const plain = table
-      .locator('tbody tr:not([data-selected], [data-detail-row])')
-      .first()
-    const resting = await background(plain.getByRole('rowheader'))
-    await plain.getByRole('rowheader').hover()
-    await expect
-      .poll(() => background(plain.getByRole('rowheader')))
-      .not.toBe(resting)
-    expect(await background(plain.getByRole('rowheader'))).toBe(
-      await background(plain.getByRole('cell').last()),
-    )
-  })
-
-  test('keeps the row look in forced colors @visual', async ({
-    page,
-    playgroundUrl,
-  }) => {
-    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
-    const preview = await waitForExamplePreview(
-      page,
-      playgroundUrl,
-      'data-table/themed-invoices',
-    )
-    const table = preview.getByRole('table', { name: 'Invoices' })
-    await expect(table.getByRole('rowheader')).toHaveCount(4)
-    await expectNoAxeViolations(page, {
-      include: '.ghost-data-table[data-themed]',
+      const plain = table
+        .locator('tbody tr:not([data-selected], [data-detail-row])')
+        .first()
+      const resting = await background(plain.getByRole('rowheader'))
+      await plain.getByRole('rowheader').hover()
+      await expect
+        .poll(() => background(plain.getByRole('rowheader')))
+        .not.toBe(resting)
+      expect(await background(plain.getByRole('rowheader'))).toBe(
+        await background(plain.getByRole('cell').last()),
+      )
     })
-    await expect(table).toHaveScreenshot('data-table-row-header-forced.png')
-  })
+  }
+
+  // One row is hovered and two are selected in each picture.
+  for (const look of ['light', 'dark', 'forced'] as const) {
+    test(`keeps the row look in ${look} colors @visual`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.emulateMedia({
+        forcedColors: look === 'forced' ? 'active' : 'none',
+        reducedMotion: 'reduce',
+      })
+      const table = await openThemed(
+        page,
+        playgroundUrl,
+        look === 'dark' ? 'dark' : 'light',
+      )
+      await expectNoAxeViolations(page, {
+        include: '.ghost-data-table[data-themed]',
+      })
+      await table
+        .locator('tbody tr:not([data-selected], [data-detail-row])')
+        .first()
+        .getByRole('rowheader')
+        .hover()
+      await expect(table).toHaveScreenshot(`data-table-row-header-${look}.png`)
+    })
+  }
 })
