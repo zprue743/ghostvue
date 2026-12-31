@@ -24,6 +24,10 @@ The app keeps one [message](./chat-message.md) per reply. The first
 Check the [citation](./citation.md) by focusing the marker, or use the source
 link below the answer on touch screens.
 
+A prompt may use a different writing direction from the rest of the chat.
+Set `dir="auto"` on the input and the submitted text so punctuation stays
+with the sentence. Leave the surrounding controls in the page's direction.
+
 The reply holds its own progress, tool request and source. Its slot reads
 the arriving text, so older messages stay still as the answer grows.
 

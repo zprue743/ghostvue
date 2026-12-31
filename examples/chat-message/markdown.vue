@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
       <li>
         <GhostChatMessage side="end">
           <template #header>You</template>
-          How do I show which release is live?
+          <bdi>How do I show which release is live?</bdi>
         </GhostChatMessage>
       </li>
       <li v-if="reply" :key="reply.id">
@@ -242,12 +242,12 @@ onBeforeUnmount(() => {
                 :language="block.language"
                 :copyable="block.closed || !replying"
               />
-              <ul v-else-if="block.type === 'list'">
+              <ul v-else-if="block.type === 'list'" dir="auto">
                 <li v-for="(item, position) in block.items" :key="position">
                   <InlineText :source="item" />
                 </li>
               </ul>
-              <p v-else><InlineText :source="block.text" /></p>
+              <p v-else dir="auto"><InlineText :source="block.text" /></p>
             </template>
           </div>
           <template v-if="reply.stopped" #footer>Stopped</template>

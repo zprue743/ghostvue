@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
           typing-label="Assistant is typing"
         >
           <template #header>{{ message.author }}</template>
-          {{ message.text }}
+          <bdi>{{ message.text }}</bdi>
           <template v-if="message.stopped" #footer>Stopped</template>
         </GhostChatMessage>
       </li>
@@ -142,6 +142,7 @@ onBeforeUnmount(() => {
     <GhostVisuallyHidden role="status">{{ announcement }}</GhostVisuallyHidden>
     <GhostPromptComposer :busy="reply !== null" @send="send" @stop="stop">
       <GhostPromptComposerInput
+        dir="auto"
         aria-label="Message"
         placeholder="Ask about the tides"
         enterkeyhint="send"

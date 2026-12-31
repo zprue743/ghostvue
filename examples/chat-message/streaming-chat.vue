@@ -287,7 +287,7 @@ function jumpToLatest(event: MouseEvent): void {
                   <li v-for="step in entry.steps" :key="step">{{ step }}</li>
                 </ul>
               </GhostReasoning>
-              <span class="chat__text">{{ entry.text }}</span>
+              <span class="chat__text" dir="auto">{{ entry.text }}</span>
               <template v-if="entry.failed" #footer>
                 <GhostInlineAlert tone="danger">
                   <template #message>
@@ -318,6 +318,7 @@ function jumpToLatest(event: MouseEvent): void {
         ref="composer"
         v-model="draft"
         class="chat__input"
+        dir="auto"
         submit-on-enter
         auto-resize
         :rows="1"
