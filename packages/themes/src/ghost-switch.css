@@ -314,14 +314,16 @@
     cursor: not-allowed;
   }
 
+  /*
+   * The whole track fades, thumb included, so on keeps a trace of its tone and
+   * off stays gray. The thumb is still the page color on a darker track: that
+   * shows the value without color.
+   */
   :where(
     .ghost-theme .ghost-switch:disabled [data-part='track'],
     .ghost-themed-scope .ghost-switch:disabled [data-part='track']
   ) {
-    --_ghost-switch-track: var(--ghost-action-disabled-bg);
-    --_ghost-switch-thumb: var(--ghost-action-disabled-fg);
-    --_ghost-switch-fill: none;
-    --_ghost-switch-layer: 0;
+    opacity: var(--ghost-action-disabled-opacity);
   }
 
   :where(
@@ -394,18 +396,38 @@
       background-color: Highlight;
     }
 
+    /* GrayText says disabled here, so nothing fades. On is a filled track. */
     :where(
       .ghost-theme .ghost-switch:disabled [data-part='track'],
       .ghost-themed-scope .ghost-switch:disabled [data-part='track']
     ) {
+      background-color: Canvas;
       border-color: GrayText;
+      opacity: 1;
     }
 
     :where(
       .ghost-theme .ghost-switch:disabled [data-part='thumb'],
-      .ghost-themed-scope .ghost-switch:disabled [data-part='thumb']
+      .ghost-themed-scope .ghost-switch:disabled [data-part='thumb'],
+      .ghost-theme
+        .ghost-switch:disabled[data-state='checked']
+        [data-part='track'],
+      .ghost-themed-scope
+        .ghost-switch:disabled[data-state='checked']
+        [data-part='track']
     ) {
       background-color: GrayText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-switch:disabled[data-state='checked']
+        [data-part='thumb'],
+      .ghost-themed-scope
+        .ghost-switch:disabled[data-state='checked']
+        [data-part='thumb']
+    ) {
+      background-color: Canvas;
     }
 
     :where(

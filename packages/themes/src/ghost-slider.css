@@ -226,12 +226,31 @@
     --_ghost-slider-thumb-size: var(--ghost-track-thumb-lg);
   }
 
+  /*
+   * Track and fill fade, but not the thumb: a faded one lets both show through
+   * and blurs the place that tells the value. Only its edge takes the faded
+   * color. The disabled state is on the thumbs, so the rail looks for one.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-slider
+      > [data-part='rail']:has(> [aria-disabled='true'])
+      > :is([data-part='track'], [data-part='range'])
+  ) {
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
   :where(
     .ghost-theme .ghost-slider [data-part='thumb'][aria-disabled='true'],
     .ghost-themed-scope .ghost-slider [data-part='thumb'][aria-disabled='true']
   ) {
+    border-color: color-mix(
+      in oklab,
+      var(--_ghost-slider-fill)
+        calc(var(--ghost-action-disabled-opacity) * 100%),
+      var(--_ghost-slider-thumb)
+    );
     cursor: not-allowed;
-    opacity: var(--ghost-action-disabled-opacity);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -266,6 +285,46 @@
       background-color: ButtonFace;
       border-color: Highlight;
       box-shadow: none;
+    }
+
+    /* GrayText says disabled here, so nothing fades. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-slider
+        > [data-part='rail']:has(> [aria-disabled='true'])
+        > :is([data-part='track'], [data-part='range'])
+    ) {
+      border-color: GrayText;
+    }
+
+    /* The sliders of a color picker have their own part names. They keep their
+       colors here, so they still fade. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-slider[data-part='root']
+        > [data-part='rail']:has(> [aria-disabled='true'])
+        > :is([data-part='track'], [data-part='range'])
+    ) {
+      opacity: 1;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-slider
+        > [data-part='rail']:has(> [aria-disabled='true'])
+        > [data-part='range']
+    ) {
+      background-color: GrayText;
+    }
+
+    :where(
+      .ghost-theme .ghost-slider [data-part='thumb'][aria-disabled='true'],
+      .ghost-themed-scope
+        .ghost-slider
+        [data-part='thumb'][aria-disabled='true']
+    ) {
+      background-color: Canvas;
+      border-color: GrayText;
     }
   }
 }
