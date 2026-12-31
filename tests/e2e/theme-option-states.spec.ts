@@ -47,19 +47,25 @@ async function rowFill(list: Locator, row: Locator): Promise<string> {
   ])
 }
 
-/** Size and painted color of the bar at a selected row's start edge. */
-async function readBar(row: Locator) {
-  const bar = await row.evaluate((element) => {
-    const style = getComputedStyle(element, '::before')
+/** Size and painted color of a mark that the recipe draws on a row. */
+async function readMark(row: Locator, part: '::before' | '::after') {
+  const mark = await row.evaluate((element, pseudo) => {
+    const style = getComputedStyle(element, pseudo)
     return {
       content: style.content,
       color: style.backgroundColor,
       inline: parseFloat(style.inlineSize),
       block: parseFloat(style.blockSize),
     }
-  })
-  return { ...bar, color: await paintedColor(row, [{ color: bar.color }]) }
+  }, part)
+  return { ...mark, color: await paintedColor(row, [{ color: mark.color }]) }
 }
+
+/** The bar at a selected row's start edge, where one option can be chosen. */
+const readBar = (row: Locator) => readMark(row, '::before')
+
+/** The check at a selected row's end edge, where several can be chosen. */
+const readCheck = (row: Locator) => readMark(row, '::after')
 
 async function look(control: Locator) {
   return control.evaluate((element) => {
@@ -192,32 +198,60 @@ test.describe('Themed Listbox option states', () => {
         const option = (list: Locator, name: string) =>
           list.getByRole('option', { name })
 
-        for (const { list, selected, plain } of [
-          { list: single, selected: ['Inbox'], plain: 'Drafts' },
-          { list: multiple, selected: ['Red', 'Green'], plain: 'Blue' },
+        for (const {
+          list,
+          selected,
+          plain,
+          read,
+          readOther,
+          minInline,
+          minBlock,
+        } of [
+          {
+            list: single,
+            selected: ['Inbox'],
+            plain: 'Drafts',
+            read: readBar,
+            readOther: readCheck,
+            minInline: 2,
+            minBlock: 16,
+          },
+          {
+            list: multiple,
+            selected: ['Red', 'Green'],
+            plain: 'Blue',
+            read: readCheck,
+            readOther: readBar,
+            minInline: 14,
+            minBlock: 14,
+          },
         ]) {
           const plainRow = option(list, plain)
           expect((await readBar(plainRow)).content).toBe('none')
+          expect((await readCheck(plainRow)).content).toBe('none')
           await page.mouse.move(0, 0)
           const plainRest = await rowFill(list, plainRow)
           await plainRow.hover()
           expect(await rowFill(list, plainRow)).not.toBe(plainRest)
 
-          // Every selected row has its own bar, whatever its fill.
+          // Every selected row has its own mark, whatever its fill: a bar, or a
+          // check where several can be chosen. Never both.
           for (const name of selected) {
             const row = option(list, name)
             await expect(row).toHaveAttribute('aria-selected', 'true')
-            const bar = await readBar(row)
-            expect(bar.inline).toBeGreaterThanOrEqual(2)
-            expect(bar.block).toBeGreaterThanOrEqual(16)
+            expect((await readOther(row)).content).toBe('none')
+            const mark = await read(row)
+            expect(mark.content).not.toBe('none')
+            expect(mark.inline).toBeGreaterThanOrEqual(minInline)
+            expect(mark.block).toBeGreaterThanOrEqual(minBlock)
             const rest = await rowFill(list, row)
             await row.hover()
             const hover = await rowFill(list, row)
             expect(hover).not.toBe(rest)
             for (const fill of [rest, hover]) {
-              expect(wcagContrastRatio(bar.color, fill)).toBeGreaterThanOrEqual(
-                3,
-              )
+              expect(
+                wcagContrastRatio(mark.color, fill),
+              ).toBeGreaterThanOrEqual(3)
             }
           }
         }
@@ -240,8 +274,8 @@ test.describe('Themed Listbox option states', () => {
           'outline-style',
           'solid',
         )
-        expect((await readBar(option(multiple, 'Blue'))).content).toBe('none')
-        expect((await readBar(option(multiple, 'Red'))).content).not.toBe(
+        expect((await readCheck(option(multiple, 'Blue'))).content).toBe('none')
+        expect((await readCheck(option(multiple, 'Red'))).content).not.toBe(
           'none',
         )
 

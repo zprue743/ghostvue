@@ -273,6 +273,58 @@
     position: absolute;
   }
 
+  /*
+   * Where several options can be chosen, a check at the row's end replaces the
+   * bar, as in GhostSelect. Every row keeps the space, so a label never moves.
+   * A direct child with the `data-part` below replaces both. Themed lists
+   * only: a headless list may paint its own mark.
+   */
+  :where(
+    .ghost-combobox-content[data-themed]
+      > [aria-multiselectable='true']
+      [data-part='option']
+  ) {
+    /* A label lower than the row is in line with the check. */
+    align-content: center;
+    /* No bolder text either: it would wrap a long label differently. */
+    font-weight: inherit;
+
+    /*
+     * No bar. On chosen rows only: a rule for every row makes the browser style
+     * a pseudo-element on each of them, which slows down long lists.
+     */
+    &:where([aria-selected='true'])::before {
+      content: none;
+    }
+
+    &:where(:not(:has(> [data-part='item-indicator']))) {
+      padding-inline-end: calc(
+        var(--ghost-space-inset-sm) + var(--ghost-action-icon-size) +
+          var(--ghost-space-gap-sm)
+      );
+
+      /* The menus' check. Forced colors keep it: a chosen row opts out. */
+      &:where([aria-selected='true'])::after {
+        background-color: currentColor;
+        block-size: var(--ghost-action-icon-size);
+        clip-path: polygon(
+          28% 48%,
+          21% 56%,
+          43% 76%,
+          79% 35%,
+          71% 28%,
+          42% 61%
+        );
+        content: '';
+        inline-size: var(--ghost-action-icon-size);
+        inset-block: 0;
+        inset-inline-end: var(--ghost-space-inset-sm);
+        margin-block: auto;
+        position: absolute;
+      }
+    }
+  }
+
   :where(
     .ghost-theme .ghost-combobox-content [data-part='option'][data-highlighted],
     .ghost-themed-scope
@@ -313,7 +365,8 @@
     .ghost-combobox-content[data-themed] [data-part='label']
   ) {
     color: var(--ghost-text-muted);
-    font-size: var(--ghost-type-size-sm);
+    font-size: var(--ghost-type-size-xs);
+    font-weight: var(--ghost-type-weight-medium);
     padding-block: var(--ghost-space-inset-xs);
     padding-inline: var(--ghost-space-inset-sm);
   }

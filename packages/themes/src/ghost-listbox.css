@@ -65,7 +65,8 @@
     .ghost-listbox-label[data-themed]
   ) {
     color: var(--ghost-text-muted);
-    font-size: var(--ghost-type-size-sm);
+    font-size: var(--ghost-type-size-xs);
+    font-weight: var(--ghost-type-weight-medium);
     padding-block: var(--ghost-space-inset-xs);
     padding-inline: var(--ghost-space-inset-sm);
   }
@@ -126,6 +127,59 @@
     inset-block: var(--ghost-space-inset-2xs);
     inset-inline-start: var(--ghost-space-inset-2xs);
     position: absolute;
+  }
+
+  /*
+   * Where several options can be chosen, a check at the row's end replaces the
+   * bar, as in GhostSelect. Every row keeps the space, so a label never moves.
+   * A direct child with the `data-part` below replaces both. Only for themed
+   * options and the lists of GhostTransfer: a headless list may paint its own
+   * mark.
+   */
+  :where(
+    .ghost-listbox[aria-multiselectable='true']
+      .ghost-listbox-option:is(
+        [data-themed],
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-transfer *
+      )
+  ) {
+    /* No bolder text either: it would wrap a long label differently. */
+    font-weight: inherit;
+
+    /*
+     * No bar. On chosen rows only: a rule for every row makes the browser style
+     * a pseudo-element on each of them, which slows down long lists.
+     */
+    &:where([aria-selected='true'])::before {
+      content: none;
+    }
+
+    &:where(:not(:has(> [data-part='item-indicator']))) {
+      padding-inline-end: calc(
+        var(--ghost-space-inset-sm) + var(--ghost-action-icon-size) +
+          var(--ghost-space-gap-sm)
+      );
+
+      /* The menus' check. Forced colors keep it: a chosen row opts out. */
+      &:where([aria-selected='true'])::after {
+        background-color: currentColor;
+        block-size: var(--ghost-action-icon-size);
+        clip-path: polygon(
+          28% 48%,
+          21% 56%,
+          43% 76%,
+          79% 35%,
+          71% 28%,
+          42% 61%
+        );
+        content: '';
+        inline-size: var(--ghost-action-icon-size);
+        inset-block: 0;
+        inset-inline-end: var(--ghost-space-inset-sm);
+        margin-block: auto;
+        position: absolute;
+      }
+    }
   }
 
   /*
