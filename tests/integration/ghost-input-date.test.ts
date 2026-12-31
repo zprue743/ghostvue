@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, watch } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { GhostInput } from '@ghostvue/vue'
@@ -66,6 +66,43 @@ describe('GhostInput type="date"', () => {
     expect(input.attributes('aria-invalid')).toBe('true')
     expect(setAttribute.mock.calls.map(([name]) => name)).not.toContain('value')
     expect(setValue).not.toHaveBeenCalled()
+  })
+
+  it('does not write a model that is no ISO date over an empty field', async () => {
+    const wrapper = mount(GhostInput, {
+      props: { type: 'date', modelValue: '2026-03-15T00:00:00Z' },
+    })
+    const input = wrapper.get('input')
+    expect(input.element.value).toBe('')
+    const setValue = vi.spyOn(input.element, 'value', 'set')
+    await wrapper.setProps({ invalid: true })
+    expect(setValue).not.toHaveBeenCalled()
+
+    // It still replaces a date that is on screen.
+    await wrapper.setProps({ modelValue: '2026-03-15' })
+    expect(input.element.value).toBe('2026-03-15')
+    await wrapper.setProps({ modelValue: 'soon' })
+    expect(input.element.value).toBe('')
+  })
+
+  it('has the new date in the field when a post-flush watcher runs', async () => {
+    const model = ref('2026-03-15')
+    const seen: string[] = []
+    const wrapper = mount(
+      defineComponent(() => {
+        watch(
+          model,
+          () => {
+            seen.push(wrapper.get('input').element.value)
+          },
+          { flush: 'post' },
+        )
+        return () => h(GhostInput, { type: 'date', modelValue: model.value })
+      }),
+    )
+    model.value = '2027-11-05'
+    await nextTick()
+    expect(seen).toEqual(['2027-11-05'])
   })
 
   it('renders the date on the server and hydrates without a warning', async () => {

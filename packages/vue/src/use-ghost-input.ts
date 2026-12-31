@@ -31,6 +31,8 @@ export interface GhostInputRootProps {
   /** `type="date"` only: shows the model. */
   onVnodeMounted?: (vnode: VNode) => void
   /** `type="date"` only: shows the model. */
+  onVnodeBeforeUpdate?: (vnode: VNode) => void
+  /** `type="date"` only: shows the model. */
   onVnodeUpdated?: (vnode: VNode) => void
 }
 
@@ -77,15 +79,26 @@ export function useGhostInput(options: UseGhostInputOptions = {}): {
    * Vue copies a bound `value` into the attribute on every render. In Firefox a
    * changed attribute makes a date field drop the parts of a half-typed date, so
    * a date writes the property alone, and only when it differs. A half-typed
-   * date reads as `''`, like its model, and stays on screen.
+   * date reads as `''`, like its model, and stays on screen. A model that is no
+   * ISO date shows as empty, so writing it to an empty field would only erase.
+   *
+   * Before the update, so that post-flush watchers and a pending Suspense find
+   * the new date in the field; after it, because a changed type clears the field.
    */
   function dateBindings(text: string): Partial<GhostInputRootProps> {
     const show = ({ el }: VNode): void => {
-      if (el && el['value'] !== text) el['value'] = text
+      if (
+        el &&
+        el['value'] !== text &&
+        (el['value'] || /^\d{4,}-\d\d-\d\d$/.test(text))
+      ) {
+        el['value'] = text
+      }
     }
     return {
       '^value': initialValue,
       onVnodeMounted: show,
+      onVnodeBeforeUpdate: show,
       onVnodeUpdated: show,
     }
   }

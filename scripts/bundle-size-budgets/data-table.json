@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/data-table.css": 4400,
     "@ghostvue/themes:GhostDataTable": 10200,
     "@ghostvue/themes:GhostDataTableColumnResizer": 2200,
-    "@ghostvue/themes:GhostDataTablePreset": 18350,
+    "@ghostvue/themes:GhostDataTablePreset": 18400,
     "@ghostvue/themes:GhostDataTableTable": 5750,
     "@ghostvue/vue:GhostDataTable": 9400,
     "@ghostvue/vue:GhostDataTableColumnResizer": 2100,
