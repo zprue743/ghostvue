@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
 > The typing fix and the two new guide examples are implemented.
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** `type="date"`, the device's own date field. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** `type="date"`, the device's own date field. See
 > [The device's own date field](#input-date-amendment).
 
 ## Purpose and user problems
@@ -75,8 +75,8 @@ fallthrough.
   color, or range. Those are not text-like types.
 - It is not [`GhostNumberInput`](/specs/number-input). Steppers, clamping,
   and numeric parsing belong there.
-- It is not a date, time, month, or week picker. Those widgets belong to later
-  date primitives.
+- It is not a time, month, week or date-and-time field, and it has no calendar of its
+  own. `type="date"` is [the device's own date field](#input-date-amendment).
 - It is not `GhostField`. This component does not render a label,
   description, or error message, and it does not generate ids. Field
   composes with it through `id`, `disabled`, `invalid`, `required`,
@@ -105,11 +105,12 @@ Headless `@ghostvue/vue` `GhostInput` / `useGhostInput`:
 | `required`     | `boolean`        | `false`  | Native required constraint.                                                                                                           |
 
 ```ts
-type GhostInputType = 'text' | 'search' | 'email' | 'password' | 'tel' | 'url'
+type GhostInputType =
+  'text' | 'search' | 'email' | 'password' | 'tel' | 'url' | 'date'
 ```
 
 The union is closed on the HTML text-like types that remain ordinary typed
-entry. Widening later is additive; narrowing is not. `number` is deferred to
+entry, and `date`. Widening later is additive; narrowing is not. `number` is deferred to
 `GhostNumberInput`. Checkbox, radio, file, and other non-text types are
 rejected by the `GhostInputType` type so a mistaken `type` does not compile.
 There is no runtime check: an untyped caller that passes another `type` gets
@@ -538,7 +539,7 @@ to the Input guide: the counter, and formatting on `change`.
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet.
+> It is implemented.
 
 **User task.** Someone filters a list on a phone by "from" and "to" dates. Either one alone is useful, and
 the phone's own date wheel is the fastest way to set it.
@@ -585,6 +586,21 @@ component adds nothing. The visible label comes from `GhostField` or a `<label>`
 **Tried so far,** in Chromium with the component as it is and a controlled model: deleting the day of
 2026-03-15 gave `''` and `badInput`, and typing 20 then gave 2026-03-20, so the other parts were kept. A
 date after `max` made the field invalid. **Not tried:** Firefox, Safari and any phone.
+
+**Found while building:**
+
+- Firefox erases a half-typed date when the `value` attribute changes, and Vue copies a
+  bound `value` into the attribute on every render. With `date` the component writes only
+  the property, and only when it differs from the model. `value` is therefore absent from
+  `rootProps` for a date, and optional in the type `GhostInputRootProps`. The server's
+  markup has the date in its `value` attribute as before.
+- Chromium sends `change` for every complete date on the way, like `input`. Firefox and
+  WebKit send it once. The guide therefore shows the check with `min`.
+- Setting the model to `''` does not clear a half-typed date, because the model is `''`
+  already. A form reset does.
+- Firefox gives no focus to a read-only date field, with or without this component.
+- The tests ran in Chromium, Firefox and WebKit on Linux. A real iPhone and an Android
+  phone are still to be checked by hand.
 
 ### Compatibility {#input-date-compatibility}
 

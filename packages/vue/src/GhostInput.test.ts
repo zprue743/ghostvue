@@ -309,6 +309,7 @@ describe('GhostInput', () => {
     'password',
     'tel',
     'url',
+    'date',
   ])('renders type %s', (type) => {
     const wrapper = mount(GhostInput, { props: { type } })
     expect(wrapper.get('input').element.type).toBe(type)
