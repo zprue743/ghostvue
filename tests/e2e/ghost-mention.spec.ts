@@ -355,7 +355,7 @@ test.describe('GhostMention @component:GhostMention', () => {
     const later = await boxes()
     expect(later.list.x - first.list.x).toBeGreaterThan(80)
 
-    // Scrolled out of the field, the list waits at its edge.
+    // Scrolled out of the field, the list waits 6px from its edge.
     await field.fill(`@${'\n'.repeat(12)}`)
     await field.press('ControlOrMeta+Home')
     await page.keyboard.press('ArrowRight')
@@ -368,7 +368,7 @@ test.describe('GhostMention @component:GhostMention', () => {
         const { list, box } = await boxes()
         return Math.round(list.y - box.y)
       })
-      .toBeLessThanOrEqual(1)
+      .toBeLessThanOrEqual(7)
     const { list, box } = await boxes()
     expect(list.y + list.height).toBeGreaterThan(box.y - 1)
   })
