@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDiffSideBySide",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless diff with the old text on the left and the new text on the right. Takes the props, slots and messages of GhostDiff without wrap: its lines always wrap. Unchanged lines are on both sides, replaced lines are beside each other, and a longer side goes on beside empty cells. A selection holds only the side it started on. Below minWidth, measured on the component itself after mount, it shows the one column of GhostDiff; while focus is inside the table the layout waits. One column is the better default for screen readers, which read an unchanged line twice here.",
   "summary": "Old and new text beside each other, line by line.",
   "relations": {

@@ -161,6 +161,13 @@ test.describe('GhostCitation', () => {
       SOURCE_LIST,
     )
     const marker = preview.locator('p').getByRole('link', { name: VISITORS })
+    const links = preview
+      .getByRole('list', { name: 'Sources' })
+      .getByRole('link')
+    await expect(links).toHaveCount(3)
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    }
     // The larger target does not push the text apart.
     const box = await marker.boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(24)
@@ -177,6 +184,14 @@ test.describe('GhostCitation', () => {
     )
     await page.waitForTimeout(900)
     await expect(card(page)).toHaveCount(0)
+
+    const custom = await waitForExamplePreview(page, playgroundUrl, CUSTOM)
+    const source = custom.getByRole('link', {
+      name: 'Battery life after 1,000 charge cycles',
+      exact: true,
+    })
+    await expect(source).toBeVisible()
+    expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44)
     await context.close()
   })
 
@@ -221,6 +236,58 @@ test.describe('GhostCitation', () => {
     await expect(marker).toHaveCount(0)
     await expect(card(page)).toHaveCount(0)
   })
+
+  for (const { id, name, excerpt, host } of [
+    {
+      id: CHAT,
+      name: /^Source 1: Rotate a storage key/,
+      excerpt: /^Exports stop until/,
+      host: 'docs.example.com',
+    },
+    {
+      id: 'citation/headless',
+      name: /^Source 1 example.org: Tide tables/,
+      excerpt: /^High and low water/,
+      host: 'example.org',
+    },
+  ] as const) {
+    test(`keeps punctuation with the excerpt in ${id} when its language differs from the page`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await page.evaluate(() => {
+        document.documentElement.dir = 'rtl'
+      })
+      const marker = preview.getByRole('link', { name })
+      await marker.focus()
+      const dialog = card(page)
+      const description = dialog.getByText(excerpt)
+      await expect(description).toBeVisible()
+      await waitForAnimationsToSettle(page, '.ghost-citation-preview')
+      // Compare the period with the preceding letter on the same line.
+      const end = await description.evaluate((el) => {
+        const text = el.firstChild
+        if (!text?.textContent) throw new Error('Missing source description')
+        const last = text.textContent.trimEnd().length - 1
+        function left(node: Node, i: number) {
+          const range = document.createRange()
+          range.setStart(node, i)
+          range.setEnd(node, i + 1)
+          return range.getBoundingClientRect().left
+        }
+        return left(text, last) - left(text, last - 1)
+      })
+      expect(end).toBeGreaterThan(0)
+      await expect(dialog.getByText(host, { exact: true })).toHaveCSS(
+        'direction',
+        'ltr',
+      )
+      await page.keyboard.press('Escape')
+      await expect(marker).toBeFocused()
+    })
+  }
 
   test('markers stay visible links in forced colors', async ({
     page,

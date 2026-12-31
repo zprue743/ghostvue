@@ -7,15 +7,29 @@ const status = ref<GhostReasoningStatus>('streaming')
 </script>
 
 <template>
-  <div class="reasoning-headless">
+  <div
+    class="reasoning-headless"
+    style="display: grid; gap: 0.75rem; max-inline-size: 30rem"
+  >
     <GhostReasoning
       class="reasoning-headless__root"
       :status="status"
       :messages="{ streaming: 'Working on it', complete: 'How I got there' }"
     >
-      Compared the three plans and checked which one includes single sign-on.
+      <bdi
+        >Compared the three plans and checked which one includes single
+        sign-on.</bdi
+      >
     </GhostReasoning>
-    <label class="reasoning-headless__option">
+    <label
+      class="reasoning-headless__option"
+      style="
+        align-items: center;
+        display: inline-flex;
+        gap: 0.5rem;
+        min-block-size: 44px;
+      "
+    >
       <input
         v-model="status"
         type="checkbox"
@@ -28,12 +42,6 @@ const status = ref<GhostReasoningStatus>('streaming')
 </template>
 
 <style scoped>
-.reasoning-headless {
-  display: grid;
-  gap: 1rem;
-  max-inline-size: 30rem;
-}
-
 .reasoning-headless__root :deep(> [data-part='trigger']) {
   background: none;
   border: 0;
@@ -41,7 +49,9 @@ const status = ref<GhostReasoningStatus>('streaming')
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+  min-block-size: 44px;
   padding: 0.25rem 0;
+  text-align: start;
 }
 
 .reasoning-headless__root :deep(> [data-part='trigger'])::before {
@@ -57,11 +67,5 @@ const status = ref<GhostReasoningStatus>('streaming')
 
 .reasoning-headless__root :deep(> [data-part='content']) {
   padding-inline-start: 1.25em;
-}
-
-.reasoning-headless__option {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.5rem;
 }
 </style>

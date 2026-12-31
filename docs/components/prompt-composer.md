@@ -10,6 +10,40 @@ A chat that needs neither files nor Stop does not need this component. The
 [streaming chat](./chat-message.md#build-a-chat) builds its input from a form,
 a text area and a button.
 
+## Try the deployment assistant {#assistant}
+
+Send the suggested question to check a Tideline rollout. Review the exact
+metrics request, then approve or reject it. You can keep typing the next
+question while you wait. The demo simulates every request locally.
+
+<GhostExample id="prompt-composer/assistant" />
+
+The app keeps one [message](./chat-message.md) per reply. The first
+[progress summary](./reasoning.md) replaces the typing dots. A
+[tool call](./tool-call.md) waits for approval before the answer streams.
+Check the [citation](./citation.md) by focusing the marker, or use the source
+link below the answer on touch screens.
+
+A prompt may use a different writing direction from the rest of the chat.
+Set `dir="auto"` on the input and the submitted text so punctuation stays
+with the sentence. Leave the surrounding controls in the page's direction.
+
+The reply holds its own progress, tool request and source. Its slot reads
+the arriving text, so older messages stay still as the answer grows.
+For fast streams, show the first word immediately and group words that
+arrive within 50 ms of each update. This limits how often the scroll area
+has to check which links and buttons are reachable by Tab. Write the full
+text before marking the reply complete. If the reader presses Stop, keep
+what was visible and discard the rest.
+
+Scroll up to read an earlier reply. **Jump to latest** takes the place of
+the shortcut hint and leaves the whole conversation visible. Press it with
+the keyboard to return to the draft.
+
+Keep the log outside live regions. Announce the start, the approval request and
+the outcome once each. When you wire up a real tool, check the call ID and the
+exact input on the server before running it.
+
 ## Send and stop {#send-and-stop}
 
 <GhostExample id="prompt-composer/text-only" />
@@ -26,7 +60,10 @@ You arrange the parts. Your app does three things:
    [Stop a reply](./chat-message.md#stop-a-reply).
 
 Put Stop before Send in a row that is aligned to the end. Send then keeps its
-place when Stop comes and goes.
+place when Stop comes and goes. Keep enough room for both buttons even when
+the draft is empty. In a narrow composer, let a model picker or upload
+message take its own line before squeezing a button label. With reduced
+motion the frame and its actions switch states immediately.
 
 `Enter` sends and `Shift+Enter` makes a new line. With
 `:submit-on-enter="false"` on the input, `Enter` makes a new line too, which
@@ -62,6 +99,9 @@ dropped or pasted.
   Send at it.
 - **Add files from elsewhere** with `v-model:files`, for example from a library
   dialog. Those files are not checked.
+
+Keep the filename and upload state together so a long name can wrap without
+breaking up Retry. The themed input starts at the same inset as Attach.
 
 There is no dropping on touch screens, so keep an attach button. To open the file
 picker from a menu item, call `openPicker()` from the slot or the template ref.

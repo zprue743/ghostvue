@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only. On 2026-12-31 zprue743 approved the amendment for quieter pages and one phone row, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-pagination.manifest.json
   - packages/themes/manifests/ghost-pagination.manifest.json
@@ -48,6 +48,9 @@ unresolvedQuestions: []
 
 > **Amendment (approved 2026-12-26 and implemented):** icon slots and opt-in page links are specified in the
 > [Icons and page links amendment](#icons-and-links-amendment).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** quiet pages, drawn arrows and one row on a phone. See
+> [Quieter pages and one phone row](#quiet-pages-amendment).
 
 ## Purpose and user problems
 
@@ -431,3 +434,40 @@ its own `page` in the same place it sets `total`.
 A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Nothing changes for an app that
 uses neither. Estimates: 80 B gzip for the slots, 250 B for links including the shared
 resolver code, and 40 B of theme CSS.
+
+## Quieter pages and one phone row (approved) {#quiet-pages-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+Today each page is a filled box, so the current page has eight competitors. The arrows are small text characters,
+and at 375px nine buttons wrap onto two rows. This changes the themed recipe. The headless
+part, its slots and its names stay as they are.
+
+- **Pages.** A page has no fill and no border until hover or press. The current page keeps its
+  fill. The size of the target does not change.
+- **Arrows.** First, previous, next and last show a mark painted in CSS, as
+  [ADR 0013](../adr/0013-icon-strategy.md) describes: sized by `--ghost-action-icon-size`, colored by
+  `currentColor`, turned around in RTL. Content in an [icon slot](#pagination-icons) replaces the
+  mark. The headless part still renders `«`, `‹`, `›` and `»`.
+- **Narrow container.** When the row does not fit, five controls stay: first, previous, the current
+  page, next and last. With `showEdges` off there is no first and last control, so the
+  numbers of the first and the last page stay instead. The other pages and the ellipses
+  are hidden with `display: none`, also for screen readers.
+- The width of the component's container decides, not the width of the window. Five controls that still don't fit, for example
+  with page numbers of six digits, wrap as today.
+
+| Must hold                                                                                      | Would break it                        | Evidence                                                 |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| The themed examples show one row at 320px and 375px, and each target is at least 44px on touch | The last button drops to a second row | Browser test of the boxes, with a coarse pointer         |
+| A hidden page has no Tab stop and is not in the accessibility tree                             | Tab lands on a page one cannot see    | Browser test of the Tab order and the accessibility tree |
+| Focus is not lost when the container gets narrow while a page that will be hidden has focus    | Focus falls back to the document      | Browser test that resizes the container                  |
+| Beside other content in a flex row the component does not shrink to nothing                    | A data table footer shows no pages    | Browser test on the table examples with a footer         |
+| Content in a slot replaces the mark                                                            | An app's icon stands beside our arrow | Browser test on an example with the four slots           |
+| The current page has 3:1 against its neighbors, and marks show in forced colors                | A pale current page                   | `pnpm contrast`, screenshots                             |
+
+**Compatibility.** Minor for `@ghostvue/themes`. Apps see a different look, and fewer pages in a narrow container.
+
+**Alternative:** let the row scroll sideways. Then the next and last buttons start outside the view.

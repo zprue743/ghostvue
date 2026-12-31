@@ -80,11 +80,22 @@ function send(draft: GhostPromptComposerDraft): void {
 </script>
 
 <template>
-  <div class="composer-files">
+  <div
+    class="composer-files"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
     <ol v-if="sent.length" class="composer-files__sent" aria-label="Sent">
       <li v-for="(message, index) in sent" :key="index">
-        {{ message.text }}
-        <span v-for="name in message.names" :key="name">{{ name }}</span>
+        <bdi v-if="message.text">{{ message.text }}</bdi>
+        <span v-for="name in message.names" :key="name" dir="auto">{{
+          name
+        }}</span>
       </li>
     </ol>
     <GhostPromptComposer
@@ -107,25 +118,36 @@ function send(draft: GhostPromptComposerDraft): void {
             :key="entry.id"
             :file="entry.file"
           >
-            <span>{{ entry.file.name }}</span>
-            <span
-              v-if="uploads.get(entry.file) === 'uploading'"
-              class="composer-files__note"
+            <!-- Keep each file and its outcome together beside the actions. -->
+            <div
+              style="
+                display: grid;
+                flex: 1 1 min-content;
+                min-inline-size: 0;
+                overflow-wrap: anywhere;
+              "
             >
-              Uploading…
-            </span>
-            <template v-else-if="uploads.get(entry.file) === 'failed'">
-              <span class="composer-files__note">Upload failed</span>
-              <GhostButton
-                size="sm"
-                variant="outline"
-                tone="neutral"
-                :aria-label="`Retry ${entry.file.name}`"
-                @click="upload(entry.file)"
+              <span dir="auto">{{ entry.file.name }}</span>
+              <span
+                v-if="uploads.get(entry.file) === 'uploading'"
+                class="composer-files__note"
               >
-                Retry
-              </GhostButton>
-            </template>
+                <bdi>Uploading…</bdi>
+              </span>
+              <strong v-else-if="uploads.get(entry.file) === 'failed'"
+                >Upload failed</strong
+              >
+            </div>
+            <GhostButton
+              v-if="uploads.get(entry.file) === 'failed'"
+              size="sm"
+              variant="outline"
+              tone="neutral"
+              :aria-label="`Retry ${entry.file.name}`"
+              @click="upload(entry.file)"
+            >
+              Retry
+            </GhostButton>
             <GhostFileUploadItemRemove>
               <span aria-hidden="true">×</span>
             </GhostFileUploadItemRemove>
@@ -139,13 +161,38 @@ function send(draft: GhostPromptComposerDraft): void {
       </GhostFileUploadDropzone>
       <ul v-if="rejections.length" class="composer-files__errors">
         <li v-for="(rejection, index) in rejections" :key="index">
-          {{ rejection.message }}
+          <bdi>{{ rejection.message }}</bdi>
         </li>
       </ul>
-      <div class="composer-files__tools">
-        <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
+      <div
+        class="composer-files__tools"
+        style="
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--ghost-space-gap-sm);
+          justify-content: space-between;
+        "
+      >
+        <GhostFileUploadTrigger>
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path
+              d="m20 11-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L14 6"
+            />
+          </svg>
+          Attach
+        </GhostFileUploadTrigger>
         <span :id="waitingId" class="composer-files__waiting" role="status">
-          {{ waiting }}
+          <bdi v-if="waiting">{{ waiting }}</bdi>
         </span>
         <GhostPromptComposerSubmit :aria-describedby="waitingId" />
       </div>
@@ -155,15 +202,13 @@ function send(draft: GhostPromptComposerDraft): void {
 
 <style scoped>
 .composer-files {
-  display: grid;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
+  container: composer-files / inline-size;
 }
 
 .composer-files__sent,
 .composer-files__errors {
   display: grid;
+  overflow-wrap: anywhere;
   gap: var(--ghost-space-gap-xs);
   list-style: none;
   margin: 0;
@@ -184,20 +229,27 @@ function send(draft: GhostPromptComposerDraft): void {
   color: var(--ghost-text-muted);
 }
 
+.composer-files__drop strong,
 .composer-files__errors {
   color: var(--ghost-text-danger);
-}
-
-.composer-files__tools {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
+  font-weight: var(--ghost-type-weight-medium);
 }
 
 /* Pushes Send to the inline end, also when it wraps onto its own line. */
 .composer-files__waiting {
   flex: 1 1 8rem;
   text-align: end;
+}
+
+@container composer-files (inline-size < 24rem) {
+  .composer-files__waiting:not(:empty) {
+    flex-basis: 100%;
+    order: 1;
+    text-align: start;
+  }
+
+  .composer-files__waiting:empty {
+    flex-basis: 0;
+  }
 }
 </style>

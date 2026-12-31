@@ -99,11 +99,43 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 </script>
 
 <template>
-  <div class="composer-mentions">
-    <ol v-if="sent.length" class="composer-mentions__sent" aria-label="Sent">
-      <li v-for="(message, index) in sent" :key="index">
-        <span class="composer-mentions__text">{{ message.text }}</span>
-        <span class="composer-mentions__details">{{ message.details }}</span>
+  <div
+    class="composer-mentions"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
+    <ol
+      v-if="sent.length"
+      class="composer-mentions__sent"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-sm);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      aria-label="Sent"
+    >
+      <li
+        v-for="(message, index) in sent"
+        :key="index"
+        style="display: grid; margin: 0"
+      >
+        <span
+          class="composer-mentions__text"
+          style="overflow-wrap: anywhere; white-space: pre-wrap"
+          dir="auto"
+          >{{ message.text }}</span
+        >
+        <span
+          class="composer-mentions__details"
+          style="color: var(--ghost-text-muted); overflow-wrap: anywhere"
+          ><bdi>{{ message.details }}</bdi></span
+        >
       </li>
     </ol>
     <GhostPromptComposer
@@ -118,7 +150,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           :key="entry.id"
           :file="entry.file"
         >
-          <span>{{ entry.file.name }}</span>
+          <span dir="auto">{{ entry.file.name }}</span>
           <GhostFileUploadItemRemove>
             <span aria-hidden="true">×</span>
           </GhostFileUploadItemRemove>
@@ -133,12 +165,24 @@ function send({ text, files }: GhostPromptComposerDraft): void {
       >
         <GhostMentionInput
           :as="GhostPromptComposerInput"
+          dir="auto"
           aria-label="Message"
           placeholder="@ for a document, / for a command"
           enterkeyhint="send"
         />
         <GhostMentionContent>
-          <p v-if="loading" class="composer-mentions__loading">Searching</p>
+          <p
+            v-if="loading"
+            class="composer-mentions__loading"
+            style="
+              margin: 0;
+              color: var(--ghost-text-muted);
+              overflow-wrap: anywhere;
+              padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
+            "
+          >
+            Searching
+          </p>
           <GhostMentionOption
             v-for="{ id, name, insertText } in suggestions"
             :key="id"
@@ -149,12 +193,21 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           <GhostMentionEmpty>No matches</GhostMentionEmpty>
         </GhostMentionContent>
       </GhostMention>
-      <div class="composer-mentions__tools">
+      <div
+        class="composer-mentions__tools"
+        style="
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--ghost-space-gap-sm);
+        "
+      >
         <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
         <GhostSelect v-model="model">
           <GhostSelectTrigger
             aria-label="Model"
             class="composer-mentions__model"
+            style="inline-size: 6.5rem"
           >
             <GhostSelectValue />
           </GhostSelectTrigger>
@@ -168,59 +221,11 @@ function send({ text, files }: GhostPromptComposerDraft): void {
             </GhostSelectOption>
           </GhostSelectContent>
         </GhostSelect>
-        <GhostPromptComposerSubmit class="composer-mentions__send" />
+        <GhostPromptComposerSubmit
+          class="composer-mentions__send"
+          style="margin-inline-start: auto"
+        />
       </div>
     </GhostPromptComposer>
   </div>
 </template>
-
-<style scoped>
-.composer-mentions {
-  display: grid;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.composer-mentions__sent {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.composer-mentions__sent > li {
-  display: grid;
-  margin: 0;
-}
-
-.composer-mentions__text {
-  white-space: pre-wrap;
-}
-
-.composer-mentions__details,
-.composer-mentions__loading {
-  color: var(--ghost-text-muted);
-}
-
-.composer-mentions__loading {
-  margin: 0;
-  padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
-}
-
-.composer-mentions__tools {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-}
-
-.composer-mentions__model {
-  inline-size: 9rem;
-}
-
-.composer-mentions__send {
-  margin-inline-start: auto;
-}
-</style>

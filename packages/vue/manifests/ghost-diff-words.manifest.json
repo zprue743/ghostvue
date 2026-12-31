@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDiffWords",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Text of one GhostDiff line with the words that changed marked, for the line slot of GhostDiff. Compares the line with its counterpart in the other text. Marks nothing for a line without a counterpart, when too little of the line stayed, or for lines longer than 5,000 characters. Renders no root element, so attributes on it are not supported.",
   "summary": "Marks the changed words inside a line of a diff.",
   "relations": {

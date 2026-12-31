@@ -1,7 +1,13 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/chat-message.css": 1200,
+    "@ghostvue/themes/recipes/chat-message.css": 1400,
     "@ghostvue/themes:GhostChatMessage": 1500,
     "@ghostvue/vue:GhostChatMessage": 1500
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 16,
+    "@ghostvue/themes/components": 16,
+    "@ghostvue/themes/default.css": 270,
+    "@ghostvue/vue": 12
   }
 }

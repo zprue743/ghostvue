@@ -24,13 +24,13 @@ interface Message {
   versions: Version[]
 }
 
-const ADA = 'Ada Lovelace'
+const TEAM = 'Northstar Studio'
 const ME = 'You'
 
 const messages = ref<Message[]>([
   {
     id: 3,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-02T23:41:00Z',
     versions: [
       { id: 1, text: 'The export finished, but the totals look wrong.' },
@@ -38,13 +38,13 @@ const messages = ref<Message[]>([
   },
   {
     id: 4,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-02T23:43:00Z',
     versions: [{ id: 1, text: 'March is counted twice.' }],
   },
   {
     id: 5,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-03T00:02:00Z',
     versions: [{ id: 1, text: 'It happens in the preview too.' }],
   },
@@ -156,7 +156,7 @@ function loadEarlier(): void {
     },
     {
       id: nextId++,
-      author: ADA,
+      author: TEAM,
       at: '2026-03-02T23:39:00Z',
       versions: [{ id: 1, text: 'Two minutes left.' }],
     },
@@ -169,24 +169,54 @@ function receive(): void {
   reply?.versions.push({ id: nextId++, text: 'Fixed: export totals.' })
   messages.value.push({
     id: nextId++,
-    author: ADA,
+    author: TEAM,
     at: '2026-03-03T08:20:00Z',
     versions: [{ id: 1, text: 'I added a shorter one.' }],
   })
 }
 
 function retract(): void {
-  const index = messages.value.findIndex(({ author }) => author === ADA)
+  const index = messages.value.findIndex(({ author }) => author === TEAM)
   if (index !== -1) messages.value.splice(index, 1)
 }
 </script>
 
 <template>
-  <div class="chat-history">
-    <p class="chat-history__note">All times are in UTC.</p>
+  <div
+    class="chat-history"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+    "
+  >
+    <p
+      class="chat-history__note"
+      style="
+        font-size: var(--ghost-type-size-sm);
+        color: var(--ghost-text-muted);
+        margin: 0;
+      "
+    >
+      <bdi>All times are in UTC.</bdi>
+    </p>
     <section v-for="day in days" :key="day.name">
-      <h2 class="chat-history__day">{{ day.name }}</h2>
-      <ol class="chat-history__messages" role="list">
+      <h2
+        class="chat-history__day"
+        style="
+          font-size: var(--ghost-type-size-sm);
+          color: var(--ghost-surface-fg);
+          margin: 0 0 var(--ghost-space-gap-sm);
+          text-align: center;
+        "
+      >
+        {{ day.name }}
+      </h2>
+      <ol
+        class="chat-history__messages"
+        style="display: grid; list-style: none; margin: 0; padding: 0"
+        role="list"
+      >
         <li
           v-for="{ message, time, continues } in day.items"
           :key="message.id"
@@ -197,7 +227,15 @@ function retract(): void {
             :aria-label="continues ? `${message.author}, ${time}` : undefined"
           >
             <template #avatar>
-              <span v-if="continues" class="chat-history__no-avatar" />
+              <!-- Reserve one small avatar so the group stays aligned. -->
+              <span
+                v-if="continues"
+                class="chat-history__no-avatar"
+                style="
+                  display: block;
+                  inline-size: var(--ghost-control-size-sm-min);
+                "
+              />
               <GhostAvatar
                 v-else
                 :name="message.author"
@@ -209,60 +247,72 @@ function retract(): void {
               <span class="chat-history__author">{{ message.author }}</span>
               <time :datetime="message.at">{{ time }}</time>
             </template>
-            {{ message.versions[shownIndex(message)]?.text }}
+            <bdi>{{ message.versions[shownIndex(message)]?.text }}</bdi>
             <template v-if="message.author === 'Assistant'" #footer>
-              <div class="chat-history__versions">
-                <GhostButton
-                  icon-only
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  aria-label="Previous version"
-                  :aria-disabled="
-                    shownIndex(message) === 0 ? 'true' : undefined
-                  "
-                  @click="choose(message, shownIndex(message) - 1)"
-                >
-                  <span class="chat-history__arrow" aria-hidden="true">←</span>
-                </GhostButton>
-                <span
-                  >{{ shownIndex(message) + 1 }} of
-                  {{ message.versions.length }}</span
-                >
-                <GhostButton
-                  icon-only
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  aria-label="Next version"
-                  :aria-disabled="
-                    shownIndex(message) === message.versions.length - 1
-                      ? 'true'
-                      : undefined
-                  "
-                  @click="choose(message, shownIndex(message) + 1)"
-                >
-                  <span class="chat-history__arrow" aria-hidden="true">→</span>
-                </GhostButton>
-                <GhostButton
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  @click="rewrite(message)"
-                >
-                  Try again
-                </GhostButton>
-                <GhostButton
-                  size="sm"
-                  tone="neutral"
-                  variant="ghost"
-                  :aria-disabled="
-                    message.versions.length === 1 ? 'true' : undefined
-                  "
-                  @click="removeVersion(message)"
-                >
-                  Remove version
-                </GhostButton>
+              <!-- Keep each count with its version controls when the actions wrap. -->
+              <div
+                class="chat-history__versions"
+                style="padding-block-start: var(--ghost-space-inset-2xs)"
+              >
+                <div>
+                  <GhostButton
+                    icon-only
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    aria-label="Previous version"
+                    :aria-disabled="
+                      shownIndex(message) === 0 ? 'true' : undefined
+                    "
+                    @click="choose(message, shownIndex(message) - 1)"
+                  >
+                    <span class="chat-history__arrow" aria-hidden="true"
+                      >←</span
+                    >
+                  </GhostButton>
+                  <bdi
+                    >{{ shownIndex(message) + 1 }} of
+                    {{ message.versions.length }}</bdi
+                  >
+                  <GhostButton
+                    icon-only
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    aria-label="Next version"
+                    :aria-disabled="
+                      shownIndex(message) === message.versions.length - 1
+                        ? 'true'
+                        : undefined
+                    "
+                    @click="choose(message, shownIndex(message) + 1)"
+                  >
+                    <span class="chat-history__arrow" aria-hidden="true"
+                      >→</span
+                    >
+                  </GhostButton>
+                </div>
+                <div>
+                  <GhostButton
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    @click="rewrite(message)"
+                  >
+                    Try again
+                  </GhostButton>
+                  <GhostButton
+                    size="sm"
+                    tone="neutral"
+                    variant="ghost"
+                    :aria-disabled="
+                      message.versions.length === 1 ? 'true' : undefined
+                    "
+                    @click="removeVersion(message)"
+                  >
+                    Remove version
+                  </GhostButton>
+                </div>
               </div>
             </template>
           </GhostChatMessage>
@@ -284,48 +334,22 @@ function retract(): void {
         Receive a message and a version
       </GhostButton>
       <GhostButton size="sm" variant="outline" @click="retract">
-        Take back Ada's first message
+        Take back the first team message
       </GhostButton>
     </div>
   </div>
 </template>
 
 <style scoped>
-.chat-history {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.chat-history__note {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-type-size-sm);
+ol > li {
   margin: 0;
 }
 
-.chat-history__day {
-  color: var(--ghost-surface-fg);
-  font-size: var(--ghost-type-size-sm);
-  margin: 0 0 var(--ghost-space-gap-sm);
-  text-align: center;
-}
-
-.chat-history__messages {
-  display: grid;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.chat-history__messages > li {
-  margin: 0;
-}
-
-.chat-history__messages > li + li {
+ol > li + li {
   margin-block-start: var(--ghost-space-gap-md);
 }
 
-.chat-history__messages > .chat-history__continued {
+ol > .chat-history__continued {
   margin-block-start: var(--ghost-space-gap-xs);
 }
 
@@ -334,18 +358,19 @@ function retract(): void {
   font-weight: var(--ghost-type-weight-medium);
 }
 
-/* As wide as a small avatar, so the bubbles of a group line up. */
-.chat-history__no-avatar {
-  display: block;
-  inline-size: var(--ghost-control-size-sm-min);
-}
-
 .chat-history__versions,
+.chat-history__versions > div,
 .chat-history__simulate {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ghost-space-gap-xs);
+  gap: var(--ghost-space-gap-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-history__versions :deep(.ghost-button) {
+    transition: none;
+  }
 }
 
 [dir='rtl'] .chat-history__arrow {

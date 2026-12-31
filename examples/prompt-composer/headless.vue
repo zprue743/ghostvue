@@ -20,13 +20,18 @@ const replying = ref(false)
 const last = ref('Nothing sent yet.')
 
 function send({ text, files }: GhostPromptComposerDraft): void {
-  last.value = `Sent "${text.trim()}" with ${String(files.length)} files.`
+  const count = files.length
+  const attachments = count === 1 ? '1 file' : `${String(count)} files`
+  last.value = `Sent "${text.trim()}" with ${attachments}.`
   replying.value = true
 }
 </script>
 
 <template>
-  <div class="composer-plain">
+  <div
+    class="composer-plain"
+    style="max-inline-size: 32rem; overflow-wrap: anywhere"
+  >
     <GhostPromptComposer
       v-slot="{ entries }"
       v-model="draft"
@@ -39,61 +44,115 @@ function send({ text, files }: GhostPromptComposerDraft): void {
       @stop="replying = false"
     >
       <GhostFileUploadDropzone :click-to-open="false">
-        <GhostFileUploadList aria-label="Attachments">
+        <GhostFileUploadList
+          style="list-style: none; margin: 0; padding: 0"
+          aria-label="Attachments"
+        >
           <GhostFileUploadItem
             v-for="entry in entries"
             :key="entry.id"
+            style="
+              align-items: center;
+              display: flex;
+              gap: 0.5rem;
+              justify-content: space-between;
+            "
             :file="entry.file"
           >
             {{ entry.file.name }}
             <GhostFileUploadItemRemove>Remove</GhostFileUploadItemRemove>
           </GhostFileUploadItem>
         </GhostFileUploadList>
-        <GhostPromptComposerInput aria-label="Question" />
+        <GhostPromptComposerInput
+          aria-label="Question"
+          style="
+            background: transparent;
+            border: 0;
+            box-sizing: border-box;
+            color: inherit;
+            display: block;
+            font: inherit;
+            font-size: 1rem;
+            inline-size: 100%;
+            min-block-size: 3rem;
+            padding: 0.625rem 0;
+            resize: vertical;
+          "
+          dir="auto"
+          placeholder="Ask a question"
+        />
       </GhostFileUploadDropzone>
-      <div class="composer-plain__tools">
-        <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
+      <div
+        class="composer-plain__tools"
+        style="display: flex; flex-wrap: wrap; gap: 0.5rem"
+      >
+        <GhostFileUploadTrigger style="margin-inline-end: auto"
+          >Attach</GhostFileUploadTrigger
+        >
         <GhostPromptComposerStop />
         <GhostPromptComposerSubmit />
       </div>
     </GhostPromptComposer>
-    <p role="status">{{ last }}</p>
+    <p role="status">
+      <bdi>{{ last }}</bdi>
+    </p>
   </div>
 </template>
 
 <style scoped>
 .composer-plain {
-  max-inline-size: 32rem;
+  container: composer-plain / inline-size;
 }
 
-.composer-plain__form {
+form {
   border: 1px solid currentcolor;
+  border-radius: 0.75rem;
   display: grid;
   gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
   padding: 0.5rem;
 }
 
-.composer-plain__form[data-busy] {
+@container composer-plain (inline-size >= 13rem) {
+  form :deep([data-part='item']) {
+    padding-inline-start: 0.625rem;
+  }
+}
+
+@container composer-plain (inline-size < 13rem) {
+  form :deep([data-part='item']) {
+    flex-wrap: wrap;
+  }
+}
+
+form[data-busy] {
   border-style: dashed;
 }
 
-.composer-plain :deep([data-part='input']) {
-  box-sizing: border-box;
+form :deep([data-part='input']::placeholder) {
+  color: var(--ghost-text-muted, GrayText);
+  opacity: 1;
+}
+
+form :deep(button) {
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: 0.375rem;
+  color: inherit;
+  flex-shrink: 0;
   font: inherit;
-  inline-size: 100%;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 0.625rem;
 }
 
-.composer-plain :deep([data-part='submit'][aria-disabled='true']) {
-  opacity: 0.6;
+form :deep([data-part='submit'][aria-disabled='true']) {
+  border-style: dashed;
+  color: var(--ghost-text-muted, GrayText);
 }
 
-.composer-plain__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.composer-plain__tools > :first-child {
-  margin-inline-end: auto;
+form :deep(:focus-visible) {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
 }
 </style>

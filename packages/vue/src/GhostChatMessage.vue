@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
+import { computed, onBeforeUpdate, shallowRef, useAttrs } from 'vue'
 
 import type { GhostChatMessageProps } from './ghost-chat-message'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
@@ -33,8 +33,12 @@ const slots = defineSlots<{
 }>()
 
 const attrs = useAttrs()
-// Untyped view of the same slots for presence checks.
-const provided = useSlots()
+// Slot presence is not reactive. Regrouping a conversation can add or
+// remove just the header while the message and its status stay the same.
+const hasHeader = shallowRef(slots.header !== undefined)
+onBeforeUpdate(() => {
+  hasHeader.value = slots.header !== undefined
+})
 
 const {
   rootProps,
@@ -46,7 +50,7 @@ const {
 } = useGhostChatMessage({
   side: () => props.side,
   status: () => props.status,
-  hasHeader: () => Boolean(provided['header']),
+  hasHeader,
 })
 
 const hostAttrs = computed(() => {

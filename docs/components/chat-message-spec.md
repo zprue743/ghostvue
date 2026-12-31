@@ -328,19 +328,27 @@ The typing indicator is a `typing` part inside `bubble` holding three
 
 Themed CSS under `.ghost-theme` / `.ghost-themed-scope`:
 
-- Grid layout with the avatar column on the message's side, the header above
-  the bubble, and the footer below it. `end` messages align to the inline end.
+- Grid layout with the avatar at the top of the message's side, beside the
+  header or the first line when there is no header. Growing replies and
+  footers leave it there. `end` messages align to the inline end.
 - Bubble: `--ghost-surface-muted-bg` / `--ghost-surface-fg` for `start`,
   `--ghost-action-primary-bg` / `--ghost-action-primary-fg` for `end`, radius
-  `--ghost-radius-lg`, inline size capped (about 80% of the log, at most
-  roughly 40rem) so long messages wrap. Links inside an `end` bubble use
+  `--ghost-radius-lg`, capped at 80% of the log and 40rem. With an avatar,
+  the bubble can use 90% of the remaining column up to 40rem and has
+  `--ghost-radius-xl` corners with a smaller one pointing toward the avatar.
+  A `start` reply with direct prose,
+  reasoning, a tool call or a code block uses a transparent column up to
+  48rem wide so the code can use the available space. At viewport widths up
+  to 30rem, a structured reply with a header spans both columns below it.
+  Links inside an `end` bubble use
   `currentColor` and stay underlined so they keep contrast on the primary
   background. `pnpm contrast` must pass for both pairs in every theme and
   mode.
-- A 1px transparent border on the bubble, so bubbles stay outlined in forced
-  colors mode.
+- A 1px transparent border keeps filled bubbles outlined in forced colors.
+  The transparent reading column keeps the same inset without an outline,
+  so its text and controls stay clear of the edges.
 - Long unbroken strings (URLs, tokens) wrap with `overflow-wrap: anywhere`.
-- Typing dots pulse with `--ghost-motion-duration-slow`. Under
+- Typing dots rise and fade in sequence within a single line. Under
   `prefers-reduced-motion: reduce` they are static, as `GhostSpinner`'s
   reduced-motion rule does for rotation.
 - Logical properties only, so RTL mirrors sides without extra rules.
@@ -377,6 +385,9 @@ ScrollArea's.
 ## Composition
 
 - `GhostScrollArea` with `stickToBottom` and `v-model:stuck` is the log.
+  The executable example binds `useGhostScrollArea` directly to the same
+  named region so Vue can memoize the list outside a component slot.
+  The region keeps its name when a disclosure becomes the tab stop.
 - `GhostTextarea` with `submitOnEnter`, `autoResize`, and `maxRows` inside a
   `<form>` or `GhostForm` is the composer.
 - `GhostAvatar` goes in the `avatar` slot; `GhostButton` for "Jump to latest",
@@ -456,9 +467,9 @@ components:
 The script (not shown) keeps `messages`, `draft`, `sending`, `following`,
 `unread`, and `announcement` in refs. The exact prop names of `GhostAvatar`,
 `GhostInlineAlert`, and `GhostButton` follow their current manifests; the
-build's executable example is the source of truth. The layout is a column
-whose log takes the remaining height (`min-block-size: 0; flex: 1`), so the
-composer growing shrinks the log rather than the page.
+build's executable example is the source of truth. The log takes the remaining
+height in a `minmax(0, 1fr)` grid row. It shrinks as the composer grows.
+The heading reserves room for Jump to latest so it never obscures a message.
 
 1. **Open.** The log mounts with `following` true and scrolls to the newest
    message before the first client paint (ST3). "Jump to latest" is hidden.
@@ -620,7 +631,9 @@ thin bar in the text color after the last character of the bubble while
   the slot, lines wrap the same with and without it, so everything stays in
   place when the status becomes `complete`. A bubble that has no text yet is one
   line tall because of it.
-- **It follows the text.** With text or inline elements in the slot it sits
+- **It follows the text.** In a plain string the first strong character
+  determines each paragraph's direction, independent of the message side.
+  With text or inline elements in the slot the caret sits
   after the last one. When the last element in the slot is a `.ghost-prose`
   block, as with rendered Markdown, it sits at the end of that block's last
   paragraph, heading or list item. After a code block or a table there is no

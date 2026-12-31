@@ -110,6 +110,7 @@ test.describe('GhostChatMessage streaming chat', () => {
     await expect(jump).toBeHidden()
     await expect(status).toHaveText('')
     const initialCount = await articles.count()
+    await expect(log).toHaveAccessibleName('Conversation')
     // Articles are named by their header; avatars are hidden from AT.
     await expect(
       preview.getByRole('article', { name: /^Assistant/ }).first(),
@@ -144,6 +145,16 @@ test.describe('GhostChatMessage streaming chat', () => {
     const reply = articles.last()
     await expect(reply).toHaveAttribute('data-status', 'typing')
     await expect(reply).toContainText('Assistant is typing')
+    // The simulation continues the history instead of jumping to the local clock.
+    const dates = await log
+      .locator('time')
+      .evaluateAll((elements) =>
+        elements.map((el) => Date.parse(el.getAttribute('datetime') ?? '')),
+      )
+    expect(dates).toHaveLength(initialCount + 2)
+    for (const [index, stamp] of dates.entries()) {
+      expect(stamp).toBe((dates[0] ?? 0) + index * 60_000)
+    }
     await expect(composer).not.toHaveAttribute('readonly', '')
     await atBottom(log)
     await page.clock.runFor(ANNOUNCE_MS)
@@ -155,13 +166,22 @@ test.describe('GhostChatMessage streaming chat', () => {
     const reasoning = reply.getByRole('button', { name: /^Reasoning/ })
     await page.clock.runFor(FIRST_STEP_MS)
     await expect(reasoning).toHaveText('Reasoning in progress')
+    await expect(log).toHaveRole('region')
+    await expect(log).toHaveAccessibleName('Conversation')
+    await expect(log).not.toHaveAttribute('tabindex')
     await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
     await expect(reply.getByRole('listitem')).toHaveCount(1)
+    const caret = () =>
+      reply
+        .locator('[data-part="bubble"]')
+        .evaluate((el) => getComputedStyle(el, '::after').content)
+    expect(await caret()).toBe('none')
     await page.clock.runFor(STEP_MS * 2)
     await expect(reasoning).toHaveText('Reasoning')
     await expect(reasoning).toHaveAttribute('aria-expanded', 'false')
     await page.clock.runFor(CHUNK_MS * 6)
     await expect(reply).toHaveAttribute('data-status', 'streaming')
+    expect(await caret()).toBe('""')
     await atBottom(log)
     await page.clock.runFor(CHUNK_MS * 6)
     await atBottom(log)
@@ -194,6 +214,13 @@ test.describe('GhostChatMessage streaming chat', () => {
       'Assistant replied: Thanks for the details. I checked…',
     )
     await expect(jump).toHaveText('Jump to latest (1 new)')
+    // The unread count must not cover any part of the earlier reply.
+    const bottom = await jump.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    )
+    expect(bottom).toBeLessThanOrEqual(
+      await log.evaluate((el) => el.getBoundingClientRect().top),
+    )
     await expect(composer).toBeFocused()
 
     // 7. Keyboard activation of Jump to latest moves focus to the composer.
@@ -346,6 +373,153 @@ test.describe('GhostChatMessage streaming chat', () => {
 })
 
 test.describe('GhostChatMessage themed recipe', () => {
+  test('aligns avatars with the author while a footer grows in either direction', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 850 })
+    for (const id of [
+      'chat-message/history',
+      'citation/chat-message',
+    ] as const) {
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      const message = preview
+        .getByRole('article')
+        .filter({ has: page.locator('[data-part="footer"]') })
+        .first()
+      for (const direction of ['ltr', 'rtl']) {
+        await page.evaluate((dir) => {
+          document.documentElement.dir = dir
+        }, direction)
+        const avatar = await message
+          .locator('[data-part="avatar"]')
+          .boundingBox()
+        const header = await message
+          .locator('[data-part="header"]')
+          .boundingBox()
+        if (!avatar || !header) throw new Error('Missing author or avatar')
+        expect(avatar.y).toBeCloseTo(header.y, 0)
+        expect(avatar.x < header.x).toBe(direction === 'ltr')
+      }
+    }
+  })
+
+  test('uses the reading column for prose and confines overflow to the code viewport', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 850 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'chat-message/markdown',
+      )
+      const reply = preview.getByRole('article', { name: 'Assistant' })
+      const bubble = reply.locator('[data-part="bubble"]')
+      await expect(bubble).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      const region = bubble
+        .locator('.ghost-code-block > [data-part="viewport"]')
+        .last()
+      await expect(region).toBeVisible()
+      const article = await reply.boundingBox()
+      const code = await region.boundingBox()
+      if (!article || !code) throw new Error('Missing reply or code')
+      expect(code.width).toBeGreaterThan(article.width - 8)
+      if (width === 1280) {
+        expect(
+          await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1)
+      }
+      expect(
+        await preview.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('keeps forced-color outlines around the prompt and out of the reading column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const prompt = preview.getByRole('article', { name: 'You' })
+    const reply = preview.getByRole('article', { name: 'Tideline' })
+    await expect(prompt.locator('[data-part="bubble"]')).toHaveCSS(
+      'border-top-style',
+      'solid',
+    )
+    await expect(reply.locator('[data-part="bubble"]')).toHaveCSS(
+      'border-top-style',
+      'none',
+    )
+  })
+
+  test('gives a structured phone reply the space below its avatar in both directions', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const article = preview.getByRole('article', { name: 'Tideline' })
+    for (const direction of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      const avatar = await article.locator('[data-part="avatar"]').boundingBox()
+      const bubble = await article.locator('[data-part="bubble"]').boundingBox()
+      const reply = await article.boundingBox()
+      if (!avatar || !bubble || !reply) throw new Error('Missing message part')
+      expect(bubble.y).toBeGreaterThanOrEqual(avatar.y + avatar.height)
+      expect(bubble.width).toBeCloseTo(reply.width, 0)
+    }
+  })
+
+  for (const example of [
+    'chat-message/typing',
+    'chat-message/headless',
+  ] as const) {
+    test(`${example} reserves one line for typing and keeps dots visible in forced colors`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, example)
+      const bubble = preview.locator(
+        '[data-status="typing"] > [data-part="bubble"]',
+      )
+      const dot = bubble.locator('[data-part="typing-dot"]').first()
+      await page.emulateMedia({
+        forcedColors: 'active',
+        reducedMotion: 'reduce',
+      })
+      await expect(dot).toHaveCSS('animation-name', 'none')
+      const colors = await dot.evaluate((el) => {
+        const canvas = document.createElement('span')
+        canvas.style.backgroundColor = 'Canvas'
+        el.appendChild(canvas)
+        const background = getComputedStyle(canvas).backgroundColor
+        canvas.remove()
+        return { dot: getComputedStyle(el).backgroundColor, background }
+      })
+      expect(colors.dot).not.toBe(colors.background)
+      expect(colors.dot).not.toBe('rgba(0, 0, 0, 0)')
+      const heights = await bubble.evaluate((el) => {
+        const before = el.getBoundingClientRect().height
+        el.textContent = 'First'
+        return [before, el.getBoundingClientRect().height]
+      })
+      expect(heights[0]).toBe(heights[1])
+    })
+  }
+
   test('colors bubbles per side, outlines them in forced colors, and stops the dots under reduced motion', async ({
     page,
     playgroundUrl,
@@ -537,6 +711,41 @@ test.describe('GhostChatMessage streaming caret', () => {
     expect(await caretsOf(message, 'streaming', prose(''))).toEqual(['div'])
   })
 
+  test('keeps punctuation at the end of a plain reply in the opposite direction @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    for (const [dir, text] of [
+      ['rtl', 'The rollout is complete.'],
+      ['ltr', 'المهمة جاهزة.'],
+    ] as const) {
+      await message.evaluate((root, value) => {
+        root.setAttribute('dir', value)
+      }, dir)
+      expect(await caretsOf(message, 'streaming', text)).toEqual(['div'])
+      const ending = () =>
+        message.locator('[data-part="bubble"]').evaluate((bubble) => {
+          const node = bubble.firstChild
+          if (!(node instanceof Text)) throw new Error('Missing reply text')
+          const range = document.createRange()
+          const x = (index: number) => {
+            range.setStart(node, index)
+            range.setEnd(node, index + 1)
+            return range.getBoundingClientRect().x
+          }
+          return { letter: x(node.length - 2), period: x(node.length - 1) }
+        })
+      const streaming = await ending()
+      // The English reply ends on the right even in an RTL conversation.
+      if (dir === 'rtl')
+        expect(streaming.period).toBeGreaterThan(streaming.letter)
+      else expect(streaming.period).toBeLessThan(streaming.letter)
+      expect(await caretsOf(message, 'complete', text)).toEqual([])
+      expect(await ending()).toEqual(streaming)
+    }
+  })
+
   test('the caret moves no text at any width @cross-browser', async ({
     page,
     playgroundUrl,
@@ -648,6 +857,41 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     }
   }
 
+  test('wraps version actions as a pair on a phone', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { previous, next, reply } = await openHistory(page, playgroundUrl)
+    const retry = reply.getByRole('button', { name: 'Try again' })
+    const remove = reply.getByRole('button', { name: 'Remove version' })
+    const row = (button: Locator) =>
+      button.evaluate((el) => el.getBoundingClientRect().top)
+    await previous.press('Enter')
+    await expect(previous).toBeFocused()
+    expect(await row(previous)).toBeCloseTo(await row(next), 0)
+    expect(await row(retry)).toBeCloseTo(await row(remove), 0)
+  })
+
+  test('keeps a version number in reading order when the controls mirror', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { previous, next, reply } = await openHistory(page, playgroundUrl)
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    await previous.press('Enter')
+    await expect(previous).toBeFocused()
+    await expect(reply.getByText('2 of 3', { exact: true })).toHaveCSS(
+      'direction',
+      'ltr',
+    )
+    expect((await previous.boundingBox())?.x).toBeGreaterThan(
+      (await next.boundingBox())?.x ?? 0,
+    )
+  })
+
   test('switches versions by keyboard, keeps focus at the ends, and announces the position @cross-browser', async ({
     page,
     playgroundUrl,
@@ -747,9 +991,9 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     ).toHaveCount(2)
     // The first message after midnight has its author again.
     expect(await names()).toEqual([
-      'Ada Lovelace,23:41',
-      'Ada Lovelace, 23:43',
-      'Ada Lovelace,00:02',
+      'Northstar Studio,23:41',
+      'Northstar Studio, 23:43',
+      'Northstar Studio,00:02',
       'You,08:15',
       'Assistant,08:16',
     ])
@@ -768,20 +1012,20 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     await button('Load earlier').click()
     expect((await names()).slice(0, 4)).toEqual([
       'You,23:30',
-      'Ada Lovelace,23:39',
-      'Ada Lovelace, 23:41',
-      'Ada Lovelace, 23:43',
+      'Northstar Studio,23:39',
+      'Northstar Studio, 23:41',
+      'Northstar Studio, 23:43',
     ])
 
     // Without its first message, the next one starts the group.
     await button('Take back').click()
     expect((await names()).slice(0, 3)).toEqual([
       'You,23:30',
-      'Ada Lovelace,23:41',
-      'Ada Lovelace, 23:43',
+      'Northstar Studio,23:41',
+      'Northstar Studio, 23:43',
     ])
     await button('Receive a message').click()
-    expect((await names()).at(-1)).toBe('Ada Lovelace,08:20')
+    expect((await names()).at(-1)).toBe('Northstar Studio,08:20')
     await scanAxe(page, 'chat-message/history')
   })
 })
@@ -897,6 +1141,28 @@ test.describe('GhostChatMessage Markdown example', () => {
     expect(copied).toEqual([HTML, JS])
   })
 
+  test('switches the Markdown controls without transitions under reduced motion', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, EXAMPLE)
+    const { ask, stop } = partsOf(preview)
+    await ask.press('Enter')
+    await expect(stop).toBeEnabled()
+    for (const action of [ask, stop]) {
+      await expect(action).toHaveCSS('transition-duration', '0s')
+      expect(
+        await action.evaluate(
+          (el) => getComputedStyle(el, '::after').transitionDuration,
+        ),
+      ).toBe('0s')
+    }
+    await stop.press('Space')
+    await expect(stop).toBeFocused()
+    await expect(ask).toBeEnabled()
+  })
+
   test('Stop inside a code block keeps what has arrived, and no late chunk changes it or the next reply @cross-browser', async ({
     page,
     playgroundUrl,
@@ -1009,7 +1275,7 @@ test.describe('GhostChatMessage headless example', () => {
     await expect(
       preview.getByRole('article', { name: /^You/ }).getByText('Read'),
     ).toBeVisible()
-    await expect(preview.getByText('Maya Okafor is typing')).toHaveCount(1)
+    await expect(preview.getByText('Northstar Studio is typing')).toHaveCount(1)
     await expect(
       preview.locator('.ghost-chat-message[data-status="typing"]'),
     ).toHaveCount(1)

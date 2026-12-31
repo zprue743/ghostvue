@@ -14,7 +14,7 @@ interface Step {
 
 /** Written for the reader, not a model's raw output. */
 const SUMMARIES = [
-  'Read the export log for Northwind ops',
+  'Read the export log for Northstar Studio',
   'Compared it with the last successful run on Sunday',
   'Found that the storage key was rotated on Monday',
 ]
@@ -58,43 +58,52 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="reasoning-demo">
+  <div
+    class="reasoning-demo"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      justify-items: start;
+    "
+  >
     <GhostButton size="sm" @click="ask">
       {{ run ? 'Ask again' : 'Ask why the export failed' }}
     </GhostButton>
     <div v-if="run" class="reasoning-demo__reply">
       <GhostReasoning :key="run" :status="status">
-        <ul v-if="steps.length" class="reasoning-demo__steps">
-          <li v-for="step in steps" :key="step.id">{{ step.text }}</li>
+        <ul
+          v-if="steps.length"
+          class="reasoning-demo__steps"
+          style="
+            display: grid;
+            gap: var(--ghost-space-gap-xs);
+            list-style: none;
+            margin: 0;
+            padding: 0;
+          "
+        >
+          <li v-for="step in steps" :key="step.id" style="margin: 0">
+            {{ step.text }}
+          </li>
         </ul>
       </GhostReasoning>
-      <p v-if="answer" class="reasoning-demo__answer">{{ answer }}</p>
+      <p
+        v-if="answer"
+        class="reasoning-demo__answer"
+        style="margin: var(--ghost-space-gap-xs) 0 0"
+      >
+        <bdi>{{ answer }}</bdi>
+      </p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.reasoning-demo {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  justify-items: start;
-  max-inline-size: 36rem;
-}
-
-.reasoning-demo__steps {
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.reasoning-demo__steps > li,
-.reasoning-demo__answer {
-  margin: 0;
-}
-
-.reasoning-demo__answer {
-  margin-block-start: var(--ghost-space-gap-xs);
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-demo :deep(.ghost-button),
+  .reasoning-demo :deep(.ghost-button::after) {
+    transition: none;
+  }
 }
 </style>
