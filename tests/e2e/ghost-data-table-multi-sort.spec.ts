@@ -302,6 +302,8 @@ test.describe('GhostDataTable multi-sort @component:GhostDataTable', () => {
             ? rank.left - label.getBoundingClientRect().right
             : Number.NaN,
           rankToMark: rank ? markStart - rank.right : Number.NaN,
+          // The lines of a label that wraps follow this.
+          labelAlign: style.textAlign,
           // Chromium reports `flex-end` under more than one name, so read the
           // heading's alignment, which the example sets together with it.
           endAligned:
@@ -310,6 +312,7 @@ test.describe('GhostDataTable multi-sort @component:GhostDataTable', () => {
       })
       expect(gaps.labelToRank).toBeLessThanOrEqual(8)
       expect(gaps.endAligned).toBe(name === 'Amount')
+      expect(gaps.labelAlign).toBe(gaps.endAligned ? 'end' : 'start')
       // Only an end-packed button puts its mark at the far edge, so only there
       // is the mark's place known without measuring the pseudo-element.
       if (gaps.endAligned) expect(gaps.rankToMark).toBeLessThanOrEqual(8)

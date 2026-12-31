@@ -125,7 +125,8 @@
           background: transparent;
           color: inherit;
           font: inherit;
-          text-align: start;
+          /* From the header cell, so a wrapped label ends with its column. */
+          text-align: inherit;
         }
 
         & > :where(button:hover:not(:disabled)) {
