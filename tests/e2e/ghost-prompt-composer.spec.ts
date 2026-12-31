@@ -395,11 +395,24 @@ test.describe('GhostPromptComposer', () => {
       playgroundUrl,
       'prompt-composer/assistant',
     )
-    await input(preview).press('Enter')
     const log = preview.getByRole('region', { name: 'Conversation' })
+    const question = log.getByRole('article', { name: 'You' }).last()
+    // Focus scrolls the preview page on a short screen. Measure the send
+    // transition once the keyboard user is in the composer.
+    await input(preview).focus()
+    await expect(input(preview)).toBeFocused()
+    const send = await boxOf(sendButton(preview))
+    expect((await boxOf(question)).y).toBeGreaterThanOrEqual(
+      (await boxOf(log)).y,
+    )
+    await input(preview).press('Enter')
     await expect(
       log.getByRole('button', { name: 'Approve Read request metrics' }),
     ).toBeInViewport()
+    expect((await boxOf(question)).y).toBeGreaterThanOrEqual(
+      (await boxOf(log)).y,
+    )
+    expect(await boxOf(sendButton(preview))).toEqual(send)
     const before = await boxOf(stopButton(preview))
     await log.evaluate((el) => {
       el.scrollTop = 0

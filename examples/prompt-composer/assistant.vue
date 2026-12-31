@@ -452,6 +452,11 @@ form > div:first-child :deep(button) {
 }
 
 @container (inline-size < 18rem) {
+  /* The initial question takes two lines here. Reserve both when it clears. */
+  form :deep(.ghost-prompt-composer-input) {
+    min-block-size: max(var(--ghost-control-touch-min), 4rem);
+  }
+
   /* Keep all three touch targets on the same baseline in a narrow sidebar. */
   form :deep(:is(.ghost-prompt-composer-submit, .ghost-prompt-composer-stop)) {
     padding-inline: var(--ghost-space-inset-sm);
@@ -459,6 +464,42 @@ form > div:first-child :deep(button) {
 
   form > div:first-child :deep(button) {
     padding-inline: var(--ghost-space-inset-2xs);
+  }
+}
+
+@container (inline-size < 16rem) {
+  /* Allow another line for the tool name and its wrapped input. */
+  section > .ghost-scroll-area {
+    block-size: 30rem;
+  }
+}
+
+@container (inline-size < 13rem) {
+  /* At large text sizes the hint and the actions each need their own row. */
+  form > div {
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-inline-size: 0;
+  }
+
+  form > div:has(> button[type='submit']) {
+    justify-content: flex-end;
+  }
+}
+
+@container (inline-size < 11rem) {
+  li :deep(.ghost-chat-message) {
+    grid-template-areas: 'avatar' 'header' 'bubble' 'footer';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  li :deep(.ghost-tool-call > [data-part='trigger']) {
+    grid-template-columns: minmax(0, 1fr) 1em;
+  }
+
+  li :deep(.ghost-tool-call > [data-part='trigger'] > [data-part='status']) {
+    grid-area: 2 / 1 / 3 / -1;
   }
 }
 </style>
