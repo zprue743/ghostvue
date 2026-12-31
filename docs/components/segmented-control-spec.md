@@ -67,7 +67,7 @@ amendment below was approved separately.
 > motion](#segmented-control-amendment), which wins where it differs.
 
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)):** labels break between words only. See
+> [PR #1466](https://github.com/zprue743/ghostvue/pull/1466)):** labels break between words only. See
 > [Whole words in a narrow control](#whole-words-amendment).
 
 ## Purpose and user problems
@@ -615,7 +615,7 @@ GhostSegmentedControl>` stops resolving for the headless export, as it did for
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
-> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> [PR #1466](https://github.com/zprue743/ghostvue/pull/1466).
 > Where the text above differs, this section replaces it.
 
 In a 243px track a segment is 78px wide, and "Requests" is shown as "Reques" and "ts".
