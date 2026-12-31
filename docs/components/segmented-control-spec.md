@@ -66,7 +66,8 @@ amendment below was approved separately.
 > in use, and the highlight slides on a spring. See [Model types and
 > motion](#segmented-control-amendment), which wins where it differs.
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** labels break between words only. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM)):** labels break between words only. See
 > [Whole words in a narrow control](#whole-words-amendment).
 
 ## Purpose and user problems
@@ -613,7 +614,8 @@ GhostSegmentedControl>` stops resolving for the headless export, as it did for
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
+> [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 > Where the text above differs, this section replaces it.
 
 In a 243px track a segment is 78px wide, and "Requests" is shown as "Reques" and "ts".

@@ -17,6 +17,8 @@ import {
   type GhostSegmentedControlValue,
 } from '@ghostvue/vue'
 
+import { useWholeWords } from './use-whole-words'
+
 /**
  * Track height, label size and segment padding, read from `control.size.*`.
  * Omitting it selects `md`, matching a `GhostButton` or `GhostInput` of the
@@ -106,6 +108,11 @@ const SegmentedControl = Object.assign(
           inner.value?.blur()
         },
       } satisfies GhostSegmentedControlExposed)
+
+      useWholeWords(
+        () => inner.value?.element ?? null,
+        () => props.size,
+      )
 
       return () =>
         h(

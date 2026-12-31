@@ -104,7 +104,10 @@ describe.each(layers)('GhostPagination, %s', (_layer, Pagination) => {
       const after = custom.get(`[data-part="${edge}"]`)
       expect(after.element.tagName).toBe(before.element.tagName)
       expect(after.attributes()).toEqual(before.attributes())
-      expect(before.text()).not.toBe('')
+      // The themed one draws its mark.
+      const mark = before.find('.ghost-pagination__mark')
+      expect(before.text() !== '' || mark.exists()).toBe(true)
+      expect(after.find('.ghost-pagination__mark').exists()).toBe(false)
       expect(after.text()).toBe('')
       expect(after.find(`svg.${edge}`).exists()).toBe(true)
     }

@@ -1,5 +1,6 @@
 /*
- * Themed GhostPagination. Reuses action control tokens for page buttons.
+ * Themed GhostPagination. Reuses action control tokens for page buttons. Only
+ * the current page has a fill, so nothing competes with it.
  */
 @layer ghostvue-theme {
   :where(
@@ -35,8 +36,8 @@
   ) {
     align-items: center;
     appearance: none;
-    background-color: var(--ghost-surface-muted-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    background-color: transparent;
+    border: var(--ghost-border-hairline-width) solid transparent;
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
@@ -52,6 +53,32 @@
     padding-block: var(--_ghost-pagination-padding-block);
     padding-inline: var(--_ghost-pagination-padding-inline);
     text-decoration: none;
+  }
+
+  :where(
+    .ghost-theme .ghost-pagination :is(a, button),
+    .ghost-themed-scope .ghost-pagination :is(a, button)
+  ):where(
+    :hover:not(:disabled, [aria-disabled='true'], [aria-current='page'])
+  ) {
+    background-color: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-layer-hover)),
+      transparent
+    );
+  }
+
+  :where(
+    .ghost-theme .ghost-pagination :is(a, button),
+    .ghost-themed-scope .ghost-pagination :is(a, button)
+  ):where(
+    :active:not(:disabled, [aria-disabled='true'], [aria-current='page'])
+  ) {
+    background-color: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-layer-press)),
+      transparent
+    );
   }
 
   :where(
@@ -94,6 +121,86 @@
     min-block-size: var(--_ghost-pagination-min-size);
     min-inline-size: var(--_ghost-pagination-min-size);
     justify-content: center;
+  }
+
+  /*
+   * The pages that make room when the row does not fit, see `use-one-row.ts`.
+   * Without the edge controls, the first and the last page stay: they are the
+   * second control from each end. So does a page that has focus.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-pagination__list
+      > :not(:nth-child(2), :nth-last-child(2), :focus-within):has(
+        > :is(
+          [data-part='ellipsis'],
+          [data-part='page']:not([aria-current='page'])
+        )
+      )
+  ) {
+    display: var(--_ghost-pagination-other-pages, list-item);
+  }
+
+  /* The chevron of the accordion, on its side. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-pagination
+      .ghost-pagination__mark
+  ) {
+    flex: none;
+    inline-size: var(--ghost-action-icon-size);
+    block-size: var(--ghost-action-icon-size);
+    /* Over the padding, so the mark does not widen its control. */
+    margin-inline: calc(-1 * var(--_ghost-pagination-padding-inline));
+    background: currentColor;
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+    rotate: calc(-90deg * var(--_ghost-pagination-direction, 1));
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-pagination
+      :is([data-part='first'], [data-part='previous'])
+      > .ghost-pagination__mark
+  ) {
+    rotate: calc(90deg * var(--_ghost-pagination-direction, 1));
+  }
+
+  /* Two of them, joined by a line without a width. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-pagination
+      :is([data-part='first'], [data-part='last'])
+      > .ghost-pagination__mark
+  ) {
+    clip-path: polygon(
+      50% 59%,
+      12% 20%,
+      21% 11%,
+      50% 40%,
+      79% 11%,
+      88% 20%,
+      50% 59%,
+      50% 78%,
+      79% 49%,
+      88% 58%,
+      50% 97%,
+      12% 58%,
+      21% 49%,
+      50% 78%
+    );
+  }
+
+  /*
+   * Which way "next" points. The nearest `dir` decides, not `:dir()`, which
+   * bundlers can lower to a `:lang()` list (see ghost-data-table.css).
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-pagination-direction: 1;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-pagination-direction: -1;
   }
 
   :where(
@@ -149,6 +256,34 @@
       border-color: GrayText;
       color: GrayText;
       opacity: 1;
+    }
+
+    /* A background would vanish. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-pagination
+        .ghost-pagination__mark
+    ) {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-pagination
+        a
+        > .ghost-pagination__mark
+    ) {
+      background: LinkText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-pagination
+        :is(:disabled, [aria-disabled='true'])
+        > .ghost-pagination__mark
+    ) {
+      background: GrayText;
     }
   }
 }

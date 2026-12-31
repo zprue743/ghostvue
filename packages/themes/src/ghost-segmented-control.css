@@ -1,6 +1,7 @@
 /*
  * Themed GhostSegmentedControl with equal-width segments and a sliding
- * indicator positioned from CSS variables (no layout reads).
+ * indicator positioned from CSS variables. The width of the longest word is
+ * the one thing CSS can't find out: `use-whole-words.ts` measures it.
  *
  * The indicator assumes every segment is exactly 1/n of the track, so the
  * track is a grid of equal `fr` columns rather than a row of `flex: 1 1 0`
@@ -31,6 +32,10 @@
  * segment is a 44px touch target and the track grows around it. The
  * --_ghost-segmented-* properties are per-instance wiring, not public API;
  * the indicator geometry reads the same inset so it always matches a segment.
+ *
+ * Narrow containers: labels wrap between words, then the padding of a segment
+ * gives way to a word that is wider, and then the control scrolls sideways with
+ * every segment as wide as the longest word needs.
  */
 @layer ghostvue-theme {
   :where(
@@ -42,11 +47,15 @@
     display: inline-grid;
     grid-auto-flow: column;
     /*
-     * `minmax(0, 1fr)` keeps the columns equal even when a consumer constrains
-     * the control below its content width; a bare `1fr` would let one track
-     * grow to its min-content width and break the indicator's 1/n geometry.
+     * The same minimum for each column keeps them equal in a container that is
+     * too narrow for the labels. A bare `1fr` would let one track grow to its
+     * own min-content width and break the indicator's 1/n geometry.
      */
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(min(var(--_ghost-segmented-floor), 100%), 1fr);
+    max-inline-size: 100%;
+    overflow: var(--_ghost-segmented-overflow, visible);
+    scroll-padding-inline: var(--_ghost-segmented-inset);
+    scrollbar-width: thin;
     --_ghost-segmented-inset: var(--ghost-space-inset-2xs);
     --_ghost-segmented-min: var(--ghost-control-size-md-min);
     --_ghost-segmented-font: var(--ghost-control-size-md-font);
@@ -54,6 +63,14 @@
       --ghost-control-size-md-padding-inline
     );
     --_ghost-segmented-line: var(--ghost-type-line-normal);
+    /* The narrowest segment: the longest word and the least padding. */
+    --_ghost-segmented-floor: calc(
+      var(--_ghost-segmented-word, 0px) + 2 * var(--ghost-space-inset-2xs)
+    );
+    /* How much of the padding on each side a word can take. */
+    --_ghost-segmented-spare: calc(
+      var(--_ghost-segmented-padding-inline) - var(--ghost-space-inset-2xs)
+    );
     --_ghost-segmented-item-min: calc(
       var(--_ghost-segmented-min) - 2 * var(--_ghost-segmented-inset) - 2 *
         var(--ghost-border-hairline-width)
@@ -123,7 +140,6 @@
     .ghost-segmented-control[data-themed][data-orientation='vertical']
   ) {
     grid-auto-flow: row;
-    grid-auto-columns: auto;
     /*
      * Flex fallback axis for roots overridden to `display: flex`. Rows follow
      * label heights there (no `min-height: 0`; see the header comment).
@@ -153,7 +169,10 @@
      * push it past the end on the way.
      */
     transition-property: inset-inline-start, top, width, height;
-    transition-duration: var(--ghost-motion-spring-gentle-duration);
+    transition-duration: var(
+      --_ghost-segmented-travel,
+      var(--ghost-motion-spring-gentle-duration)
+    );
     transition-timing-function: var(--ghost-motion-spring-gentle);
   }
 
@@ -181,15 +200,16 @@
     .ghost-segmented-control[data-themed][data-orientation='horizontal']
       [data-part='indicator']
   ) {
-    inset-block: var(--_ghost-segmented-inset);
-    width: calc(
+    /* As the columns: an equal share, or more in a control that scrolls. */
+    --_ghost-segmented-width: max(
       (100% - 2 * var(--_ghost-segmented-inset)) /
-        var(--ghost-segmented-item-count)
+        var(--ghost-segmented-item-count),
+      var(--_ghost-segmented-floor)
     );
+    inset-block: var(--_ghost-segmented-inset);
+    width: var(--_ghost-segmented-width);
     inset-inline-start: calc(
-      var(--_ghost-segmented-inset) +
-        (100% - 2 * var(--_ghost-segmented-inset)) /
-        var(--ghost-segmented-item-count) *
+      var(--_ghost-segmented-inset) + var(--_ghost-segmented-width) *
         var(--ghost-segmented-selected-index)
     );
   }
@@ -200,7 +220,7 @@
       .ghost-segmented-control[data-themed][data-orientation='vertical']
     )
     [data-part='indicator'] {
-    inset-inline: var(--_ghost-segmented-inset);
+    inset-inline-start: var(--_ghost-segmented-inset);
     height: calc(
       (100% - 2 * var(--_ghost-segmented-inset)) /
         var(--ghost-segmented-item-count)
@@ -211,7 +231,10 @@
         var(--ghost-segmented-item-count) *
         var(--ghost-segmented-selected-index)
     );
-    width: auto;
+    width: max(
+      100% - 2 * var(--_ghost-segmented-inset),
+      var(--_ghost-segmented-floor)
+    );
   }
 
   :where(
@@ -223,11 +246,12 @@
     z-index: 1;
     /*
      * Ignored in the default grid track. Kept as the equal-width fallback for
-     * roots overridden to `display: flex`; `min-width: 0` stops a long label's
-     * min-content size from widening one segment past its 1/n share.
+     * roots overridden to `display: flex`; the shared minimum stops a long
+     * label's min-content size from widening one segment past the others.
      */
     flex: 1 1 0;
-    min-width: 0;
+    min-width: min(var(--_ghost-segmented-floor), 100%);
+    box-sizing: border-box;
     background: transparent;
     border: var(--ghost-border-hairline-width) solid transparent;
     border-radius: var(--ghost-radius-sm);
@@ -235,7 +259,31 @@
     cursor: pointer;
     font: inherit;
     min-block-size: var(--_ghost-segmented-item-min);
-    padding: 0 var(--_ghost-segmented-padding-inline);
+    /*
+     * The padding gives way to a word that is wider than its segment.
+     * Percentages are of the column. They count as 0 while the browser works
+     * out the width that the labels want, so the padding is at its smallest
+     * there and the margin makes up for it. In the layout the margin is 0. The
+     * control so keeps the width it would like, and grows back with its
+     * container.
+     */
+    --_ghost-segmented-column: calc(100% / var(--_ghost-segmented-share, 1));
+    padding: 0
+      calc(
+        var(--_ghost-segmented-padding-inline) -
+          clamp(
+            0px,
+            (
+                var(--_ghost-segmented-word, 0px) + 2 *
+                  var(--_ghost-segmented-padding-inline) -
+                  var(--_ghost-segmented-column)
+              ) /
+              2,
+            var(--_ghost-segmented-spare)
+          )
+      );
+    margin: 0
+      max(0px, var(--_ghost-segmented-spare) - var(--_ghost-segmented-column));
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
@@ -244,9 +292,12 @@
     align-content: center;
     /* Buttons center by default; non-button `as` hosts should match. */
     text-align: center;
-    /* Wrap labels within constrained tracks so they stay over the indicator. */
+    /*
+     * Between words. A word breaks only where nothing measured it: in the
+     * server's HTML, and in a headless control inside a theme.
+     */
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: var(--_ghost-segmented-wrap, anywhere);
   }
 
   :where(
