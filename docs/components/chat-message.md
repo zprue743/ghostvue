@@ -38,7 +38,8 @@ The example puts the pieces together like this:
   include those in the memo too.
 - **Progress summaries.** A [`GhostReasoning`](./reasoning.md) before the reply
   text. The first summary switches the message from `typing` to `streaming`, and
-  the summaries close when the reply text starts.
+  the summaries close when the reply text starts. The example hides the caret
+  while the summary is the only content. It appears with the first word.
 - **Jump to latest.** A button shown while `following` is `false`. Clicking it
   calls `scrollToBottom()`, which resumes following instantly. When it
   was activated from the keyboard (the button matches `:focus-visible`), focus

@@ -408,6 +408,16 @@ function jumpToLatest(event: MouseEvent): void {
   white-space: pre-wrap;
 }
 
+/* The open summary already signals progress. Start the caret at the first
+   word so it never sits on a blank line underneath that summary. */
+.chat__log
+  :deep(
+    .ghost-chat-message[data-status='streaming']
+      > [data-part='bubble']:has(> .chat__text:empty)
+  )::after {
+  content: none;
+}
+
 .chat__jump {
   inline-size: fit-content;
   inset-block-end: var(--ghost-space-inset-sm);

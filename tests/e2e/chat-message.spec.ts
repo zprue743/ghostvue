@@ -161,11 +161,17 @@ test.describe('GhostChatMessage streaming chat', () => {
     await expect(log).not.toHaveAttribute('tabindex')
     await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
     await expect(reply.getByRole('listitem')).toHaveCount(1)
+    const caret = () =>
+      reply
+        .locator('[data-part="bubble"]')
+        .evaluate((el) => getComputedStyle(el, '::after').content)
+    expect(await caret()).toBe('none')
     await page.clock.runFor(STEP_MS * 2)
     await expect(reasoning).toHaveText('Reasoning')
     await expect(reasoning).toHaveAttribute('aria-expanded', 'false')
     await page.clock.runFor(CHUNK_MS * 6)
     await expect(reply).toHaveAttribute('data-status', 'streaming')
+    expect(await caret()).toBe('""')
     await atBottom(log)
     await page.clock.runFor(CHUNK_MS * 6)
     await atBottom(log)
