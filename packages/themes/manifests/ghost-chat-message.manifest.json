@@ -4,7 +4,7 @@
   "name": "GhostChatMessage",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed chat message. Adds data-themed on the article root and a grid recipe: avatar column on the message's side, header above the bubble, footer below it. Start bubbles use the muted surface, end bubbles the primary action colors, with a transparent border for forced colors and static typing dots under reduced motion. While status is streaming, a thin bar that does not blink marks the end of the text. Behavior matches @ghostvue/vue GhostChatMessage.",
+  "description": "Themed chat message. Adds data-themed on the article root and a grid recipe: avatar column on the message's side, header above the bubble, footer below it. Plain start bubbles use the muted surface. Prose, reasoning and tools get a wider, transparent reading column. End bubbles use the primary action colors. Forced colors preserve the outline and dots, and reduced motion keeps the dots still. While status is streaming, a thin bar that does not blink marks the end of the text. Behavior matches @ghostvue/vue GhostChatMessage.",
   "summary": "Styled chat bubble with avatar, header, and footer layout.",
   "relations": {
     "family": "chat-message",
@@ -86,7 +86,7 @@
       },
       {
         "name": "bubble",
-        "description": "Rounded bubble, capped at about 80% of the log width and 40rem."
+        "description": "Rounded bubble up to 90% of the column and 40rem, or the full column up to 48rem for structured start replies."
       }
     ],
     "states": [],

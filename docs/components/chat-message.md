@@ -53,7 +53,8 @@ layout `end` sits on the left. It only changes `data-side` and the themed
 layout, never the DOM order or reading order. Conventionally `end` is the
 current user. The themed recipe colors `start` bubbles with the muted surface
 and `end` bubbles with the primary action colors; links in an `end` bubble use
-the text color and stay underlined.
+the text color and stay underlined. The avatar stays beside the author even
+when a reply grows or the footer takes several lines.
 
 ## Typing and streaming {#statuses}
 
@@ -119,6 +120,12 @@ text that arrives after Stop:
 <GhostExample id="chat-message/markdown" />
 
 Press **Ask again** to see the reply arrive in small chunks.
+
+Put a `.ghost-prose` block directly in the default slot. On the `start` side,
+the theme gives it the available column up to 48rem, without a second surface
+around the code. Direct reasoning, tool calls and code blocks get the same
+space. Plain messages keep their bubbles. See the
+[deployment assistant](./prompt-composer.md#assistant) for a complete thread.
 
 - **Read all of the text again on each chunk.** A chunk can end inside a fence, a
   link or a word. Keep the whole text in the message and work the blocks out from

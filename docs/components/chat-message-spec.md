@@ -328,19 +328,22 @@ The typing indicator is a `typing` part inside `bubble` holding three
 
 Themed CSS under `.ghost-theme` / `.ghost-themed-scope`:
 
-- Grid layout with the avatar column on the message's side, the header above
-  the bubble, and the footer below it. `end` messages align to the inline end.
+- Grid layout with the avatar at the top of the message's side, beside the
+  header or the first line when there is no header. Growing replies and
+  footers leave it there. `end` messages align to the inline end.
 - Bubble: `--ghost-surface-muted-bg` / `--ghost-surface-fg` for `start`,
   `--ghost-action-primary-bg` / `--ghost-action-primary-fg` for `end`, radius
-  `--ghost-radius-lg`, inline size capped (about 80% of the log, at most
-  roughly 40rem) so long messages wrap. Links inside an `end` bubble use
+  `--ghost-radius-xl` with a smaller corner on the sender's side, capped at
+  90% of the message column and 40rem. A `start` reply with direct prose,
+  reasoning, a tool call or a code block uses a transparent column up to
+  48rem wide so the code can use the available space. Links inside an `end` bubble use
   `currentColor` and stay underlined so they keep contrast on the primary
   background. `pnpm contrast` must pass for both pairs in every theme and
   mode.
 - A 1px transparent border on the bubble, so bubbles stay outlined in forced
   colors mode.
 - Long unbroken strings (URLs, tokens) wrap with `overflow-wrap: anywhere`.
-- Typing dots pulse with `--ghost-motion-duration-slow`. Under
+- Typing dots rise and fade in sequence within a single line. Under
   `prefers-reduced-motion: reduce` they are static, as `GhostSpinner`'s
   reduced-motion rule does for rotation.
 - Logical properties only, so RTL mirrors sides without extra rules.

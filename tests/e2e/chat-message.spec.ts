@@ -346,6 +346,103 @@ test.describe('GhostChatMessage streaming chat', () => {
 })
 
 test.describe('GhostChatMessage themed recipe', () => {
+  test('aligns avatars with the author while a footer grows in either direction', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 850 })
+    for (const id of [
+      'chat-message/history',
+      'citation/chat-message',
+    ] as const) {
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      const message = preview
+        .getByRole('article')
+        .filter({ has: page.locator('[data-part="footer"]') })
+        .first()
+      for (const direction of ['ltr', 'rtl']) {
+        await page.evaluate((dir) => {
+          document.documentElement.dir = dir
+        }, direction)
+        const avatar = await message
+          .locator('[data-part="avatar"]')
+          .boundingBox()
+        const header = await message
+          .locator('[data-part="header"]')
+          .boundingBox()
+        if (!avatar || !header) throw new Error('Missing author or avatar')
+        expect(avatar.y).toBeCloseTo(header.y, 0)
+        expect(avatar.x < header.x).toBe(direction === 'ltr')
+      }
+    }
+  })
+
+  test('uses the reading column for prose and confines overflow to the code viewport', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 850 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'chat-message/markdown',
+      )
+      const reply = preview.getByRole('article', { name: 'Assistant' })
+      const bubble = reply.locator('[data-part="bubble"]')
+      await expect(bubble).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      const region = bubble
+        .locator('.ghost-code-block > [data-part="viewport"]')
+        .last()
+      await expect(region).toBeVisible()
+      const article = await reply.boundingBox()
+      const code = await region.boundingBox()
+      if (!article || !code) throw new Error('Missing reply or code')
+      expect(code.width).toBeGreaterThan(article.width - 8)
+      if (width === 1280) {
+        expect(
+          await region.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1)
+      }
+      expect(
+        await preview.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('reserves one line for typing and keeps dots visible in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'chat-message/typing',
+    )
+    const bubble = preview.locator(
+      '[data-status="typing"] > [data-part="bubble"]',
+    )
+    const dot = bubble.locator('[data-part="typing-dot"]').first()
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    await expect(dot).toHaveCSS('animation-name', 'none')
+    const colors = await dot.evaluate((el) => {
+      const canvas = document.createElement('span')
+      canvas.style.backgroundColor = 'Canvas'
+      el.appendChild(canvas)
+      const background = getComputedStyle(canvas).backgroundColor
+      canvas.remove()
+      return { dot: getComputedStyle(el).backgroundColor, background }
+    })
+    expect(colors.dot).not.toBe(colors.background)
+    expect(colors.dot).not.toBe('rgba(0, 0, 0, 0)')
+    const heights = await bubble.evaluate((el) => {
+      const before = el.getBoundingClientRect().height
+      el.textContent = 'First'
+      return [before, el.getBoundingClientRect().height]
+    })
+    expect(heights[0]).toBe(heights[1])
+  })
+
   test('colors bubbles per side, outlines them in forced colors, and stops the dots under reduced motion', async ({
     page,
     playgroundUrl,
