@@ -2075,7 +2075,7 @@ list" under [Not added](#select-not-added) stands: with `lazy` every option exis
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1457](https://github.com/zprue743/ghostvue/pull/1457).
-> Implemented in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> Implemented in [PR #1469](https://github.com/zprue743/ghostvue/pull/1469).
 > Where the text above differs, this section replaces it.
 
 In a list where several options can be chosen, a chosen one has a light tint and a thin bar. The option under
