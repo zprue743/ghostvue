@@ -5,8 +5,7 @@
 @layer ghostvue-theme {
   /* Raised by position, not vertical-align, so the line keeps its height. */
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) .ghost-citation,
-    .ghost-citation[data-themed]
+    .ghost-citation:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
   ) {
     border-radius: var(--ghost-radius-sm);
     color: var(--ghost-text-muted);
@@ -22,25 +21,30 @@
   }
 
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
-    a.ghost-citation[data-themed]
+    a.ghost-citation:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
   ) {
     color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg));
   }
 
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
-    a.ghost-citation[data-themed]
-  ):where(:hover, :focus-visible, [data-state='open']) {
+    a.ghost-citation:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):is(:hover, :focus-visible, [data-state='open'])
+  ) {
     color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg-hover));
     text-decoration: underline;
     text-underline-offset: 0.12em;
   }
 
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
-    a.ghost-citation[data-themed]
-  ):where(:focus-visible) {
+    a.ghost-citation:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):focus-visible
+  ) {
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
     /* On the marker's edge, so the ring stays off the words beside it. */
     outline-offset: 0;
@@ -49,8 +53,7 @@
   /* A larger target. The negative margin keeps the text where it is. */
   @media (pointer: coarse) {
     :where(
-      :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
-      a.ghost-citation[data-themed]
+      a.ghost-citation:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
     ) {
       margin-inline: -0.625em;
       /* Draw the ring inside the extra hit area, clear of the line above. */
@@ -61,8 +64,11 @@
   }
 
   :where(
-    :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-    .ghost-citation-preview[data-themed]
+    .ghost-citation-preview:is(
+      [data-themed],
+      .ghost-theme *,
+      .ghost-themed-scope *
+    )
   ) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -72,30 +78,30 @@
     overflow-wrap: anywhere;
   }
 
+  /* The title and excerpt may be in a different language from the chat. */
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-      .ghost-citation-preview[data-themed]
-    )
-    > :where([data-part='preview-title'], [data-part='preview-description']) {
-    /* The source can be in a different language from the conversation. */
+    .ghost-citation-preview:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      )
+      > [data-part='preview-title']
+  ) {
+    font-size: var(--ghost-type-size-md);
+    font-weight: var(--ghost-type-weight-semibold);
     unicode-bidi: plaintext;
   }
 
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-      .ghost-citation-preview[data-themed]
-    )
-    > :where([data-part='preview-title']) {
-    font-size: var(--ghost-type-size-md);
-    font-weight: var(--ghost-type-weight-semibold);
-  }
-
-  :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-      .ghost-citation-preview[data-themed]
-    )
-    > :where([data-part='preview-description']) {
+    .ghost-citation-preview:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      )
+      > [data-part='preview-description']
+  ) {
     color: var(--ghost-text-muted);
+    unicode-bidi: plaintext;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
@@ -104,10 +110,13 @@
   }
 
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-      .ghost-citation-preview[data-themed]
-    )
-    > :where([data-part='preview-host']) {
+    .ghost-citation-preview:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      )
+      > [data-part='preview-host']
+  ) {
     color: var(--ghost-text-muted);
     font-size: var(--ghost-type-size-xs);
     direction: ltr;
@@ -116,10 +125,13 @@
 
   /* Separate the actual destination from the supplied title and excerpt. */
   :where(
-      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-      .ghost-citation-preview[data-themed]
-    )
-    > :where([data-part='preview-host']:not(:first-child)) {
+    .ghost-citation-preview:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      )
+      > [data-part='preview-host']:not(:first-child)
+  ) {
     border-block-start: var(--ghost-border-hairline-width) solid
       var(--ghost-border-default);
     margin-block-start: var(--ghost-space-gap-xs);
@@ -129,18 +141,20 @@
   @media (forced-colors: active) {
     /* The action token becomes ButtonFace, which is invisible on Canvas. */
     :where(
-      :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
-      a.ghost-citation[data-themed]
+      a.ghost-citation:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
     ) {
       color: LinkText;
       outline-color: Highlight;
     }
 
     :where(
-        :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
-        .ghost-citation-preview[data-themed]
-      )
-      > :where([data-part='preview-host']) {
+      .ghost-citation-preview:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        )
+        > [data-part='preview-host']
+    ) {
       color: CanvasText;
     }
   }
