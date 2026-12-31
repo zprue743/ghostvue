@@ -79,11 +79,40 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 </script>
 
 <template>
-  <div class="composer-failed">
-    <ol class="composer-failed__log" role="list" aria-label="Messages">
+  <div
+    class="composer-failed"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
+    <ol
+      class="composer-failed__log"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-sm);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      role="list"
+      aria-label="Messages"
+    >
       <li v-for="entry in log" :key="entry.id">
-        <span class="composer-failed__text" dir="auto">{{ entry.text }}</span>
-        <span class="composer-failed__status">{{ labels[entry.status] }}</span>
+        <span
+          class="composer-failed__text"
+          style="overflow-wrap: anywhere; white-space: pre-wrap"
+          dir="auto"
+          >{{ entry.text }}</span
+        >
+        <span
+          class="composer-failed__status"
+          style="color: var(--ghost-text-muted)"
+          >{{ labels[entry.status] }}</span
+        >
         <GhostButton
           v-if="entry.status === 'failed'"
           size="sm"
@@ -108,7 +137,10 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
         placeholder="Write a message"
         enterkeyhint="send"
       />
-      <div class="composer-failed__tools">
+      <div
+        class="composer-failed__tools"
+        style="display: flex; justify-content: flex-end"
+      >
         <GhostPromptComposerSubmit />
       </div>
     </GhostPromptComposer>
@@ -116,45 +148,15 @@ const labels = { sending: 'Sending…', sent: 'Sent', failed: 'Not sent' }
 </template>
 
 <style scoped>
-.composer-failed {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.composer-failed__log {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.composer-failed__log:empty {
+ol:empty {
   display: none;
 }
 
-.composer-failed__log > li {
+ol > li {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
   margin: 0;
-}
-
-.composer-failed__text {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.composer-failed__status {
-  color: var(--ghost-text-muted);
-}
-
-.composer-failed__tools {
-  display: flex;
-  justify-content: flex-end;
 }
 </style>

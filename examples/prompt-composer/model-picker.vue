@@ -53,7 +53,17 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div class="composer-model">
+  <div
+    class="composer-model"
+    style="
+      container-type: inline-size;
+      display: grid;
+      gap: var(--ghost-space-gap-sm);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
     <GhostPromptComposer
       v-model="draft"
       :busy="replying"
@@ -93,31 +103,41 @@ onBeforeUnmount(stop)
             </GhostSelectContent>
           </GhostSelect>
         </div>
-        <span :id="countId" class="composer-model__count">
+        <span
+          :id="countId"
+          class="composer-model__count"
+          style="
+            color: var(--ghost-text-muted);
+            flex: 1 1 7rem;
+            min-inline-size: 0;
+            overflow-wrap: anywhere;
+          "
+        >
           <bdi>{{ count }}</bdi>
         </span>
-        <div>
+        <div
+          style="
+            display: flex;
+            gap: var(--ghost-space-gap-sm);
+            margin-inline-start: auto;
+          "
+        >
           <GhostPromptComposerStop />
           <GhostPromptComposerSubmit :aria-describedby="countId" />
         </div>
       </div>
     </GhostPromptComposer>
-    <p class="composer-model__sent" role="status">
+    <p
+      class="composer-model__sent"
+      style="margin: 0; min-block-size: 1lh; overflow-wrap: anywhere"
+      role="status"
+    >
       <bdi>{{ sent }}</bdi>
     </p>
   </div>
 </template>
 
 <style scoped>
-.composer-model {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-sm);
-  max-inline-size: 36rem;
-}
-
 .composer-model__tools {
   align-items: center;
   display: flex;
@@ -125,21 +145,8 @@ onBeforeUnmount(stop)
   gap: var(--ghost-space-gap-sm);
 }
 
-.composer-model__tools > div:last-child {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
-  margin-inline-start: auto;
-}
-
 .composer-model__select {
   inline-size: 11rem;
-}
-
-.composer-model__count {
-  color: var(--ghost-text-muted);
-  flex: 1 1 7rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 /* At narrow widths keep Send at the end of a stable second row. */
@@ -156,11 +163,5 @@ onBeforeUnmount(stop)
   .composer-model__select {
     inline-size: 100%;
   }
-}
-
-.composer-model__sent {
-  margin: 0;
-  min-block-size: 1lh;
-  overflow-wrap: anywhere;
 }
 </style>

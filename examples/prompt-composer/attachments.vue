@@ -80,7 +80,17 @@ function send(draft: GhostPromptComposerDraft): void {
 </script>
 
 <template>
-  <div class="composer-files">
+  <div
+    class="composer-files"
+    style="
+      container-type: inline-size;
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      grid-template-columns: minmax(0, 1fr);
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
     <ol v-if="sent.length" class="composer-files__sent" aria-label="Sent">
       <li v-for="(message, index) in sent" :key="index">
         <bdi v-if="message.text">{{ message.text }}</bdi>
@@ -147,7 +157,16 @@ function send(draft: GhostPromptComposerDraft): void {
           <bdi>{{ rejection.message }}</bdi>
         </li>
       </ul>
-      <div class="composer-files__tools">
+      <div
+        class="composer-files__tools"
+        style="
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--ghost-space-gap-sm);
+          justify-content: space-between;
+        "
+      >
         <GhostFileUploadTrigger>
           <svg
             aria-hidden="true"
@@ -175,33 +194,24 @@ function send(draft: GhostPromptComposerDraft): void {
 </template>
 
 <style scoped>
-.composer-files {
-  container-type: inline-size;
+ol,
+ul {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.composer-files__sent,
-.composer-files__errors {
-  display: grid;
+  overflow-wrap: anywhere;
   gap: var(--ghost-space-gap-xs);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.composer-files__sent > li,
-.composer-files__errors > li {
+li {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
   margin: 0;
 }
 
-.composer-files__sent span,
+ol span,
 .composer-files__note,
 .composer-files__waiting {
   color: var(--ghost-text-muted);
@@ -219,19 +229,6 @@ function send(draft: GhostPromptComposerDraft): void {
 .composer-files__errors {
   color: var(--ghost-text-danger);
   font-weight: var(--ghost-type-weight-medium);
-}
-
-.composer-files__sent,
-.composer-files__errors {
-  overflow-wrap: anywhere;
-}
-
-.composer-files__tools {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--ghost-space-gap-sm);
 }
 
 /* Pushes Send to the inline end, also when it wraps onto its own line. */

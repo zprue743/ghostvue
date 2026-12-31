@@ -99,12 +99,34 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 </script>
 
 <template>
-  <div class="composer-mentions">
-    <ol v-if="sent.length" class="composer-mentions__sent" aria-label="Sent">
+  <div
+    class="composer-mentions"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      font-size: var(--ghost-type-size-sm);
+    "
+  >
+    <ol
+      v-if="sent.length"
+      class="composer-mentions__sent"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-sm);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      aria-label="Sent"
+    >
       <li v-for="(message, index) in sent" :key="index">
-        <span class="composer-mentions__text" dir="auto">{{
-          message.text
-        }}</span>
+        <span
+          class="composer-mentions__text"
+          style="overflow-wrap: anywhere; white-space: pre-wrap"
+          dir="auto"
+          >{{ message.text }}</span
+        >
         <span class="composer-mentions__details"
           ><bdi>{{ message.details }}</bdi></span
         >
@@ -154,12 +176,21 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           <GhostMentionEmpty>No matches</GhostMentionEmpty>
         </GhostMentionContent>
       </GhostMention>
-      <div class="composer-mentions__tools">
+      <div
+        class="composer-mentions__tools"
+        style="
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--ghost-space-gap-sm);
+        "
+      >
         <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
         <GhostSelect v-model="model">
           <GhostSelectTrigger
             aria-label="Model"
             class="composer-mentions__model"
+            style="inline-size: 6.5rem"
           >
             <GhostSelectValue />
           </GhostSelectTrigger>
@@ -173,36 +204,19 @@ function send({ text, files }: GhostPromptComposerDraft): void {
             </GhostSelectOption>
           </GhostSelectContent>
         </GhostSelect>
-        <GhostPromptComposerSubmit class="composer-mentions__send" />
+        <GhostPromptComposerSubmit
+          class="composer-mentions__send"
+          style="margin-inline-start: auto"
+        />
       </div>
     </GhostPromptComposer>
   </div>
 </template>
 
 <style scoped>
-.composer-mentions {
-  display: grid;
-  font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.composer-mentions__sent {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.composer-mentions__sent > li {
+ol > li {
   display: grid;
   margin: 0;
-}
-
-.composer-mentions__text {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
 }
 
 .composer-mentions__details,
@@ -214,20 +228,5 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 .composer-mentions__loading {
   margin: 0;
   padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
-}
-
-.composer-mentions__tools {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-}
-
-.composer-mentions__model {
-  inline-size: 6.5rem;
-}
-
-.composer-mentions__send {
-  margin-inline-start: auto;
 }
 </style>

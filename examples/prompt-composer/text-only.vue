@@ -120,13 +120,32 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="composer-text" aria-label="Tide chat">
-    <ol class="composer-text__log" role="list">
+  <section
+    class="composer-text"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+    "
+    aria-label="Tide chat"
+  >
+    <ol
+      class="composer-text__log"
+      style="
+        display: grid;
+        gap: var(--ghost-space-gap-md);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      "
+      role="list"
+    >
       <!-- Status and the stopped footer belong to the row. Its slot reads the text. -->
       <li
         v-for="message in messages"
         :key="message.id"
         v-memo="[message.status, message.stopped]"
+        style="margin: 0"
       >
         <GhostChatMessage
           :side="message.author === 'You' ? 'end' : 'start'"
@@ -147,37 +166,18 @@ onBeforeUnmount(() => {
         placeholder="Ask about the tides"
         enterkeyhint="send"
       />
-      <div class="composer-text__tools">
+      <div
+        class="composer-text__tools"
+        style="
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--ghost-space-gap-sm);
+          justify-content: flex-end;
+        "
+      >
         <GhostPromptComposerStop />
         <GhostPromptComposerSubmit />
       </div>
     </GhostPromptComposer>
   </section>
 </template>
-
-<style scoped>
-.composer-text {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  max-inline-size: 36rem;
-}
-
-.composer-text__log {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.composer-text__log > li {
-  margin: 0;
-}
-
-.composer-text__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-  justify-content: flex-end;
-}
-</style>
