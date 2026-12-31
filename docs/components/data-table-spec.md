@@ -4815,7 +4815,7 @@ interface DataTableFooterCellContext<TData> {
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet.
+> Implemented in [PR #1451](https://github.com/zprue743/ghostvue/pull/1451).
 
 **User task.** A screen reader user moves down the Status column and wants to hear whose status it is.
 
