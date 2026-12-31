@@ -320,7 +320,8 @@ None blocking. The approval of 2026-12-25 covers these choices:
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457), and implemented in
+> [PR #1468](https://github.com/zprue743/ghostvue/pull/1468), which limits the rule about the content below to a text of one line.
 > Where the text above differs, this section replaces it.
 
 A title of 24px in bold turns into 14px regular while one edits it. The displayed text inherits its
@@ -329,12 +330,13 @@ font, the field does not. This changes the themed recipe:
 - The field inherits font size, weight and line height from the place it stands in, as the displayed text does. The font size is
   at least 16px with a coarse pointer, as in [Mobile and touch](#mobile-and-touch).
 - `size` still sets the padding, the minimum height and the buttons. The field is taller than that minimum when its text needs it.
-- Opening and closing the field does not move the content below.
+- Opening and closing the field does not move the content below a text of one line. A text that wraps becomes a field
+  of one line, as before.
 
 | Must hold                                                                            | Would break it         | Evidence                                    |
 | ------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------- |
 | In a heading the text has the same computed size and weight before and while editing | The title shrinks      | Browser test in `h1`, `h2` and a table cell |
-| The content below stays in place at each size                                        | The page jumps by 10px | Browser test of the next element's position |
+| The content below a text of one line stays in place at each size                     | The page jumps by 10px | Browser test of the next element's position |
 | With a coarse pointer a 14px text is edited at 16px                                  | iOS zooms in           | Browser test with touch emulated            |
 
 **Compatibility.** Minor for `@ghostvue/themes`. Where the text around the field is larger or smaller than the control's own font size, the field now follows it.
