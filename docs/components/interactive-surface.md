@@ -49,6 +49,50 @@ Spotlight, which is in `base.css`. The default stylesheet has all of them.
 Gravity Well and Digital Decay are playground experiments. They are absent
 from the published effect list and require no rendering library in your app.
 
+## Artwork without a pointer {#artwork-at-rest}
+
+Artwork waits for the pointer, so a scene of your own is missing on a phone, with
+reduced motion and until the pointer arrives. Set `rest="visible"` when the scene
+is the picture of the card, as the Atlas card [above](#combining-effects) does:
+
+```vue
+<GhostInteractiveSurface :effects="['deep-space']" rest="visible">
+  <template #background><div class="planet" /></template>
+  <h3>Kepler</h3>
+</GhostInteractiveSurface>
+```
+
+```css
+/* A layer is as large as the surface. Let your drawing fill it. */
+.planet {
+  position: absolute;
+  inset: 0;
+  background: url('/planet.webp') center / cover;
+}
+```
+
+- **What shows** is the face: the Deep Space layers, the holographic bands and the
+  plate of Tilt, Magnetic and X-Ray, as strong as under a pointer. Spotlight, Edge
+  Light and the X-Ray lens with its `#reveal` artwork still wait for one.
+- **It stays still.** The layers follow a pointer and settle back when it leaves. On a
+  touch screen, with reduced motion and before the page's script has run, nothing moves.
+  An animation inside your own artwork is yours to stop.
+- **It is still hidden** in forced colors, with `interactivity: 'none'`, with an opacity
+  or `--ghost-motion-intensity` of 0, and with an empty `effects`. Keep a background
+  color on the surface that your text is readable on.
+- **Check the contrast of your text.** People now read it over the artwork all the time.
+  Keep it at 4.5:1 or more, also where a drawing has bright spots such as stars.
+
+The layers are painted in this order, from back to front:
+
+1. The background of the surface
+2. The artwork, with the X-Ray lens over it (`z-index: -2`)
+3. The light of Edge Light and Spotlight (`z-index: -1`)
+4. Your content in the default slot
+
+To put something of your own behind the artwork, paint it as the background of the
+surface, or put a positioned element with `z-index: -3` in the default slot.
+
 ## Spotlight a single card {#basic-use}
 
 <GhostExample id="interactive-surface/basic" />
@@ -158,7 +202,9 @@ when you nest: pass `:effects="[]"` to the surface that should stay still.
 
 ## Accessibility and environment behavior
 
-All effects are decorative. Forced colors hide artwork. Reduced motion and coarse pointers are fully off.
+All effects are decorative. Forced colors hide them. Reduced motion and coarse pointers
+turn them off. Only artwork with [`rest="visible"`](#artwork-at-rest) stays, without
+moving.
 SSR markup is `data-state="off"`; capable surfaces become `idle` after
 mount. Setup does not read browser globals.
 
@@ -212,9 +258,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component                 | Hook                     | Description                                                                                                                                          |
 | ------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostInteractiveSurface` | `data-part="root"`       | The element selected by as. Receives data-interactive, data-state, and --ghost-pointer-* variables.                                                  |
+| `GhostInteractiveSurface` | `data-part="root"`       | The element selected by as. Receives data-interactive, data-rest, data-state, and --ghost-pointer-* variables.                                       |
 | `GhostInteractiveSurface` | `data-part="glow"`       | Decorative spotlight overlay. aria-hidden. Not a public slot.                                                                                        |
-| `GhostInteractiveSurface` | `data-part="face"`       | Decorative layer that moves independently of content.                                                                                                |
+| `GhostInteractiveSurface` | `data-part="face"`       | Decorative layer that moves independently of content. With data-rest="visible" on the root it also shows without a pointer.                          |
 | `GhostInteractiveSurface` | `data-part="edge"`       | Light along the rim.                                                                                                                                 |
 | `GhostInteractiveSurface` | `data-part="lens"`       | X-Ray reveal layer.                                                                                                                                  |
 | `GhostInteractiveSurface` | `data-part="foil"`       | Holographic bands.                                                                                                                                   |
@@ -239,10 +285,11 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-interactive-surface.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop      | Type                                                                     | Default             | Description                                                                                                                                                                 |
-| --------- | ------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`      | `InteractiveSurfaceElement` `'article' \| 'aside' \| 'div' \| 'section'` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.                                                                                                  |
-| `effects` | `readonly InteractiveEffect[]`                                           | `"[\"spotlight\"]"` | Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable. |
+| Prop      | Type                                                                     | Default             | Description                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`      | `InteractiveSurfaceElement` `'article' \| 'aside' \| 'div' \| 'section'` | `"div"`             | Rendered root element. Choose the tag that is valid in the parent context.                                                                                                                          |
+| `effects` | `readonly InteractiveEffect[]`                                           | `"[\"spotlight\"]"` | Any of the accents `spotlight`, `edge-light`, `tilt` and `magnetic`, and one showcase of `holographic`, `x-ray` and `deep-space`. Omit for Spotlight or pass [] to disable.                         |
+| `rest`    | `InteractiveSurfaceRest` `'hidden' \| 'visible'`                         | `"hidden"`          | Whether the artwork shows while no pointer is over it. `visible` shows it still, also on touch screens and with reduced motion. Spotlight, Edge Light and the X-Ray lens always wait for a pointer. |
 
 | Slot         | Slot props | Description                                                                  |
 | ------------ | ---------- | ---------------------------------------------------------------------------- |
