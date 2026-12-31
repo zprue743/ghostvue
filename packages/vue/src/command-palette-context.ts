@@ -1,9 +1,13 @@
-import { inject } from 'vue'
+import { inject, type InjectionKey } from 'vue'
 
 import {
   ghostCommandPaletteContextKey,
   type GhostCommandPaletteContext,
 } from './ghost-command-palette'
+
+/** Whether the root's `highlightFirst` is on, for its items. */
+export const commandPaletteHighlightFirstKey: InjectionKey<() => boolean> =
+  Symbol('ghost-command-palette-highlight-first')
 
 /**
  * Injects the palette context or throws a consumer-facing error naming the

@@ -79,6 +79,18 @@
     opacity: var(--_surface-strength);
     transition-duration: 0s;
   }
+  /* Artwork that does not wait for the pointer. The light and the lens do. */
+  :where([data-interactive][data-rest='visible'] > [data-part='face']) {
+    opacity: var(--_surface-strength);
+  }
+  /* Off is a touch screen, reduced motion or a page before its script. The
+     layers inside the face inherit this. */
+  :where(
+    [data-interactive][data-rest='visible'][data-state='off']
+      > [data-part='face']
+  ) {
+    transition: none;
+  }
   :where([data-interactive~='edge-light'] > [data-part='edge']) {
     z-index: -1;
     padding: 2px;
@@ -217,9 +229,14 @@
     (prefers-reduced-motion: reduce),
     (pointer: coarse) {
     :where(
-      [data-interactive]
-        > :is([data-part='face'], [data-part='lens'], [data-part='edge'])
+      [data-interactive] > :is([data-part='lens'], [data-part='edge']),
+      [data-interactive]:not([data-rest='visible']) > [data-part='face']
     ) {
+      display: none;
+    }
+  }
+  @media (forced-colors: active) {
+    :where([data-interactive] > [data-part='face']) {
       display: none;
     }
   }

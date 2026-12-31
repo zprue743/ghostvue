@@ -75,7 +75,11 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
 
 <template>
   <div>
-    <GhostCommandPalette v-model:search="search" @command="onCommand">
+    <GhostCommandPalette
+      v-model:search="search"
+      highlight-first
+      @command="onCommand"
+    >
       <GhostCommandPaletteTrigger>Find an entry</GhostCommandPaletteTrigger>
       <GhostCommandPaletteOverlay class="command-palette-demo__overlay" />
       <GhostCommandPaletteContent class="command-palette-demo">

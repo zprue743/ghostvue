@@ -12,10 +12,10 @@
   "vueBarrel": [
     "export { default as GhostInteractiveSurface } from './GhostInteractiveSurface.vue'",
     "export {\n  useGhostInteractiveSurface,\n  type GhostInteractiveSurfaceRootProps,\n} from './use-ghost-interactive-surface'",
-    "export type {\n  InteractiveEffect,\n  InteractiveStateAttribute,\n  InteractiveSurfaceElement,\n  InteractiveSurfaceState,\n  GhostInteractiveSurfaceExposed,\n  GhostInteractiveSurfaceProps,\n  UseGhostInteractiveSurfaceOptions,\n} from './ghost-interactive-surface'"
+    "export type {\n  InteractiveEffect,\n  InteractiveStateAttribute,\n  InteractiveSurfaceElement,\n  InteractiveSurfaceRest,\n  InteractiveSurfaceState,\n  GhostInteractiveSurfaceExposed,\n  GhostInteractiveSurfaceProps,\n  UseGhostInteractiveSurfaceOptions,\n} from './ghost-interactive-surface'"
   ],
   "themesBarrel": [
-    "export {\n  GhostInteractiveSurface,\n  type InteractiveEffect,\n  type InteractiveSurfaceElement,\n  type GhostInteractiveSurfaceExposed,\n} from './ghost-interactive-surface'"
+    "export {\n  GhostInteractiveSurface,\n  type InteractiveEffect,\n  type InteractiveSurfaceElement,\n  type InteractiveSurfaceRest,\n  type GhostInteractiveSurfaceExposed,\n} from './ghost-interactive-surface'"
   ],
   "examples": [
     {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { provide } from 'vue'
 
+import { commandPaletteHighlightFirstKey } from './command-palette-context'
 import {
   ghostCommandPaletteContextKey,
   type GhostCommandPaletteCommandPayload,
@@ -48,6 +49,8 @@ const props = withDefaults(
     closeOnSelect?: boolean
     /** Whether `Escape` closes the palette. */
     closeOnEscape?: boolean
+    /** Highlights the first enabled item for a query, so that Enter can run it. */
+    highlightFirst?: boolean
     /** Overrides loading, empty, and results-count announcements. */
     messages?: GhostComboboxMessages | undefined
   }>(),
@@ -61,6 +64,7 @@ const props = withDefaults(
     disabled: false,
     closeOnSelect: true,
     closeOnEscape: true,
+    highlightFirst: false,
     messages: undefined,
   },
 )
@@ -101,6 +105,7 @@ const palette = useGhostCommandPalette({
   disabled: () => props.disabled,
   closeOnSelect: () => props.closeOnSelect,
   closeOnEscape: () => props.closeOnEscape,
+  highlightFirst: () => props.highlightFirst,
   messages: () => configMessages.value,
   onOpenChange: (next) => {
     emit('update:open', next)
@@ -117,6 +122,7 @@ const palette = useGhostCommandPalette({
 })
 
 provide(ghostCommandPaletteContextKey, palette)
+provide(commandPaletteHighlightFirstKey, () => props.highlightFirst)
 
 const {
   isOpen,
