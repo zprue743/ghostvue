@@ -4,15 +4,22 @@ import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
-import { verifyReleaseEvidence } from './lib/release-dry-run.js'
+import {
+  isReleaseCandidate,
+  verifyReleaseEvidence,
+} from './lib/release-dry-run.js'
 import { publishableWorkspacePackages } from './workspace-packages.mjs'
 
 const registry = 'https://registry.npmjs.org/'
 
 export function distributionTag(ref, version) {
+  const candidate = isReleaseCandidate(version)
   const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version ?? '')
-  if (!match) throw new Error('Supply an exact release version (X.Y.Z).')
-  if (ref === 'refs/heads/master') return 'latest'
+  if (!match && !candidate) {
+    throw new Error('Supply an exact release version (X.Y.Z or X.Y.Z-rc.N).')
+  }
+  // `next` keeps a candidate away from everyone who did not ask for it.
+  if (ref === 'refs/heads/master') return candidate ? 'next' : 'latest'
   // A maintenance branch publishes patches for its own line only. X.Y.0 comes
   // from master, so a line branch never republishes or skips ahead of it.
   const line = /^refs\/heads\/release\/(0|[1-9]\d*)\.(0|[1-9]\d*)\.x$/.exec(
@@ -20,6 +27,7 @@ export function distributionTag(ref, version) {
   )
   if (
     line &&
+    match &&
     line[1] === match[1] &&
     line[2] === match[2] &&
     match[3] !== '0'

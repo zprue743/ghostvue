@@ -94,6 +94,12 @@
       "title": "No choice and clearing",
       "description": "On-call form with a \"No backup\" option that has a value of its own, and a required owner with a clear button that brings the placeholder back.",
       "layer": "themed"
+    },
+    {
+      "id": "select/lazy-options",
+      "title": "Labels before the options",
+      "description": "Two selects of the same repositories. Both name their choice from the first moment and create their options when the list first opens.",
+      "layer": "themed"
     }
   ]
 }
