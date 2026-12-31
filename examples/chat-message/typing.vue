@@ -10,7 +10,7 @@ import { GhostAvatar, GhostChatMessage } from '@ghostvue/themes'
           <span class="chat-typing__author">You</span>
           <time datetime="2026-03-02T10:44:00Z">10:44</time>
         </template>
-        Is the staging deploy finished?
+        <bdi>Is the staging deploy finished?</bdi>
       </GhostChatMessage>
     </li>
     <li>

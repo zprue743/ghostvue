@@ -37,7 +37,7 @@ const messages = [
           <span class="chat-headless__author">{{ message.author }}</span>
           <time :datetime="message.at">{{ message.time }}</time>
         </template>
-        {{ message.text }}
+        <bdi>{{ message.text }}</bdi>
         <template v-if="'delivery' in message" #footer>
           {{ message.delivery }}
         </template>

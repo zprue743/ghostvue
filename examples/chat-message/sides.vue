@@ -32,7 +32,7 @@ const messages = [
           <span class="chat-sides__author">{{ message.author }}</span>
           <time :datetime="message.at">{{ message.time }}</time>
         </template>
-        {{ message.text }}
+        <bdi>{{ message.text }}</bdi>
       </GhostChatMessage>
     </li>
   </ol>

@@ -209,7 +209,7 @@ function retract(): void {
               <span class="chat-history__author">{{ message.author }}</span>
               <time :datetime="message.at">{{ time }}</time>
             </template>
-            {{ message.versions[shownIndex(message)]?.text }}
+            <bdi>{{ message.versions[shownIndex(message)]?.text }}</bdi>
             <template v-if="message.author === 'Assistant'" #footer>
               <div class="chat-history__versions">
                 <GhostButton
