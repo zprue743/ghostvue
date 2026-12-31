@@ -198,6 +198,24 @@ test.describe('GhostReasoning', () => {
     },
   )
 
+  test('keeps the progress dot visible before and after the first step in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { root } = await ask(page, playgroundUrl)
+    for (const part of ['label', 'trigger']) {
+      const colors = await root
+        .locator(`[data-part="${part}"]`)
+        .evaluate((el) => ({
+          fill: getComputedStyle(el, '::before').backgroundColor,
+          text: getComputedStyle(el).color,
+        }))
+      expect(colors.fill).toBe(colors.text)
+      await page.clock.runFor(STEP_MS)
+    }
+  })
+
   test('keeps readable, enabled-looking text in forced colors', async ({
     page,
     playgroundUrl,

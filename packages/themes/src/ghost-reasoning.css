@@ -160,8 +160,12 @@
 
   @media (forced-colors: active) {
     :where(
-      .ghost-reasoning[data-status='streaming']
-        > :is([data-part='trigger'], [data-part='label'])[data-themed]
+      .ghost-reasoning:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        )[data-status='streaming']
+        > :is([data-part='trigger'], [data-part='label'])
     )::before {
       background-color: CanvasText;
       color: CanvasText;
