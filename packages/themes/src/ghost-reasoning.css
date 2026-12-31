@@ -61,7 +61,7 @@
     ):where([data-status='streaming'])
     > :where([data-part='trigger'], [data-part='label'])::before {
     background-color: currentColor;
-    color: var(--ghost-action-primary-bg);
+    color: var(--_ghost-accent-primary, var(--ghost-action-primary-bg));
   }
 
   @media (hover: hover) {

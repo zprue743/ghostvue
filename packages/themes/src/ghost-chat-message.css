@@ -7,6 +7,9 @@
     :is(.ghost-theme, .ghost-themed-scope) .ghost-chat-message,
     .ghost-chat-message[data-themed]
   ) {
+    --_ghost-chat-message-bubble-bg: var(--ghost-surface-muted-bg);
+    --_ghost-chat-message-bubble-fg: var(--ghost-surface-fg);
+
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
     display: grid;
@@ -23,6 +26,9 @@
     :is(.ghost-theme, .ghost-themed-scope) .ghost-chat-message[data-side='end'],
     .ghost-chat-message[data-themed][data-side='end']
   ) {
+    --_ghost-chat-message-bubble-bg: var(--ghost-action-primary-bg);
+    --_ghost-chat-message-bubble-fg: var(--ghost-action-primary-fg);
+
     grid-template-areas:
       'header avatar'
       'bubble avatar'
@@ -92,13 +98,13 @@
       .ghost-chat-message[data-themed]
     )
     > :where([data-part='bubble']) {
-    background-color: var(--ghost-surface-muted-bg);
+    background-color: var(--_ghost-chat-message-bubble-bg);
     /* Reserves the outline even in forced colors. */
     border: 1px solid transparent;
     border-radius: var(--ghost-radius-xl);
     border-start-start-radius: var(--ghost-radius-sm);
     box-sizing: border-box;
-    color: var(--ghost-surface-fg);
+    color: var(--_ghost-chat-message-bubble-fg);
     font-size: var(--ghost-type-size-md);
     grid-area: bubble;
     line-height: var(--ghost-type-line-normal);
@@ -115,10 +121,8 @@
       .ghost-chat-message[data-themed][data-side='end']
     )
     > :where([data-part='bubble']) {
-    background-color: var(--ghost-action-primary-bg);
     border-start-start-radius: var(--ghost-radius-xl);
     border-start-end-radius: var(--ghost-radius-sm);
-    color: var(--ghost-action-primary-fg);
   }
 
   /* Prose and tools already have their own hierarchy. Use the reading
