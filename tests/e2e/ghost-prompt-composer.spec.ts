@@ -226,6 +226,37 @@ test.describe('GhostPromptComposer', () => {
     ).toHaveAttribute('href', 'https://tideline.example/checkout-api/traffic')
   })
 
+  test('keeps the direction of a prompt independent of the conversation', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    await expect(field).toHaveCSS('direction', 'ltr')
+    await expect(
+      preview.getByText('Which release is live in production?'),
+    ).toHaveCSS('direction', 'ltr')
+    const question = 'هل بدأ النشر؟'
+    await field.fill(question)
+    await expect(field).toHaveCSS('direction', 'rtl')
+    await field.press('Enter')
+    await page.evaluate(() => {
+      document.documentElement.dir = 'ltr'
+    })
+    await expect(preview.getByText(question, { exact: true })).toHaveCSS(
+      'direction',
+      'rtl',
+    )
+    await expect(field).toBeFocused()
+  })
+
   test('keeps the draft still and leaves reading focus alone until Jump to latest', async ({
     page,
     playgroundUrl,

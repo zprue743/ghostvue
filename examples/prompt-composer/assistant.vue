@@ -259,7 +259,9 @@ onBeforeUnmount(() => {
               <template #header
                 ><strong>{{ message.author }}</strong></template
               >
-              <span v-if="message.author === 'You'">{{ message.text }}</span>
+              <span v-if="message.author === 'You'" dir="auto">{{
+                message.text
+              }}</span>
               <div v-else class="ghost-prose">
                 <div>
                   <GhostReasoning
@@ -322,6 +324,7 @@ onBeforeUnmount(() => {
       @stop="stop"
     >
       <GhostPromptComposerInput
+        dir="auto"
         aria-label="Message"
         :aria-describedby="hint"
         placeholder="Ask about checkout-api"
