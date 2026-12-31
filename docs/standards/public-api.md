@@ -401,8 +401,8 @@ Use these names, with these meanings, whenever a contract needs the concept:
 ### Permanent exceptions {#permanent-exceptions}
 
 > [!NOTE]
-> **Proposed.** @zprue743 decided on 2026-12-30 that these names stay. The text of
-> this section, and the changed rules in the next one, wait for approval.
+> **Approved by @zprue743 on 2026-12-31** in
+> [PR #1441](https://github.com/zprue743/ghostvue/pull/1441).
 
 These differ from the conventions above and stay that way in 1.0. Renaming them
 would make every app change its code and give it nothing new. Several

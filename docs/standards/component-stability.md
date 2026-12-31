@@ -18,8 +18,9 @@ sets one.
 ## What 1.0 covers {#what-1-0-covers}
 
 > [!NOTE]
-> **Proposed.** This section and [exports beside components](#exports) wait for
-> the approval of @zprue743. They apply from `1.0.0`. Until then,
+> **Approved by @zprue743 on 2026-12-31** in
+> [PR #1441](https://github.com/zprue743/ghostvue/pull/1441). This section applies
+> from `1.0.0`. Until then,
 > [breaking changes before 1.0](#breaking-changes-before-1-0) applies.
 
 This section is for people who build apps with GhostVue. Something that is
