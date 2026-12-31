@@ -187,9 +187,11 @@ A click or tap focuses the option without a visible ring and then:
 <kbd>Shift</kbd>+click does not select page text. On macOS
 <kbd>Ctrl</kbd>+click is a secondary click and opens the context menu.
 
-In a themed list, each selected option has a muted fill, medium weight and a
-bar at its start edge. The option under the pointer only gets a light tint, so
-the two stay easy to tell apart in single and multiple mode.
+In a themed list, each selected option has a muted fill. With a single choice it
+also has medium weight and a bar at its start edge. With `multiple` it has a check
+at its end edge, which you can [replace with your own mark](./select.md#option-checks).
+The option under the pointer only gets a light tint, so the two stay easy to tell
+apart.
 
 ## Focus and removal
 

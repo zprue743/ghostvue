@@ -101,7 +101,7 @@ behavior and the multiple-selection contract approved for implementation in
 > **Amendment (approved 2026-12-30 for 0.12.0, implemented):** a label and a shorter list in the server's HTML. See
 > [Labels and options before the first opening](#lazy-options-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a check for chosen options when several can be chosen. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a check for chosen options when several can be chosen. See
 > [Check for several chosen options](#option-check-amendment).
 
 ## Purpose and user problems
@@ -2074,7 +2074,8 @@ list" under [Not added](#select-not-added) stands: with `lazy` every option exis
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457).
+> Implemented in [PR #PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 > Where the text above differs, this section replaces it.
 
 In a list where several options can be chosen, a chosen one has a light tint and a thin bar. The option under

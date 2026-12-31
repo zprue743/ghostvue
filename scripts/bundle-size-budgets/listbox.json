@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/listbox.css": 1100,
+    "@ghostvue/themes/recipes/listbox.css": 1400,
     "@ghostvue/themes:GhostListbox": 5400,
     "@ghostvue/vue:GhostListbox": 5500,
     "@ghostvue/vue:GhostListboxGroup": 1200,
