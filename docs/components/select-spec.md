@@ -1979,7 +1979,7 @@ None. No product code changes. Accessibility, keys and forms stay as specified a
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> Implemented.
+> Implemented in [PR #1452](https://github.com/zprue743/ghostvue/pull/1452).
 
 **User task.** Someone opens a page with a repository select and reads the chosen name from the first moment.
 
