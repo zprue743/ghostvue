@@ -29,6 +29,9 @@ again. Your app does four things:
    to `awaiting-approval`, which asks again.
 4. **Announce the request.** See [below](#announce).
 
+With reduced motion enabled, focus moves between Approve and Reject without
+a shadow fading in or out.
+
 ### Announce the request {#announce}
 
 The component does not announce anything, so that a page of calls does not talk

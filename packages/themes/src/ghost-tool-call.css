@@ -221,6 +221,22 @@
     --ghost-button-shadow: none;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    /* The shared button still transitions its shadow when focus moves. */
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-tool-call
+          > [data-part='approval']
+      )
+      > :is([data-part='approve'], [data-part='reject']) {
+      transition: none;
+
+      &::after {
+        transition: none;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call),
     :where(

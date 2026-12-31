@@ -437,6 +437,30 @@ test.describe('GhostToolCall', () => {
     }
   })
 
+  test('shows decision focus immediately under reduced motion @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, STATUSES)
+    const approve = approveIn(preview)
+    const reject = rejectIn(preview)
+    await approve.focus()
+    await expect(approve).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(reject).toBeFocused()
+    for (const action of [approve, reject]) {
+      await expect(action).toHaveCSS('transition-duration', '0s')
+      expect(
+        await action.evaluate(
+          (el) => getComputedStyle(el, '::after').transitionDuration,
+        ),
+      ).toBe('0s')
+    }
+    await page.keyboard.press('Shift+Tab')
+    await expect(approve).toBeFocused()
+  })
+
   test('shows every status as text in forced colors and does not pulse with reduced motion', async ({
     page,
     playgroundUrl,

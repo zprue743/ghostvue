@@ -354,8 +354,9 @@ The status is a soft badge, neutral for pending, rejected and cancelled,
 accent for running, warning for
 awaiting approval, success for complete, danger for failed. Approve is the solid
 button and Reject the outline one, both in `accent` and `neutral`, so neither
-looks like an error. While running, the badge pulses, except under
-`prefers-reduced-motion: reduce`.
+looks like an error. While running, the badge pulses. Under
+`prefers-reduced-motion: reduce`, the badge stays still and the decision
+buttons show focus without a transition.
 
 ## Environment behavior
 
