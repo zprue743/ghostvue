@@ -88,7 +88,8 @@ the same effect.
 ## Invalid groups {#invalid}
 
 Set `invalid` on the group, not on a card. The themed cards that are not selected
-then draw a danger border. Color alone does not explain the problem, so show an
+then draw a danger border, and the radio or checkbox in every card gets a thicker
+edge in the danger color, also in forced colors. Color alone does not explain the problem, so show an
 error message too and point the group's `aria-describedby` at it.
 
 The example checks the plan on **Continue**. When none is chosen, it marks the
