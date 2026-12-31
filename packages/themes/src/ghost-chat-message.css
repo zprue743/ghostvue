@@ -20,6 +20,7 @@
       '. footer';
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
+    row-gap: var(--ghost-space-gap-xs);
   }
 
   :where(
@@ -81,7 +82,7 @@
     flex-wrap: wrap;
     gap: 0 var(--ghost-space-gap-sm);
     grid-area: header;
-    margin-block-end: var(--ghost-space-gap-xs);
+    line-height: var(--ghost-type-line-snug);
   }
 
   :where(
@@ -90,7 +91,6 @@
     )
     > :where([data-part='footer']) {
     grid-area: footer;
-    margin-block-start: var(--ghost-space-gap-xs);
   }
 
   :where(
@@ -101,18 +101,30 @@
     background-color: var(--_ghost-chat-message-bubble-bg);
     /* Reserves the outline even in forced colors. */
     border: 1px solid transparent;
-    border-radius: var(--ghost-radius-xl);
-    border-start-start-radius: var(--ghost-radius-sm);
+    border-radius: var(--ghost-radius-lg);
     box-sizing: border-box;
     color: var(--_ghost-chat-message-bubble-fg);
     font-size: var(--ghost-type-size-md);
     grid-area: bubble;
     line-height: var(--ghost-type-line-normal);
-    max-inline-size: min(90%, 40rem);
+    max-inline-size: min(80%, 40rem);
     min-inline-size: 0;
     overflow-wrap: anywhere;
     padding-block: var(--ghost-space-inset-xs);
     padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  /* Only the avatar takes space out of the text column. Give it some of
+   * that width back and point the nearest corner toward the sender. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-chat-message,
+      .ghost-chat-message[data-themed]
+    )
+    > :where([data-part='avatar'])
+    ~ :where([data-part='bubble']) {
+    border-radius: var(--ghost-radius-xl);
+    border-start-start-radius: var(--ghost-radius-sm);
+    max-inline-size: min(90%, 40rem);
   }
 
   :where(
@@ -120,7 +132,8 @@
         .ghost-chat-message[data-side='end'],
       .ghost-chat-message[data-themed][data-side='end']
     )
-    > :where([data-part='bubble']) {
+    > :where([data-part='avatar'])
+    ~ :where([data-part='bubble']) {
     border-start-start-radius: var(--ghost-radius-xl);
     border-start-end-radius: var(--ghost-radius-sm);
   }
@@ -178,10 +191,6 @@
 
       & > :where([data-part='header']) {
         align-content: center;
-      }
-
-      & > :where([data-part='avatar']) {
-        margin-block-end: var(--ghost-space-gap-xs);
       }
     }
   }

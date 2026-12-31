@@ -333,8 +333,10 @@ Themed CSS under `.ghost-theme` / `.ghost-themed-scope`:
   footers leave it there. `end` messages align to the inline end.
 - Bubble: `--ghost-surface-muted-bg` / `--ghost-surface-fg` for `start`,
   `--ghost-action-primary-bg` / `--ghost-action-primary-fg` for `end`, radius
-  `--ghost-radius-xl` with a smaller corner on the sender's side, capped at
-  90% of the message column and 40rem. A `start` reply with direct prose,
+  `--ghost-radius-lg`, capped at 80% of the log and 40rem. With an avatar,
+  the bubble can use 90% of the remaining column up to 40rem and has
+  `--ghost-radius-xl` corners with a smaller one pointing toward the avatar.
+  A `start` reply with direct prose,
   reasoning, a tool call or a code block uses a transparent column up to
   48rem wide so the code can use the available space. At viewport widths up
   to 30rem, a structured reply with a header spans both columns below it.

@@ -7,7 +7,7 @@
   "sharedGrowth": {
     "@ghostvue/themes": 17,
     "@ghostvue/themes/components": 17,
-    "@ghostvue/themes/default.css": 244,
-    "@ghostvue/vue": 14
+    "@ghostvue/themes/default.css": 233,
+    "@ghostvue/vue": 15
   }
 }
