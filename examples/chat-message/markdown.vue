@@ -311,4 +311,11 @@ onBeforeUnmount(() => {
   display: flex;
   gap: var(--ghost-space-gap-sm);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-markdown__actions :deep(.ghost-button),
+  .chat-markdown__actions :deep(.ghost-button::after) {
+    transition: none;
+  }
+}
 </style>

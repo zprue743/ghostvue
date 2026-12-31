@@ -1032,6 +1032,28 @@ test.describe('GhostChatMessage Markdown example', () => {
     expect(copied).toEqual([HTML, JS])
   })
 
+  test('switches the Markdown controls without transitions under reduced motion', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, EXAMPLE)
+    const { ask, stop } = partsOf(preview)
+    await ask.press('Enter')
+    await expect(stop).toBeEnabled()
+    for (const action of [ask, stop]) {
+      await expect(action).toHaveCSS('transition-duration', '0s')
+      expect(
+        await action.evaluate(
+          (el) => getComputedStyle(el, '::after').transitionDuration,
+        ),
+      ).toBe('0s')
+    }
+    await stop.press('Space')
+    await expect(stop).toBeFocused()
+    await expect(ask).toBeEnabled()
+  })
+
   test('Stop inside a code block keeps what has arrived, and no late chunk changes it or the next reply @cross-browser', async ({
     page,
     playgroundUrl,
