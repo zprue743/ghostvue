@@ -3,7 +3,7 @@
 `GhostChatMessage` is one message in a conversation: who sent it, which side
 it sits on, its content, and whether it is still arriving. Import it from
 `@ghostvue/themes` for chat bubbles. A whole chat view is composed from it,
-[`GhostScrollArea`](./scroll-area.md#stick-to-bottom) with `stickToBottom`,
+the [scroll area](./scroll-area.md#stick-to-bottom) with `stickToBottom`,
 and [`GhostTextarea`](./textarea.md#submit-on-enter) with `submitOnEnter`, as
 the next example shows. To style messages yourself, see
 [Advanced: headless composition](#advanced-headless-composition).
@@ -14,30 +14,38 @@ the next example shows. To style messages yourself, see
 
 Type a message and press `Enter`. The assistant's reply arrives as a typing
 indicator, shows two progress summaries, then streams in word by word with a
-[caret](#streaming-caret) at its end, and the log follows it. Scroll up while it streams: the log stops following and **Jump
-to latest** appears with a count of replies that finished while you were away.
+[caret](#streaming-caret) at its end, and the log follows it. Scroll up to pause
+following. **Jump to latest** appears beside the heading and counts replies
+that finished while you were away.
 Check **Simulate a dropped connection** to see a failed reply.
 
 The example puts the pieces together like this:
 
-- **Log.** A themed `GhostScrollArea` with `stick-to-bottom`, a `label`, and
-  `v-model:stuck="following"` wraps an `<ol role="list">` with one `<li>` per
-  message, keyed by message id. The explicit `role="list"` keeps list
-  semantics in WebKit after the bullets are removed. The log is a flex child
-  with `min-block-size: 0; flex: 1`, so the composer growing shrinks the log
-  instead of the page.
+- **Log.** [`useGhostScrollArea`](./scroll-area.md#advanced-headless-composition)
+  binds the same scrolling behavior as `GhostScrollArea` directly to a named
+  region. Inside it, an `<ol role="list">` has one `<li>` per message, keyed
+  by message id. The explicit `role="list"` keeps list
+  semantics in WebKit after the bullets are removed. A `minmax(0, 1fr)` grid
+  row gives the log the remaining height. As the draft grows, the log gets
+  shorter and the chat stays the same height.
 - **Messages.** `side="end"` for the current user, `status` for arrival, and
   `typing-label` with the author's name. The reply is one message that goes
   `typing → streaming → complete` on the same component instance, so it keeps
   its place and DOM identity.
+- **Long conversations.** Keep a reactive reference to the reply for each
+  request. Its slot reads the text and steps, so each chunk updates just
+  that reply. The list uses `v-memo` for rows whose props and slots have
+  stayed the same. If you add editable authors or other changing row props,
+  include those in the memo too.
 - **Progress summaries.** A [`GhostReasoning`](./reasoning.md) before the reply
   text. The first summary switches the message from `typing` to `streaming`, and
-  the summaries close when the reply text starts.
-- **Jump to latest.** A button shown while `following` is `false`. Clicking it
-  sets `following` to `true`, which scrolls to the bottom instantly. When it
-  was activated from the keyboard (the button matches `:focus-visible`), focus
-  moves to the composer first; a click or tap leaves focus alone so a phone's
-  keyboard does not open.
+  the summaries close when the reply text starts. The example hides the caret
+  while the summary is the only content. It appears with the first word.
+- **Jump to latest.** The heading reserves space for the button so it never
+  covers a reply. The button comes after the log in Tab order. Activating
+  it calls `scrollToBottom()` and resumes following. A keyboard activation
+  moves focus to the composer first. A click or tap leaves focus alone so a
+  phone's keyboard stays closed.
 - **Composer.** A `<form>` with a `GhostTextarea` (`submit-on-enter`,
   `auto-resize`, `max-rows`, `readonly` while sending,
   `enterkeyhint="send"`) and a visible key hint wired through
@@ -53,7 +61,8 @@ layout `end` sits on the left. It only changes `data-side` and the themed
 layout, never the DOM order or reading order. Conventionally `end` is the
 current user. The themed recipe colors `start` bubbles with the muted surface
 and `end` bubbles with the primary action colors; links in an `end` bubble use
-the text color and stay underlined.
+the text color and stay underlined. The avatar stays beside the author even
+when a reply grows or the footer takes several lines.
 
 ## Typing and streaming {#statuses}
 
@@ -68,7 +77,7 @@ the text color and stay underlined.
 | `streaming` | The default slot as it grows, chunk by chunk. |
 
 The dots are hidden from assistive technology; a screen reader reads
-`typingLabel` instead ("Grace Hopper is typing"). The themed dots pulse, and
+`typingLabel` instead ("Tideline is typing"). The themed dots pulse, and
 are static under `prefers-reduced-motion: reduce`. The component never changes
 `status` on its own and never times out; when a stream stops, set `complete`
 and show the error in the `footer` slot. Delivery state (sent, failed, read)
@@ -80,6 +89,10 @@ While `status` is `streaming`, the theme draws a thin bar in the text color afte
 the last character, so a reply that pauses does not look finished. It does not
 blink, it moves no text, and it is neither read out nor copied.
 
+- **Pass plain text directly.** Each paragraph follows its own writing
+  direction, even if the conversation runs the other way. Wrapping the
+  whole reply in `<bdi>` would isolate the text from its caret. With rich
+  content, put `dir="auto"` on the paragraph that holds both.
 - **Put rendered Markdown in `.ghost-prose`.** The caret then stands at the end
   of the last paragraph, heading or list item. After a code block or a table
   there is none. Leave no loose text after the prose block: the caret would stay
@@ -120,6 +133,17 @@ text that arrives after Stop:
 
 Press **Ask again** to see the reply arrive in small chunks.
 
+Put a `.ghost-prose` block directly in the default slot. On the `start` side,
+the theme gives it the available column up to 48rem, without a second surface
+around the code. Direct reasoning, tool calls and code blocks get the same
+space. On a phone the avatar sits beside the header, leaving the full width
+below for the answer and its sources. Plain messages keep their bubbles. See the
+[deployment assistant](./prompt-composer.md#assistant) for a complete thread.
+
+If you load only component styles with the resolver, import
+`@ghostvue/themes/recipes/prose.css` for Markdown typography.
+[`default.css` already includes it](../themes/prose.md).
+
 - **Read all of the text again on each chunk.** A chunk can end inside a fence, a
   link or a word. Keep the whole text in the message and work the blocks out from
   it.
@@ -157,7 +181,7 @@ up to your app.
   it has the same author and the same day. Work that out on every render, and a
   message that comes or goes regroups its neighbors.
 - **A continued message keeps its name.** It has no `header`, so give it an
-  `aria-label` such as "Ada, 10:43". An empty element of the avatar's size in the
+  `aria-label` such as "Northstar Studio, 10:43". An empty element of the avatar's size in the
   `avatar` slot keeps the bubbles in line.
 - **Keep the id of the chosen version, not its position.** Show the newest
   version until someone chooses. Whoever asks for a new version gets to see it; a
@@ -183,9 +207,10 @@ it; if you render HTML from a model with `v-html`, sanitize it yourself.
 
 - **One article per message.** The root is an `<article>`. With a `header`
   slot it is named by the header (`aria-labelledby`), so screen-reader article
-  navigation reads "Ada, 10:42" for each message. A consumer `aria-label` or
+  navigation reads "Northstar Studio, 10:42" for each message. A consumer `aria-label` or
   `aria-labelledby` replaces that name. Without a header the article has no
-  name, which is valid.
+  name, which is valid. If you regroup messages, the name follows the
+  header as it appears or disappears on the same article.
 - **No `aria-busy`.** Some screen readers leave busy content out of browse
   mode, which would hide the typing label and the partial reply.
 - **Not a live region.** Do not put `role="log"` or `aria-live` on the log: it

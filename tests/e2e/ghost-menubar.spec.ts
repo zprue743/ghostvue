@@ -133,6 +133,25 @@ for (const dir of ['ltr', 'rtl'] as const) {
         'Exported Markdown',
       )
       await expect(file).toBeFocused()
+
+      // The labels in View name their groups, and arrow keys cross from one
+      // group into the next.
+      await page.keyboard.press(back)
+      await page.keyboard.press('ArrowDown')
+      const viewMenu = page.getByRole('menu', { name: 'View' })
+      const editorItems = viewMenu
+        .getByRole('group', { name: 'Editor' })
+        .getByRole('menuitemcheckbox')
+      const densityItems = viewMenu
+        .getByRole('group', { name: 'Density' })
+        .getByRole('menuitemradio')
+      await expect(editorItems).toHaveText(['Word wrap', 'Line numbers'])
+      await expect(densityItems).toHaveText(['Comfortable', 'Compact'])
+      await expect(editorItems.first()).toBeFocused()
+      await scanMenus()
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await expect(densityItems.first()).toBeFocused()
     },
   )
 }

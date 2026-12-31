@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder, gotoPlaygroundSection } from '../support'
+import {
+  AxeBuilder,
+  expectNoAxeViolations,
+  gotoPlaygroundSection,
+  waitForAnimationsToSettle,
+  waitForExamplePreview,
+} from '../support'
 
 test.describe('GhostSelect', () => {
   test('opens, selects, and passes axe on the playground demo', async ({
@@ -353,6 +359,62 @@ test.describe('GhostSelect', () => {
       await expect(model).toHaveText('us-east')
       await expect(trigger).toHaveText('us-east')
       expect(await readForm()).toEqual({ region: 'us-east', valid: true })
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('names each group by its label, and keys and typing skip the labels', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      const preview = await waitForExamplePreview(
+        page,
+        playground.url,
+        'select/grouped',
+      )
+      const trigger = preview.getByRole('combobox', { name: 'Database region' })
+      const list = page.getByRole('listbox')
+      const option = (name: string) =>
+        list.getByRole('option', { name, exact: true })
+      await expect(trigger).toHaveText('Frankfurt')
+
+      await trigger.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Frankfurt')).toBeFocused()
+      for (const [name, cities] of [
+        ['Americas', ['Virginia', 'Oregon', 'Montreal']],
+        ['Europe', ['Ireland', 'Frankfurt']],
+        ['Asia Pacific', ['Singapore', 'Tokyo']],
+      ] as const)
+        await expect(
+          list.getByRole('group', { name }).getByRole('option'),
+        ).toHaveText([...cities])
+      await waitForAnimationsToSettle(page, ['[role="listbox"]'])
+      await expectNoAxeViolations(page, { include: ['[role="listbox"]'] })
+
+      // Into the next group, over its label.
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Singapore')).toBeFocused()
+      // "A" starts two labels and no option.
+      await page.keyboard.press('a')
+      await expect(option('Singapore')).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(option('Virginia')).toBeFocused()
+
+      await list.getByText('Europe', { exact: true }).click()
+      await expect(list).toBeVisible()
+      await expect(trigger).toHaveText('Frankfurt')
+
+      await option('Virginia').press('Enter')
+      await expect(list).toBeHidden()
+      await expect(trigger).toHaveText('Virginia')
+      await expect(trigger).toBeFocused()
+      await expect(preview.getByRole('status')).toHaveText(
+        'Data stays in Americas.',
+      )
     } finally {
       await playground.close()
     }

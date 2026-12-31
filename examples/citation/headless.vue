@@ -19,12 +19,25 @@ const messages: Partial<GhostCitationMessages> = {
 </script>
 
 <template>
-  <p class="citation-headless">
+  <p
+    class="citation-headless"
+    dir="auto"
+    style="line-height: 1.8; margin: 0; max-inline-size: 30rem"
+  >
     High water is at 14:20 and the wind stays below 10 knots.
     <GhostCitation
       v-for="source in sources"
       :key="source.index"
       class="citation-headless__marker"
+      style="
+        border: 1px solid currentcolor;
+        border-radius: 999px;
+        color: inherit;
+        font-size: 0.75em;
+        margin-inline-end: 0.25em;
+        padding: 0.1em 0.6em;
+        text-decoration: none;
+      "
       :messages="messages"
       v-bind="source"
     >
@@ -35,24 +48,25 @@ const messages: Partial<GhostCitationMessages> = {
 
 <style scoped>
 .citation-headless {
-  line-height: 1.8;
-  margin: 0;
-  max-inline-size: 30rem;
+  container: citation-headless / inline-size;
 }
 
 .citation-headless__marker {
-  border: 1px solid currentcolor;
-  border-radius: 999px;
-  color: inherit;
-  font-size: 0.75em;
-  margin-inline-end: 0.25em;
-  padding: 0.1em 0.6em;
-  text-decoration: none;
   white-space: nowrap;
 }
 
-.citation-headless__marker:hover,
-.citation-headless__marker:focus-visible {
+/* Let a long host name break inside its marker at large text sizes. */
+@container citation-headless (inline-size < 11rem) {
+  .citation-headless__marker {
+    box-sizing: border-box;
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+a:is(:hover, :focus-visible) {
   outline: 2px solid currentcolor;
 }
 </style>
@@ -67,9 +81,18 @@ const messages: Partial<GhostCitationMessages> = {
   font-family: system-ui, sans-serif;
   max-inline-size: 18rem;
   padding: 0.75rem;
-}
 
-.ghost-citation-preview:not([data-themed]) > [data-part='preview-title'] {
-  font-weight: 600;
+  /* A source can use a different writing direction than the surrounding page. */
+  & > [data-part] {
+    unicode-bidi: plaintext;
+  }
+
+  & > [data-part='preview-title'] {
+    font-weight: 600;
+  }
+
+  & > [data-part='preview-host'] {
+    direction: ltr;
+  }
 }
 </style>

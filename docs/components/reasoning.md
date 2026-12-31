@@ -85,6 +85,8 @@ Change the default texts with `messages`:
   do not interrupt. Announce once that a reply has started and once that it is
   complete, from the one status region of your chat. See
   [chat announcements](./chat-message.md#announcements).
+- **Progress.** The solid dot above the rule becomes a ring when the reply
+  finishes. The first step turns the label into a button of the same height.
 - **Motion.** The label pulse, the chevron and the height transition are off under
   `prefers-reduced-motion: reduce`. The label text says whether work goes on.
 

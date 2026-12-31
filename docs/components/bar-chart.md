@@ -13,7 +13,7 @@ and positions but no colors: import the ready-made
 [theme recipe](#theme-recipe), or bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostBarChart specification](/specs/bar-chart). The component is
-`experimental`.
+`beta`.
 
 <GhostExample id="bar-chart/findings-by-status" />
 

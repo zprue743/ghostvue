@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the amendment for one frame around input and trigger, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-date-time-picker.manifest.json
   - packages/vue/manifests/ghost-date-time-picker-occurrence.manifest.json
@@ -51,6 +51,9 @@ unresolvedQuestions: []
 
 **Related:** [GhostDatePicker](/specs/date-picker) and the
 [scheduler's time zone rules](/specs/scheduler).
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** input and trigger in one frame. See
+> [Date and time inputs in one frame](/specs/input-group#picker-frame-amendment) in the input group specification.
 
 ## Purpose and user problems
 

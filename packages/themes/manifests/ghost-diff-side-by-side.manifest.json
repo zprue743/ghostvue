@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDiffSideBySide",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed side-by-side diff around @ghostvue/vue GhostDiffSideBySide, with the recipe of the themed GhostDiff: tint, sign and solid edge on each side of a row, a line between the sides, and the muted surface for a side without a line. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
   "summary": "Styled diff with the old and the new text beside each other.",
   "relations": {

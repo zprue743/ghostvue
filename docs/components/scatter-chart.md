@@ -5,7 +5,7 @@ longer to review?" A reader sees the pattern and the records that break it, and 
 each one. A third number can set the size of the mark, which makes it a bubble chart.
 
 Import it from `@ghostvue/vue`. The full contract is the
-[GhostScatterChart specification](/specs/scatter-chart). The component is `experimental`.
+[GhostScatterChart specification](/specs/scatter-chart). The component is `beta`.
 
 <GhostExample id="scatter-chart/two-groups" />
 

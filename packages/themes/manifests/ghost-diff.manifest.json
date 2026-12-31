@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDiff",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed diff around @ghostvue/vue GhostDiff: the code block's frame, header and mono type, success and danger tints with a solid edge on added and removed rows, muted line numbers, and muted skipped-line markers. Words marked by GhostDiffWords get a stronger tint and an underline. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
   "summary": "Styled diff of two texts with tinted added and removed lines.",
   "relations": {

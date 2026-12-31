@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the range and steppers amendment (step direction, outOfRange, icon slots, hold to repeat) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the range and steppers amendment (step direction, outOfRange, icon slots, hold to repeat) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the one frame amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-number-input.manifest.json
   - packages/themes/manifests/ghost-number-input.manifest.json
@@ -50,6 +50,9 @@ unresolvedQuestions: []
 > way, a choice to keep out-of-range numbers, your own stepper icons, and hold to
 > repeat. See [Range and steppers](#number-input-amendment), which wins where it differs
 > from the text above it.
+
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** one frame around the number and its buttons. See
+> [One frame](#number-frame-amendment).
 
 ## Purpose and user problems
 
@@ -489,3 +492,33 @@ package total has to be raised together with the other `0.9.0` work.
 1. `outOfRange="keep"`, with clamping as the default.
 2. Two slots for the icons.
 3. Holding a button repeats for everyone, without a prop.
+
+## One frame (approved) {#number-frame-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> Where the text above differs, this section replaces it.
+
+The two buttons are gray boxes with a gap on both sides of the input, so one field looks like three. This changes
+the themed recipe only. Markup, order, names and the hidden input stay.
+
+- One border and radius around the three parts, with a hairline between them. The frame looks like a
+  `GhostInput` of the same size and is as tall.
+- The signs are painted in CSS under rules 2 and 3 of [ADR 0013](../adr/0013-icon-strategy.md).
+  Content in the [`decrement` and `increment` slots](#number-input-stepper-slots) replaces
+  them. The headless part still renders `−` and `+`.
+- Invalid, disabled and read-only show on the whole frame. The focus ring is around the frame
+  while the input has focus, and around a button inside the frame while the button has it.
+- With a coarse pointer each button is at least 44px by 44px. The field grows, the buttons do not shrink.
+- The total width stays. The number gets the room of the two gaps.
+
+| Must hold                                                       | Would break it                            | Evidence                                         |
+| --------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------ |
+| The frame is as tall as a `GhostInput` at each size and density | Borders of the parts add up to 2px more   | The size parity browser fixture                  |
+| The largest formatted number in the examples is not cut off     | "$1,250.00" ends under the button         | Browser test of the scroll width of the input    |
+| Only one ring shows, and it is not cut off by the frame         | A ring on the frame and one on the button | Browser test, screenshots in forced colors       |
+| It fits a data grid cell and the query builder as before        | A second border inside the cell           | Their existing screenshots, looked at one by one |
+| Content in a slot replaces the sign                             | An icon beside our minus                  | Browser test                                     |
+
+**Compatibility.** Minor for `@ghostvue/themes`. An app that styles the buttons itself keeps its rules, since the theme sits in a layer.

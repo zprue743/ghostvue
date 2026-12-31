@@ -29,6 +29,9 @@ again. Your app does four things:
    to `awaiting-approval`, which asks again.
 4. **Announce the request.** See [below](#announce).
 
+With reduced motion enabled, focus moves between Approve and Reject without
+a shadow fading in or out.
+
 ### Announce the request {#announce}
 
 The component does not announce anything, so that a page of calls does not talk
@@ -41,6 +44,14 @@ that is the region from
 ## Statuses {#statuses}
 
 <GhostExample id="tool-call/statuses" />
+
+Calls share a compact layout so you can scan a sequence of tools. The theme
+frames the request that needs a decision. Open any row with details to inspect
+or copy the full input. Long commands wrap so you can see the end before you
+approve. Error messages wrap too, so you can read what went wrong on a phone.
+Commands and errors align with the start of their left-to-right code blocks,
+even on a right-to-left page. Long lines in successful results scroll inside
+their own code block.
 
 | `status`            | Use it when                                                 |
 | ------------------- | ----------------------------------------------------------- |
