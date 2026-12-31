@@ -38,6 +38,28 @@ related commands. `GhostCommandPaletteSeparator` draws a divider with
 `role="none"`, so it is never a highlight or focus target. Groups never filter
 or sort, and they do not nest. Item order in the DOM is the highlight order.
 
+### Let Enter run the best match {#best-match}
+
+By default, typing highlights nothing, so people press an arrow key before
+<kbd>Enter</kbd>. Set `highlight-first` to highlight the first enabled item for each
+query. Put the best match first, because the palette does not rank your items:
+
+```vue
+<GhostCommandPalette v-model:search="search" highlight-first @command="run">
+  <!-- parts -->
+</GhostCommandPalette>
+```
+
+- An empty query highlights nothing, so <kbd>Enter</kbd> runs nothing right after opening.
+- An item that the person highlights with a key or the pointer stays highlighted when only
+  the items change. Typing starts again at the first item.
+- While `loading` is `true`, the palette highlights nothing. If you search on a server, set
+  `loading` in your `search` handler, before a delay of your own such as a debounce, and not
+  when the request starts. Otherwise <kbd>Enter</kbd> can run a result of the last query.
+  Apply `search` itself at once, and delay only the request.
+
+[Nested pages](#nested-pages) and [Large command sets](#large-command-sets) use it.
+
 ### Open with a keyboard shortcut {#keyboard-shortcut}
 
 The palette does not intercept keys while it is closed. Register the shortcut
@@ -148,8 +170,9 @@ as **Try again** after a failed search, can stay enabled. Turn on **Fail searche
 until I retry** to see it: the example keeps the palette open for that command
 with `:close-on-select="!failed"`.
 
-Set `loading` while a request is in flight. The list then keeps any mounted
-items (stale results), sets `aria-busy`, hides `GhostCommandPaletteEmpty`, and
+Set `loading` while a request is in flight. With
+[`highlight-first`](#best-match), set it as soon as the query changes. The list then
+keeps any mounted items (stale results), sets `aria-busy`, hides `GhostCommandPaletteEmpty`, and
 announces "Loading results". The visible "Searching pages…" line in the example
 is hidden from assistive technology because the palette already announces the
 loading state. When loading ends with no items, the empty message appears and
@@ -168,7 +191,8 @@ loading state. When loading ends with no items, the empty message appears and
 
 - Focus moves to the input on open and stays there. The highlighted item is
   referenced with `aria-activedescendant` and reports `aria-selected="true"`;
-  pressing items, labels, or separators does not move focus.
+  pressing items, labels, or separators does not move focus. The item that
+  [`highlight-first`](#best-match) highlights works the same way.
 - Arrow keys, `Home`, `End`, `Enter`, and `Escape` belong to an active input
   method editor (IME) composition. The palette ignores them until the
   composition ends.
@@ -278,18 +302,19 @@ attributes on it have nowhere to go and are dropped. Put them on
 
 <!-- Source: packages/vue/manifests/ghost-command-palette.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type                    | Default | Description                                                             |
-| --------------- | ----------------------- | ------- | ----------------------------------------------------------------------- |
-| `closeOnEscape` | `boolean`               | `true`  | Whether `Escape` closes the palette.                                    |
-| `closeOnSelect` | `boolean`               | `true`  | Requests close after a command is activated.                            |
-| `defaultOpen`   | `boolean`               | `false` | Initial open state when `open` is omitted.                              |
-| `defaultSearch` | `string`                | `""`    | Initial query and the value it resets to on close.                      |
-| `disabled`      | `boolean`               | `false` | Blocks opening, search, and command activation.                         |
-| `loading`       | `boolean`               | `false` | Loading presentation: hides empty, sets `aria-busy`, announces loading. |
-| `messages`      | `GhostComboboxMessages` | —       | Overrides loading, empty, and results-count announcements.              |
-| `modal`         | `boolean`               | `true`  | Modal shell (focus trap, scroll lock, inert background, overlay).       |
-| `open`          | `boolean`               | —       | Controlled open state. Omit for uncontrolled mode.                      |
-| `search`        | `string`                | —       | Controlled query text. Omit for uncontrolled mode.                      |
+| Prop             | Type                    | Default | Description                                                              |
+| ---------------- | ----------------------- | ------- | ------------------------------------------------------------------------ |
+| `closeOnEscape`  | `boolean`               | `true`  | Whether `Escape` closes the palette.                                     |
+| `closeOnSelect`  | `boolean`               | `true`  | Requests close after a command is activated.                             |
+| `defaultOpen`    | `boolean`               | `false` | Initial open state when `open` is omitted.                               |
+| `defaultSearch`  | `string`                | `""`    | Initial query and the value it resets to on close.                       |
+| `disabled`       | `boolean`               | `false` | Blocks opening, search, and command activation.                          |
+| `highlightFirst` | `boolean`               | `false` | Highlights the first enabled item for a query, so that Enter can run it. |
+| `loading`        | `boolean`               | `false` | Loading presentation: hides empty, sets `aria-busy`, announces loading.  |
+| `messages`       | `GhostComboboxMessages` | —       | Overrides loading, empty, and results-count announcements.               |
+| `modal`          | `boolean`               | `true`  | Modal shell (focus trap, scroll lock, inert background, overlay).        |
+| `open`           | `boolean`               | —       | Controlled open state. Omit for uncontrolled mode.                       |
+| `search`         | `string`                | —       | Controlled query text. Omit for uncontrolled mode.                       |
 
 | Event     | Payload                             | Description                                                                                                            |
 | --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |

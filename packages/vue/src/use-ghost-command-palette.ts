@@ -101,12 +101,95 @@ export function useGhostCommandPalette(
   const listId = useGhostId('ghost-command-palette-list')
   const focusRestoreSuppressed = shallowRef(false)
 
+  const highlightFirst = computed(() =>
+    Boolean(toValue(options.highlightFirst)),
+  )
+  // The item the person highlighted for this query, by key or pointer.
+  let chosenId: string | undefined
+  // Whether the list still has to scroll to the first item of this query.
+  let revealsFirst = false
+
+  function startQuery(): void {
+    chosenId = undefined
+    revealsFirst = true
+    // At once, so Enter cannot run an item of the last query.
+    if (highlightFirst.value) {
+      combobox.setActiveOptionByValue(undefined)
+    }
+  }
+
+  function updateHighlight(): void {
+    if (!highlightFirst.value || !dialogState.isOpen.value) {
+      return
+    }
+    if (
+      chosenId !== undefined &&
+      isItemRegistered(chosenId) &&
+      !combobox.isOptionDisabled(chosenId)
+    ) {
+      combobox.setActiveOptionByValue(chosenId)
+      return
+    }
+    const hasQuery = searchValue.value.trim() !== ''
+    if (!hasQuery || !combobox.loading.value) {
+      chosenId = undefined
+    }
+    if (!hasQuery || combobox.loading.value) {
+      // For a query the choice is kept: its item can be back after loading.
+      combobox.setActiveOptionByValue(undefined)
+    } else if (revealsFirst) {
+      revealAfter(combobox.moveActiveFirst)
+      revealsFirst = combobox.activeOptionValue.value === undefined
+    } else {
+      // Later changes leave the list where the person scrolled it.
+      combobox.moveActiveFirst()
+    }
+  }
+
+  // Items register one tick after they mount, so the first tick is too early.
+  function updateHighlightWhenRendered(): void {
+    void nextTick(() => nextTick(updateHighlight))
+  }
+
+  watch(searchValue, startQuery, { flush: 'post' })
+
+  watch(
+    () =>
+      highlightFirst.value && [
+        dialogState.isOpen.value,
+        disabled.value,
+        combobox.loading.value,
+        searchValue.value,
+        combobox.optionOrder.value,
+      ],
+    updateHighlightWhenRendered,
+    { flush: 'post' },
+  )
+
+  // Items that only change places do not register again.
+  watch(
+    () => (highlightFirst.value ? dialog.contentElement.value : null),
+    (surface, _, onCleanup) => {
+      if (surface) {
+        const observer = new MutationObserver(updateHighlightWhenRendered)
+        observer.observe(surface, { childList: true, subtree: true })
+        onCleanup(() => {
+          observer.disconnect()
+        })
+      }
+    },
+    { flush: 'post' },
+  )
+
   function setSearchFromInput(query: string): void {
     if (disabled.value) {
       return
     }
+    startQuery()
     searchValue.value = query
     emitSearch(query)
+    // A parent that rejects the query changes nothing that is watched.
+    updateHighlightWhenRendered()
   }
 
   /*
@@ -116,6 +199,7 @@ export function useGhostCommandPalette(
    * controllable state, so a parent that owns `search` can reject it too.
    */
   watch(dialogState.isOpen, (isOpen) => {
+    chosenId = undefined
     if (isOpen) {
       focusRestoreSuppressed.value = false
       return
@@ -141,6 +225,8 @@ export function useGhostCommandPalette(
     ) {
       return
     }
+    // The palette can stay open, and then the highlight stays on this item.
+    chosenId = combobox.activeOptionValue.value
     // Fire-and-forget (C7): the event is not cancelable and runs before the
     // close request, so a parent that rejects close has already received it.
     options.onCommand?.({ id })
@@ -162,6 +248,11 @@ export function useGhostCommandPalette(
     if (surface && item) {
       revealInContainer(item, surface, 'nearest')
     }
+  }
+
+  function chooseByKey(move: () => void): void {
+    revealAfter(move)
+    chosenId = combobox.activeOptionValue.value
   }
 
   function focusInput(): void {
@@ -254,17 +345,23 @@ export function useGhostCommandPalette(
     activeItemId: combobox.activeOptionValue,
     activeDescendantId: combobox.activeDescendantId,
     moveActive: (direction) => {
-      revealAfter(() => {
+      chooseByKey(() => {
         combobox.moveActive(direction)
       })
     },
     moveActiveFirst: () => {
-      revealAfter(combobox.moveActiveFirst)
+      chooseByKey(combobox.moveActiveFirst)
     },
     moveActiveLast: () => {
-      revealAfter(combobox.moveActiveLast)
+      chooseByKey(combobox.moveActiveLast)
     },
-    setActiveItem: combobox.setActiveOptionByValue,
+    setActiveItem: (id) => {
+      combobox.setActiveOptionByValue(id)
+      // Unchanged for a disabled item.
+      if (combobox.activeOptionValue.value === id) {
+        chosenId = id
+      }
+    },
     announceMessage: combobox.announceMessage,
     liveRegionProps: combobox.liveRegionProps,
   }

@@ -30,6 +30,7 @@ const GhostCommandPaletteComponent = defineComponent({
     disabled: { type: Boolean, default: false },
     closeOnSelect: { type: Boolean, default: true },
     closeOnEscape: { type: Boolean, default: true },
+    highlightFirst: { type: Boolean, default: false },
     messages: {
       type: Object as PropType<GhostComboboxMessages | undefined>,
       default: undefined,
@@ -91,6 +92,7 @@ const GhostCommandPaletteComponent = defineComponent({
           disabled: props.disabled,
           closeOnSelect: props.closeOnSelect,
           closeOnEscape: props.closeOnEscape,
+          highlightFirst: props.highlightFirst,
           messages: props.messages,
           'onUpdate:open': (next: boolean) => {
             emit('update:open', next)

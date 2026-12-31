@@ -55,6 +55,7 @@ describe('themed GhostCommandPalette wrappers', () => {
             {
               ref: paletteRef,
               closeOnSelect: false,
+              highlightFirst: true,
               onCommand: (payload: GhostCommandPaletteCommandPayload) => {
                 commands.push(payload)
               },
@@ -96,8 +97,14 @@ describe('themed GhostCommandPalette wrappers', () => {
     expect(overlay?.hasAttribute('data-themed')).toBe(true)
     expect(document.activeElement).toBe(paletteRef.value?.element)
 
+    const input = document.querySelector('input')
+    if (!input) throw new Error('The palette has no input')
+    input.value = 'o'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
     document.querySelector<HTMLElement>('[data-part="item"]')?.click()
-    expect(commands).toEqual([{ id: 'one' }])
+    expect(commands).toEqual([{ id: 'one' }, { id: 'one' }])
 
     paletteRef.value?.close()
     await flushPromises()
