@@ -113,10 +113,14 @@ Put anything longer than a word or two in the label or the hint.
 
 ## What can go in a group
 
-One `GhostInput` or one native text `<input>`. `GhostNumberInput`,
-`GhostTagsInput`, `GhostSelect`, `GhostCombobox` and the date pickers own their
-layout, so don't use them as the main control. A `GhostSelect` with its own name
+One `GhostInput`, `GhostDatePickerInput` or `GhostTimePickerInput`, or one native text
+`<input>`. `GhostNumberInput`, `GhostTagsInput`, `GhostSelect` and `GhostCombobox` own
+their layout, so don't use them as the main control. A `GhostSelect` with its own name
 can sit beside the input.
+
+The button of a [date](./date-picker.md#frame) or [time](./time-picker.md) input goes
+in the group as well. It is as tall as the frame, and the calendar or the list opens at
+the edge of the frame. Give each date of a range its own group.
 
 Don't wrap the group in a `<label>`, because the texts would join the input's
 name.

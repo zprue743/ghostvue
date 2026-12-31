@@ -1570,21 +1570,12 @@
       --ghost-button-shadow: none;
     }
 
-    /* Label above; the date input and its calendar button side by side. */
+    /* Label above, then the date, then its error. */
     & > :where([data-part='editor-form']) > :where([data-part='field']) {
-      align-items: center;
       display: grid;
-      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+      gap: var(--ghost-space-gap-xs);
       flex: 1 0 100%;
-      grid-template-columns: minmax(0, max-content) auto;
-      justify-content: start;
-    }
-
-    &
-      > :where([data-part='editor-form'])
-      > :where([data-part='field'])
-      > :where(label, [data-part='field-error']) {
-      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     &

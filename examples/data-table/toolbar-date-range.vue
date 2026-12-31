@@ -12,6 +12,7 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
+  GhostInputGroup,
   defineDataTableColumns,
   type DataTableColumnFilter,
   type GhostDataTableThemedExposed,
@@ -270,26 +271,26 @@ function clearRange(from: DraftPicker, to: DraftPicker): void {
             v-model="draftFrom"
             :today="today"
           >
-            <div class="issued-range__bound">
-              <GhostField>
-                <GhostFieldLabel>Issued from</GhostFieldLabel>
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-              </GhostField>
-              <GhostDatePickerTrigger aria-label="Choose start date" />
-            </div>
+            <GhostField>
+              <GhostFieldLabel>Issued from</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostInputGroup v-slot="control" v-bind="field">
+                  <GhostDatePickerInput v-bind="control" />
+                  <GhostDatePickerTrigger aria-label="Choose start date" />
+                </GhostInputGroup>
+              </GhostFieldControl>
+            </GhostField>
             <GhostDatePickerContent />
             <GhostDatePicker v-slot="toPicker" v-model="draftTo" :today="today">
-              <div class="issued-range__bound">
-                <GhostField>
-                  <GhostFieldLabel>Issued to</GhostFieldLabel>
-                  <GhostFieldControl v-slot="field">
-                    <GhostDatePickerInput v-bind="field" />
-                  </GhostFieldControl>
-                </GhostField>
-                <GhostDatePickerTrigger aria-label="Choose end date" />
-              </div>
+              <GhostField>
+                <GhostFieldLabel>Issued to</GhostFieldLabel>
+                <GhostFieldControl v-slot="field">
+                  <GhostInputGroup v-slot="control" v-bind="field">
+                    <GhostDatePickerInput v-bind="control" />
+                    <GhostDatePickerTrigger aria-label="Choose end date" />
+                  </GhostInputGroup>
+                </GhostFieldControl>
+              </GhostField>
               <GhostDatePickerContent />
               <!--
                 Apply uses aria-disabled, not disabled, so it stays in the Tab
@@ -378,7 +379,6 @@ function clearRange(from: DraftPicker, to: DraftPicker): void {
   font-size: var(--ghost-type-size-sm);
 }
 
-.issued-range__bound,
 .issued-range__actions {
   display: flex;
   align-items: end;

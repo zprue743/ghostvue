@@ -12,6 +12,7 @@ import {
   GhostField,
   GhostFieldControl,
   GhostFieldLabel,
+  GhostInputGroup,
   GhostPopover,
   GhostPopoverContent,
   GhostPopoverTrigger,
@@ -315,30 +316,30 @@ function clearRange(): void {
                 v-model="draftFrom"
                 :today="today"
               >
-                <div class="issued-range__bound">
-                  <GhostField>
-                    <GhostFieldLabel>Issued from</GhostFieldLabel>
-                    <GhostFieldControl v-slot="field">
-                      <GhostDatePickerInput v-bind="field" />
-                    </GhostFieldControl>
-                  </GhostField>
-                  <GhostDatePickerTrigger aria-label="Choose start date" />
-                </div>
+                <GhostField>
+                  <GhostFieldLabel>Issued from</GhostFieldLabel>
+                  <GhostFieldControl v-slot="field">
+                    <GhostInputGroup v-slot="control" v-bind="field">
+                      <GhostDatePickerInput v-bind="control" />
+                      <GhostDatePickerTrigger aria-label="Choose start date" />
+                    </GhostInputGroup>
+                  </GhostFieldControl>
+                </GhostField>
                 <GhostDatePickerContent />
                 <GhostDatePicker
                   v-slot="toPicker"
                   v-model="draftTo"
                   :today="today"
                 >
-                  <div class="issued-range__bound">
-                    <GhostField>
-                      <GhostFieldLabel>Issued to</GhostFieldLabel>
-                      <GhostFieldControl v-slot="field">
-                        <GhostDatePickerInput v-bind="field" />
-                      </GhostFieldControl>
-                    </GhostField>
-                    <GhostDatePickerTrigger aria-label="Choose end date" />
-                  </div>
+                  <GhostField>
+                    <GhostFieldLabel>Issued to</GhostFieldLabel>
+                    <GhostFieldControl v-slot="field">
+                      <GhostInputGroup v-slot="control" v-bind="field">
+                        <GhostDatePickerInput v-bind="control" />
+                        <GhostDatePickerTrigger aria-label="Choose end date" />
+                      </GhostInputGroup>
+                    </GhostFieldControl>
+                  </GhostField>
                   <GhostDatePickerContent />
                   <!--
                     Apply uses aria-disabled, not disabled, so it stays in the
@@ -411,6 +412,8 @@ function clearRange(): void {
 .issued-range {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  /* Never wider than a phone, also when its text is enlarged. */
+  inline-size: min(15rem, 100vw - 5rem);
 }
 
 .issued-range__error {
@@ -418,7 +421,6 @@ function clearRange(): void {
   font-size: var(--ghost-type-size-sm);
 }
 
-.issued-range__bound,
 .issued-range__actions {
   display: flex;
   flex-wrap: wrap;

@@ -12,6 +12,7 @@ import {
   GhostFieldControl,
   GhostFieldError,
   GhostFieldLabel,
+  GhostInputGroup,
   GhostTimePicker,
   GhostTimePickerContent,
   GhostTimePickerInput,
@@ -82,10 +83,10 @@ function book({ output }: GhostFormSubmitPayload<Appointment, Draft>) {
       <GhostField name="time">
         <GhostFieldLabel>Appointment on Tuesday</GhostFieldLabel>
         <GhostFieldControl v-slot="field">
-          <div class="time-row">
-            <GhostTimePickerInput v-bind="field" />
+          <GhostInputGroup v-slot="control" v-bind="field">
+            <GhostTimePickerInput v-bind="control" />
             <GhostTimePickerTrigger aria-label="Show appointment times" />
-          </div>
+          </GhostInputGroup>
           <GhostTimePickerContent>
             <template #option="{ text, disabled }">
               {{ text }}
@@ -106,11 +107,6 @@ function book({ output }: GhostFormSubmitPayload<Appointment, Draft>) {
   display: grid;
   gap: var(--ghost-space-stack-md);
   justify-items: start;
-}
-
-.time-row {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
 }
 
 .booked {

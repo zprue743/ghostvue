@@ -21,6 +21,7 @@ import {
   GhostFieldError,
   GhostFieldLabel,
   GhostInput,
+  GhostInputGroup,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSelect,
@@ -311,10 +312,10 @@ async function save({
               <GhostField name="time">
                 <GhostFieldLabel required>Start</GhostFieldLabel>
                 <GhostFieldControl v-slot="field">
-                  <div class="new-appointment__time">
-                    <GhostTimePickerInput v-bind="field" block />
+                  <GhostInputGroup v-slot="control" v-bind="field" block>
+                    <GhostTimePickerInput v-bind="control" />
                     <GhostTimePickerTrigger aria-label="Show start times" />
-                  </div>
+                  </GhostInputGroup>
                   <GhostTimePickerContent :portal-to="portalHost ?? 'body'" />
                 </GhostFieldControl>
                 <GhostFieldError />
@@ -378,11 +379,6 @@ async function save({
   display: grid;
   gap: var(--ghost-space-gap-md, 1rem);
   grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-}
-
-.new-appointment__time {
-  display: flex;
-  gap: var(--ghost-space-gap-sm, 0.5rem);
 }
 
 .new-appointment__actions {

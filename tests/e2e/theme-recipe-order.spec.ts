@@ -39,7 +39,7 @@ const pages: Record<string, string> = {
 }
 
 /** These change something that a recipe in `default.css` sets. */
-const overriding = ['board', 'data-grid', 'scheduler']
+const overriding = ['board', 'data-grid']
 
 const root = process.cwd()
 const themesSrc = resolve(root, 'packages/themes/src')
@@ -171,7 +171,7 @@ for (const [slug, path] of Object.entries(pages)) {
       page.locator('[data-part], [data-shape], [data-layout]').first(),
     ).toBeVisible()
     if (slug === 'scheduler') {
-      // The editor has the date row that the field recipe stacks.
+      // The editor has a date field in the frame of the input group.
       await page.locator('[data-event-id="workshop"]').focus()
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog')).toBeVisible()

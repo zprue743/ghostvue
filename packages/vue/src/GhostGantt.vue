@@ -993,14 +993,16 @@ defineExpose<GanttExposed>({
               @update:model-value="gantt.setDraft(field, $event)"
             >
               <template #default="picker">
-                <GhostDatePickerInput
-                  :id="fieldId(field)"
-                  :aria-describedby="fieldDescription(field)"
-                  :data-gantt-unparsed="
-                    hasUnparsedText(picker) ? '' : undefined
-                  "
-                />
-                <GhostDatePickerTrigger />
+                <div class="ghost-input-group">
+                  <GhostDatePickerInput
+                    :id="fieldId(field)"
+                    :aria-describedby="fieldDescription(field)"
+                    :data-gantt-unparsed="
+                      hasUnparsedText(picker) ? '' : undefined
+                    "
+                  />
+                  <GhostDatePickerTrigger />
+                </div>
                 <GhostDatePickerContent
                   :offset="BUILT_IN_POPUP_OFFSET"
                   :portal-to="portalTo"

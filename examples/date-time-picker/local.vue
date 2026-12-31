@@ -12,6 +12,7 @@ import {
   GhostFieldError,
   GhostFieldLabel,
   GhostFieldset,
+  GhostInputGroup,
   GhostTimePickerContent,
   GhostTimePickerInput,
   GhostTimePickerTrigger,
@@ -32,10 +33,10 @@ const remindAt = shallowRef<GhostDateTimePickerValue<undefined>>(
         <GhostField>
           <GhostFieldLabel>Date</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <div class="half">
-              <GhostDatePickerInput v-bind="field" />
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostDatePickerInput v-bind="control" />
               <GhostDatePickerTrigger />
-            </div>
+            </GhostInputGroup>
             <GhostDatePickerContent />
           </GhostFieldControl>
           <GhostFieldError />
@@ -43,10 +44,10 @@ const remindAt = shallowRef<GhostDateTimePickerValue<undefined>>(
         <GhostField>
           <GhostFieldLabel>Time</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <div class="half">
-              <GhostTimePickerInput v-bind="field" />
+            <GhostInputGroup v-slot="control" v-bind="field">
+              <GhostTimePickerInput v-bind="control" />
               <GhostTimePickerTrigger />
-            </div>
+            </GhostInputGroup>
             <GhostTimePickerContent />
           </GhostFieldControl>
           <GhostFieldError />
@@ -62,10 +63,5 @@ const remindAt = shallowRef<GhostDateTimePickerValue<undefined>>(
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-md);
-}
-
-.half {
-  display: flex;
-  gap: var(--ghost-space-gap-sm);
 }
 </style>

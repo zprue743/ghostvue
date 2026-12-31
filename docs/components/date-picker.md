@@ -92,20 +92,27 @@ inputs.
     <GhostField>
       <GhostFieldLabel>Departure</GhostFieldLabel>
       <GhostFieldControl v-slot="field">
-        <GhostDatePickerInput v-bind="field" part="start" />
+        <GhostInputGroup v-slot="control" v-bind="field">
+          <GhostDatePickerInput v-bind="control" part="start" />
+        </GhostInputGroup>
       </GhostFieldControl>
     </GhostField>
     <GhostField>
       <GhostFieldLabel>Return</GhostFieldLabel>
       <GhostFieldControl v-slot="field">
-        <GhostDatePickerInput v-bind="field" part="end" />
+        <GhostInputGroup v-slot="control" v-bind="field">
+          <GhostDatePickerInput v-bind="control" part="end" />
+          <GhostDatePickerTrigger />
+        </GhostInputGroup>
       </GhostFieldControl>
     </GhostField>
-    <GhostDatePickerTrigger />
     <GhostDatePickerContent />
   </GhostDatePicker>
 </div>
 ```
+
+Each date has its own frame, and the button belongs to the end date. So the button
+never stands alone on a row when the dates wrap.
 
 `disabled`, `invalid`, and `required` from `GhostFieldControl` combine with
 the root's own state.
@@ -116,27 +123,47 @@ endpoint goes to that endpoint's field. An error about the whole range, such as
 a `validate-range` rejection, goes to the start field only, so it is announced
 once. See [Use with `GhostForm`](#use-with-ghostform).
 
+## Input and button in one frame {#frame}
+
+Put the input and its button in a [`GhostInputGroup`](./input-group.md). They then look
+and focus as one field, and the calendar opens at the edge of the frame:
+
+```vue
+<GhostFieldControl v-slot="field">
+  <GhostInputGroup v-slot="control" v-bind="field">
+    <GhostDatePickerInput v-bind="control" />
+    <GhostDatePickerTrigger aria-label="Choose a due date" />
+  </GhostInputGroup>
+</GhostFieldControl>
+```
+
+Bind the slot props of the field to the group, and those of the group to the input. The
+button stays on the line of the input at any width. Without a group, the two are separate
+boxes, and your layout sets the space between them.
+
 ## Size and full width {#size}
 
-Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostDatePickerInput` to
-match a `GhostButton` or `GhostInput` of the same size. Give the `GhostDatePickerTrigger`
-beside it the same `size`, because the two parts do not read it from each other. The
+Set `size` to `sm`, `md` (the default) or `lg` on the group to match a `GhostButton` or
+`GhostInput` of the same size. The input and the button take the size of the group. The
 calendar looks the same at every size. On touch screens every size keeps a 44px target.
 
 ```vue-html
-<GhostDatePickerInput size="sm" />
-<GhostDatePickerTrigger size="sm" />
+<GhostInputGroup v-slot="control" size="sm">
+  <GhostDatePickerInput v-bind="control" />
+  <GhostDatePickerTrigger />
+</GhostInputGroup>
 ```
 
-An input is as wide as a date. With `block` it takes the width that is left in its
-container:
+Without a group, set the same `size` on both parts, because they do not read it from each
+other.
+
+A group is as wide as a date and its button, or as wide as the `GhostField` around it.
+With `block` it fills any container:
 
 <GhostExample id="date-picker/full-width" />
 
-Put the input and the button in a flex row. The button keeps its width, and the input
-never gets narrower than a date. For a range, put the two fields in a second flex row
-that wraps, with `flex: 1 1 0` on each field, as in the example. They then share a line
-only while both dates fit.
+For a range, put the two fields in a flex row that wraps, with `flex: 1 1 0` on each
+field, as in the example. They then share a line only while both dates fit.
 
 ## Presets and a clear button {#presets}
 

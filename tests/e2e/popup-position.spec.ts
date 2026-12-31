@@ -201,7 +201,7 @@ const editors = [
     path: '/query-builder-recipe.html?dates',
     open: (page: Page) =>
       page.locator('.ghost-date-picker-trigger').first().click(),
-    anchor: '.ghost-date-picker-input',
+    anchor: '.ghost-input-group:has(> .ghost-date-picker-input)',
   },
   {
     name: 'Gantt editor calendar',
@@ -213,7 +213,7 @@ const editors = [
         .click()
       await page.locator('[data-gantt-field="start"] button').click()
     },
-    anchor: '[data-gantt-field="start"] input',
+    anchor: '[data-gantt-field="start"] .ghost-input-group',
   },
   {
     name: 'Scheduler editor calendar',
@@ -225,7 +225,7 @@ const editors = [
         .click()
       await page.getByRole('button', { name: 'Choose date' }).click()
     },
-    anchor: '[role="dialog"] .ghost-date-picker-input',
+    anchor: '[role="dialog"] .ghost-input-group',
   },
 ]
 

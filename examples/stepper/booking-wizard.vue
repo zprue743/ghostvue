@@ -13,6 +13,7 @@ import {
   GhostFieldError,
   GhostFieldLabel,
   GhostInput,
+  GhostInputGroup,
   GhostNumberInput,
   GhostRadioGroup,
   GhostRadioGroupItem,
@@ -217,12 +218,12 @@ function selectedRoomName(): string {
           <GhostField name="checkIn" required>
             <GhostFieldLabel>Check-in</GhostFieldLabel>
             <GhostDatePicker v-model="values.checkIn">
-              <div class="booking__date">
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-                <GhostDatePickerTrigger aria-label="Choose check-in date" />
-              </div>
+              <GhostFieldControl v-slot="field">
+                <GhostInputGroup v-slot="control" v-bind="field">
+                  <GhostDatePickerInput v-bind="control" />
+                  <GhostDatePickerTrigger aria-label="Choose check-in date" />
+                </GhostInputGroup>
+              </GhostFieldControl>
               <GhostDatePickerContent />
             </GhostDatePicker>
             <GhostFieldError />
@@ -230,12 +231,12 @@ function selectedRoomName(): string {
           <GhostField name="checkOut" required>
             <GhostFieldLabel>Check-out</GhostFieldLabel>
             <GhostDatePicker v-model="values.checkOut">
-              <div class="booking__date">
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput v-bind="field" />
-                </GhostFieldControl>
-                <GhostDatePickerTrigger aria-label="Choose check-out date" />
-              </div>
+              <GhostFieldControl v-slot="field">
+                <GhostInputGroup v-slot="control" v-bind="field">
+                  <GhostDatePickerInput v-bind="control" />
+                  <GhostDatePickerTrigger aria-label="Choose check-out date" />
+                </GhostInputGroup>
+              </GhostFieldControl>
               <GhostDatePickerContent />
             </GhostDatePicker>
             <GhostFieldError />
@@ -392,12 +393,6 @@ function selectedRoomName(): string {
 .booking__fields {
   display: grid;
   gap: var(--ghost-space-stack-md);
-}
-
-.booking__date {
-  align-items: center;
-  display: flex;
-  gap: var(--ghost-space-gap-xs);
 }
 
 .booking__room {

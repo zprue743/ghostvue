@@ -622,6 +622,9 @@
       },
       {
         "recipe": "ghost-dialog.css"
+      },
+      {
+        "recipe": "ghost-input-group.css"
       }
     ],
     "ghost-link.css": [
@@ -663,6 +666,9 @@
         "recipe": "ghost-input.css"
       },
       {
+        "recipe": "ghost-input-group.css"
+      },
+      {
         "recipe": "ghost-number-input.css"
       },
       {
@@ -700,6 +706,9 @@
       },
       {
         "recipe": "ghost-input.css"
+      },
+      {
+        "recipe": "ghost-input-group.css"
       },
       {
         "recipe": "ghost-radio-group.css"

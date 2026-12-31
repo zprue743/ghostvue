@@ -14,6 +14,7 @@ import {
   GhostDialogOverlay,
   GhostDialogTitle,
   GhostDialogTrigger,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 
@@ -31,13 +32,13 @@ const today = new CalendarDate(2026, 11, 17)
       <GhostDialogContent>
         <GhostDialogTitle>Schedule reminder</GhostDialogTitle>
         <label for="date-picker-nested-date">Remind me on</label>
-        <span class="reminder-dialog__row">
-          <GhostDatePicker v-model="reminder" :today="today">
-            <GhostDatePickerInput id="date-picker-nested-date" />
+        <GhostDatePicker v-model="reminder" :today="today">
+          <GhostInputGroup id="date-picker-nested-date" v-slot="control">
+            <GhostDatePickerInput v-bind="control" />
             <GhostDatePickerTrigger />
-            <GhostDatePickerContent />
-          </GhostDatePicker>
-        </span>
+          </GhostInputGroup>
+          <GhostDatePickerContent />
+        </GhostDatePicker>
         <GhostDialogClose :as="GhostButton" class="reminder-dialog__done">
           Done
         </GhostDialogClose>
@@ -47,12 +48,6 @@ const today = new CalendarDate(2026, 11, 17)
 </template>
 
 <style scoped>
-.reminder-dialog__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-}
-
 .reminder-dialog__done {
   justify-self: end;
 }

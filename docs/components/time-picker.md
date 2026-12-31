@@ -23,6 +23,7 @@ from `@ghostvue/themes/components`, also import a palette,
 import { shallowRef } from 'vue'
 
 import {
+  GhostInputGroup,
   GhostTimePicker,
   GhostTimePickerContent,
   GhostTimePickerInput,
@@ -35,8 +36,10 @@ const startsAt = shallowRef<Time | null>(null)
 
 <template>
   <GhostTimePicker v-model="startsAt" name="startsAt">
-    <GhostTimePickerInput aria-label="Start time" />
-    <GhostTimePickerTrigger />
+    <GhostInputGroup v-slot="control">
+      <GhostTimePickerInput v-bind="control" aria-label="Start time" />
+      <GhostTimePickerTrigger />
+    </GhostInputGroup>
     <GhostTimePickerContent />
   </GhostTimePicker>
 </template>
@@ -48,6 +51,11 @@ you don't need to install `@internationalized/date`.
 
 `Time` has private fields, which a deep `ref` or `reactive` breaks. Keep it in a
 `shallowRef` or in a `shallowReactive` object.
+
+[`GhostInputGroup`](./input-group.md) draws one frame around the input and its button.
+In a [`GhostField`](./field.md), bind the slot props of `GhostFieldControl` to the
+group. Without a group, the two are separate boxes, and your layout sets the space
+between them.
 
 `GhostTimePickerTrigger` and `GhostTimePickerContent` are optional. Without the
 content, the field is a plain text input.
@@ -177,6 +185,9 @@ wide as its container. The themed button beside it takes the same `size`:
 | `size` | `'sm' \| 'md' \| 'lg'` | `"md"`  | Control size. The default omits data-size so CSS can treat a missing hook as md. |
 
 <!-- @generated docs-api:themes/ghost-time-picker-trigger end -->
+
+In a `GhostInputGroup`, set `size` and `block` on the group. Both parts take them from
+it. Without a group, set them on the parts:
 
 ```vue
 <GhostTimePickerInput size="sm" block />

@@ -26,7 +26,8 @@ a distinct style, including in forced colors. Day cells and navigation buttons
 are squares one small control tall (`control.size.sm.min`: 28, 32, or 36px by
 [density](../themes/density.md)) and grow to 44px on coarse pointers. In a
 container wider than the month, the columns share the spare width and each
-day stays centered in its column.
+day stays centered in its column. A range is one band per week. It stops at the edges of
+the week, and at the first and last day of the month.
 
 Themed `GhostCalendarPrevButton` and `GhostCalendarNextButton` render a
 decorative chevron by default and keep their accessible names

@@ -8,6 +8,7 @@ import {
   GhostDatePickerContent,
   GhostDatePickerInput,
   GhostDatePickerTrigger,
+  GhostInputGroup,
   type GhostDatePickerRange,
 } from '@ghostvue/themes'
 
@@ -68,13 +69,14 @@ function onSubmit(event: Event): void {
       >
         <span class="date-picker-validation__row">
           <label for="date-picker-validation-start">Check-in</label>
-          <GhostDatePickerInput
-            id="date-picker-validation-start"
-            part="start"
-          />
+          <GhostInputGroup id="date-picker-validation-start" v-slot="control">
+            <GhostDatePickerInput v-bind="control" part="start" />
+          </GhostInputGroup>
           <label for="date-picker-validation-end">Check-out</label>
-          <GhostDatePickerInput id="date-picker-validation-end" part="end" />
-          <GhostDatePickerTrigger />
+          <GhostInputGroup id="date-picker-validation-end" v-slot="control">
+            <GhostDatePickerInput v-bind="control" part="end" />
+            <GhostDatePickerTrigger />
+          </GhostInputGroup>
         </span>
         <GhostDatePickerContent />
         <ul v-if="errors.length > 0" class="date-picker-validation__errors">

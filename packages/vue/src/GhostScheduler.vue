@@ -1575,15 +1575,19 @@ defineExpose<SchedulerExposed>({
               @update:model-value="scheduler.setDraftDate($event)"
             >
               <template #default="picker">
-                <GhostFieldControl v-slot="field">
-                  <GhostDatePickerInput
-                    v-bind="field"
-                    :data-scheduler-date-state="dateState(picker)"
-                    :data-scheduler-date-open="picker.open ? '' : undefined"
-                    @keydown="onDateKeydown($event, picker)"
+                <div class="ghost-input-group">
+                  <GhostFieldControl v-slot="field">
+                    <GhostDatePickerInput
+                      v-bind="field"
+                      :data-scheduler-date-state="dateState(picker)"
+                      :data-scheduler-date-open="picker.open ? '' : undefined"
+                      @keydown="onDateKeydown($event, picker)"
+                    />
+                  </GhostFieldControl>
+                  <GhostDatePickerTrigger
+                    :aria-label="text.datePickerTrigger"
                   />
-                </GhostFieldControl>
-                <GhostDatePickerTrigger :aria-label="text.datePickerTrigger" />
+                </div>
                 <GhostDatePickerContent
                   :offset="BUILT_IN_POPUP_OFFSET"
                   :aria-label="text.datePickerDialog"

@@ -27,6 +27,7 @@ import {
   type GhostTimePickerPartExposed,
 } from './ghost-time-picker'
 import GhostPortal from './GhostPortal.vue'
+import { getInputFrame } from './input-group-frame'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { revealInContainer } from './reveal-in-container'
 import { timePickerOptionId } from './time-picker-value'
@@ -101,7 +102,7 @@ function findOptionElement(
 }
 
 const floating = useFloatingWithMiddleware(
-  () => context.inputElement.value,
+  () => getInputFrame(context.inputElement.value),
   element,
   {
     placement: () => props.placement,

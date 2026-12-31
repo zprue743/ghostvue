@@ -84,7 +84,7 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-30 for 0.12.0, implemented):** an empty calendar reports `null` from code. See
 > [An empty calendar reports `null`](#calendar-null-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a range reads as one band, and the date picker has a drawn close mark. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a range reads as one band, and the date picker has a drawn close mark. See
 > [A range as one band](#range-band-amendment).
 
 ## Purpose and user problems
@@ -963,8 +963,8 @@ every app that draws its own calendar from the slot, for no gain in behavior.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
-> Where the text above differs, this section replaces it.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
+> [PR #1471](https://github.com/zprue743/ghostvue/pull/1471). Where the text above differs, this section replaces it.
 
 The days of a range are single squares with gaps between them. This changes the themed recipe only.
 

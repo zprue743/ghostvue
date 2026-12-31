@@ -7,6 +7,7 @@ import {
   GhostDatePickerContent,
   GhostDatePickerInput,
   GhostDatePickerTrigger,
+  GhostInputGroup,
   type GhostDatePickerValue,
 } from '@ghostvue/themes'
 import type { GhostDatePickerFormat, GhostDatePickerParse } from '@ghostvue/vue'
@@ -36,30 +37,30 @@ const parse: GhostDatePickerParse = (text) => {
 <template>
   <div class="date-picker-format">
     <label for="date-picker-format-appointment">Appointment</label>
-    <span class="date-picker-format__row">
-      <GhostDatePicker
-        v-model="appointment"
-        locale="en-GB"
-        format-hint="DD.MM.YYYY"
-        :today="today"
-        :parse="parse"
-        :format="format"
-        :validation-message="
-          (error) =>
-            error.code === 'parse'
-              ? 'Enter the date as DD.MM.YYYY'
-              : error.message
-        "
-        name="appointment"
-      >
-        <GhostDatePickerInput id="date-picker-format-appointment" />
+    <GhostDatePicker
+      v-model="appointment"
+      locale="en-GB"
+      format-hint="DD.MM.YYYY"
+      :today="today"
+      :parse="parse"
+      :format="format"
+      :validation-message="
+        (error) =>
+          error.code === 'parse'
+            ? 'Enter the date as DD.MM.YYYY'
+            : error.message
+      "
+      name="appointment"
+    >
+      <GhostInputGroup id="date-picker-format-appointment" v-slot="control">
+        <GhostDatePickerInput v-bind="control" />
         <GhostDatePickerTrigger aria-label="Choose appointment date" />
-        <GhostDatePickerContent
-          aria-label="Choose appointment date"
-          close-label="Close calendar"
-        />
-      </GhostDatePicker>
-    </span>
+      </GhostInputGroup>
+      <GhostDatePickerContent
+        aria-label="Choose appointment date"
+        close-label="Close calendar"
+      />
+    </GhostDatePicker>
   </div>
 </template>
 
@@ -68,11 +69,5 @@ const parse: GhostDatePickerParse = (text) => {
   display: grid;
   gap: 0.5rem;
   justify-items: start;
-}
-
-.date-picker-format__row {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
 }
 </style>

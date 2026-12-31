@@ -23,6 +23,7 @@ import type {
 import type { GhostPortalTarget } from './ghost-portal'
 import GhostDatePickerCalendar from './GhostDatePickerCalendar.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
+import { getInputFrame } from './input-group-frame'
 import { useFloatingWithMiddleware } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
@@ -108,9 +109,9 @@ const contentElement = computed(() => resolveDialogHtmlElement(dialogRef.value))
 
 const anchor = computed<HTMLElement | null>(
   () =>
-    context.inputElement('single') ??
-    context.inputElement('start') ??
-    context.triggerElement.value,
+    getInputFrame(
+      context.inputElement('single') ?? context.inputElement('start'),
+    ) ?? context.triggerElement.value,
 )
 
 const availableHeightProperty = '--ghost-date-picker-available-height'

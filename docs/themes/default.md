@@ -137,42 +137,42 @@ loads until you import them.
   `GhostButton` and `GhostCard` is in `base.css`. The other effects of
   `GhostInteractiveSurface` need `recipes/interactive-surface.css`.
 
-  | Recipe                 | Also import, before it                                                                                                                          |
-  | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `accordion.css`        | `collapsible.css`                                                                                                                               |
-  | `alert-dialog.css`     | `button.css`, `dialog.css`                                                                                                                      |
-  | `avatar-group.css`     | `avatar.css`                                                                                                                                    |
-  | `breadcrumb.css`       | `popover.css` for `GhostBreadcrumbEllipsis`                                                                                                     |
-  | `checkbox-card.css`    | `checkbox.css`                                                                                                                                  |
-  | `citation.css`         | `hover-card.css`                                                                                                                                |
-  | `color-picker.css`     | `popover.css`, `select.css`, `color-swatch.css`, `input.css`, `slider.css`                                                                      |
-  | `copy-button.css`      | `button.css`                                                                                                                                    |
-  | `data-table.css`       | `table.css`, and for `GhostDataTablePreset` also `checkbox.css`, `input.css`, `empty-state.css`                                                 |
-  | `date-picker.css`      | `dialog.css`, `calendar.css`                                                                                                                    |
-  | `date-time-picker.css` | `radio-group.css` for `GhostDateTimePickerOccurrence`                                                                                           |
-  | `link.css`             | `button.css` for `appearance="button"`                                                                                                          |
-  | `mention.css`          | `textarea.css` for `GhostMentionInput`                                                                                                          |
-  | `navigation-shell.css` | `drawer.css`                                                                                                                                    |
-  | `prompt-composer.css`  | `button.css`, `textarea.css`                                                                                                                    |
-  | `radio-card.css`       | `radio-group.css`                                                                                                                               |
-  | `reasoning.css`        | `collapsible.css`                                                                                                                               |
-  | `scroll-spy.css`       | `link.css`                                                                                                                                      |
-  | `tool-call.css`        | `badge.css`, `button.css`, `code-block.css`, `collapsible.css`                                                                                  |
-  | `tour.css`             | `button.css`, `dialog.css`                                                                                                                      |
-  | `transfer.css`         | `button.css`, `listbox.css`, and `input.css` for `filterable`                                                                                   |
-  | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                           |
-  | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                       |
-  | `data-grid.css`        | `table.css`                                                                                                                                     |
-  | `progress-ring.css`    | `progress.css`                                                                                                                                  |
-  | `gantt.css`            | `button.css`, `dialog.css`, `calendar.css`, `date-picker.css`                                                                                   |
-  | `query-builder.css`    | `button.css`, `checkbox.css`, `dialog.css`, `input.css`, `number-input.css`, `radio-group.css`, `select.css`, `calendar.css`, `date-picker.css` |
-  | `scheduler.css`        | `button.css`, `dialog.css`, `input.css`, `inline-alert.css`, `field.css`, `radio-group.css`, `calendar.css`, `date-picker.css`                  |
+  | Recipe                 | Also import, before it                                                                                                                                             |
+  | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `accordion.css`        | `collapsible.css`                                                                                                                                                  |
+  | `alert-dialog.css`     | `button.css`, `dialog.css`                                                                                                                                         |
+  | `avatar-group.css`     | `avatar.css`                                                                                                                                                       |
+  | `breadcrumb.css`       | `popover.css` for `GhostBreadcrumbEllipsis`                                                                                                                        |
+  | `checkbox-card.css`    | `checkbox.css`                                                                                                                                                     |
+  | `citation.css`         | `hover-card.css`                                                                                                                                                   |
+  | `color-picker.css`     | `popover.css`, `select.css`, `color-swatch.css`, `input.css`, `slider.css`                                                                                         |
+  | `copy-button.css`      | `button.css`                                                                                                                                                       |
+  | `data-table.css`       | `table.css`, and for `GhostDataTablePreset` also `checkbox.css`, `input.css`, `empty-state.css`                                                                    |
+  | `date-picker.css`      | `dialog.css`, `calendar.css`                                                                                                                                       |
+  | `date-time-picker.css` | `radio-group.css` for `GhostDateTimePickerOccurrence`                                                                                                              |
+  | `link.css`             | `button.css` for `appearance="button"`                                                                                                                             |
+  | `mention.css`          | `textarea.css` for `GhostMentionInput`                                                                                                                             |
+  | `navigation-shell.css` | `drawer.css`                                                                                                                                                       |
+  | `prompt-composer.css`  | `button.css`, `textarea.css`                                                                                                                                       |
+  | `radio-card.css`       | `radio-group.css`                                                                                                                                                  |
+  | `reasoning.css`        | `collapsible.css`                                                                                                                                                  |
+  | `scroll-spy.css`       | `link.css`                                                                                                                                                         |
+  | `tool-call.css`        | `badge.css`, `button.css`, `code-block.css`, `collapsible.css`                                                                                                     |
+  | `tour.css`             | `button.css`, `dialog.css`                                                                                                                                         |
+  | `transfer.css`         | `button.css`, `listbox.css`, and `input.css` for `filterable`                                                                                                      |
+  | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                                              |
+  | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                                          |
+  | `data-grid.css`        | `table.css`                                                                                                                                                        |
+  | `progress-ring.css`    | `progress.css`                                                                                                                                                     |
+  | `gantt.css`            | `button.css`, `dialog.css`, `calendar.css`, `date-picker.css`, `input-group.css`                                                                                   |
+  | `query-builder.css`    | `button.css`, `checkbox.css`, `dialog.css`, `input.css`, `number-input.css`, `radio-group.css`, `select.css`, `calendar.css`, `date-picker.css`, `input-group.css` |
+  | `scheduler.css`        | `button.css`, `dialog.css`, `input.css`, `inline-alert.css`, `field.css`, `radio-group.css`, `calendar.css`, `date-picker.css`, `input-group.css`                  |
 
   Parts that you put into another component need their own recipe as well. For
   example, attachments in a `GhostPromptComposer` are parts of `GhostFileUpload`,
   so import `file-upload.css` before `prompt-composer.css`. In the same way, the
   date and time fields of a `GhostDateTimePicker` need `date-picker.css` and
-  `time-picker.css`.
+  `time-picker.css`, and `input-group.css` for their frame.
 
   Tools can read the same list from `recipes` in
   `@ghostvue/themes/manifest.json`. See

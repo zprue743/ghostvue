@@ -199,6 +199,9 @@
     color: var(--ghost-surface-fg);
     cursor: pointer;
     display: inline-flex;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--_ghost-date-picker-font);
     justify-content: center;
     min-block-size: var(--_ghost-date-picker-min);
     min-inline-size: var(--_ghost-date-picker-min);
@@ -304,19 +307,55 @@
     background: transparent;
     border: var(--ghost-border-hairline-width) solid transparent;
     border-radius: var(--ghost-radius-md);
+    box-sizing: border-box;
     color: var(--ghost-surface-fg);
     cursor: pointer;
+    display: inline-flex;
     font: inherit;
     font-size: var(--ghost-type-size-lg);
+    align-items: center;
     /* Sits at the end of the header row; see the header rule below. */
     align-self: center;
     grid-column: 1;
     grid-row: var(--_ghost-date-picker-header-row);
+    justify-content: center;
     justify-self: end;
     line-height: 1;
     min-block-size: var(--ghost-control-size-sm-min);
     min-inline-size: var(--ghost-control-size-sm-min);
     padding: 0;
+  }
+
+  /* The cross of a GhostTag in place of the character. */
+  :where(
+    .ghost-theme .ghost-date-picker-content > .ghost-date-picker-close,
+    .ghost-themed-scope .ghost-date-picker-content > .ghost-date-picker-close,
+    .ghost-date-picker-content[data-themed] > .ghost-date-picker-close
+  ) {
+    & > :where([aria-hidden='true']) {
+      display: none;
+    }
+
+    &::before {
+      background: currentColor;
+      block-size: 0.625em;
+      clip-path: polygon(
+        10% 0,
+        50% 40%,
+        90% 0,
+        100% 10%,
+        60% 50%,
+        100% 90%,
+        90% 100%,
+        50% 60%,
+        10% 100%,
+        0 90%,
+        40% 50%,
+        0 10%
+      );
+      content: '';
+      inline-size: 0.625em;
+    }
   }
 
   :where(
@@ -509,6 +548,15 @@
       border-color: CanvasText;
       box-shadow: none;
       color: CanvasText;
+    }
+
+    :where(
+      .ghost-theme .ghost-date-picker-content > .ghost-date-picker-close,
+      .ghost-themed-scope .ghost-date-picker-content > .ghost-date-picker-close,
+      .ghost-date-picker-content[data-themed] > .ghost-date-picker-close
+    )::before {
+      background: ButtonText;
+      forced-color-adjust: none;
     }
 
     :where(

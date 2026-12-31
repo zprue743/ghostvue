@@ -158,6 +158,9 @@
     color: var(--ghost-surface-fg);
     cursor: pointer;
     display: inline-flex;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--_ghost-time-picker-font);
     justify-content: center;
     min-block-size: var(--_ghost-time-picker-min);
     min-inline-size: var(--_ghost-time-picker-min);
