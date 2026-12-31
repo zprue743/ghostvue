@@ -29,10 +29,8 @@ const screen = resolve(
  */
 const NOT_NAMED: Readonly<Record<string, string>> = {
   GhostCalendarCell: 'GhostCalendarGrid draws the days when it has no slot.',
-  GhostContextMenuGroup: 'Groups items for screen readers and has no look.',
   GhostDataTableTable: 'GhostDataTablePreset draws the same table.',
   GhostDatePickerCalendar: 'GhostDatePickerContent has it by default.',
-  GhostMenubarGroup: 'Groups items for screen readers and has no look.',
   GhostToast: 'GhostToastViewport draws one for each message.',
 }
 

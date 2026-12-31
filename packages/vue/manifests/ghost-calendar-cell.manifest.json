@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCalendarCell",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One day. Renders `role=\"gridcell\"` on the focusable control itself with the full localized date as `aria-label`, `aria-selected`, and `aria-current=\"date\"` for `today`.",
   "summary": "One selectable day in the calendar grid.",
   "relations": {
@@ -168,7 +168,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "calendar/deadlines"
+  ],
   "spec": {
     "path": "docs/components/calendar-spec.md",
     "status": "approved",

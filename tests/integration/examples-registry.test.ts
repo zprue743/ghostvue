@@ -135,6 +135,61 @@ describe('manifest example ownership', () => {
     }
   })
 
+  it('accepts a part that only its own family renders, on an example of the component around it', async () => {
+    const root = await exampleFixture(
+      {
+        'calendar/month':
+          '<template><GhostCalendar><GhostCalendarGrid /></GhostCalendar></template>',
+        'calendar/empty': '<template><GhostCalendar /></template>',
+      },
+      { GhostCalendar: ['calendar/month', 'calendar/empty'] },
+    )
+    const add = async (
+      name: string,
+      kebab: string,
+      template: string,
+      family: string,
+      examples: string[] = [],
+    ) => {
+      await mkdir(join(root, 'packages/vue/src'), { recursive: true })
+      await writeFile(
+        join(root, `packages/vue/src/${name}.vue`),
+        `<script setup lang="ts">\nimport GhostCalendarCell from './GhostCalendarCell.vue'\n</script>\n<template>${template}</template>\n`,
+      )
+      await writeFile(
+        join(root, `packages/vue/manifests/${kebab}.manifest.json`),
+        JSON.stringify({ name, relations: { family }, examples }),
+      )
+    }
+    const rejected = (id: string) =>
+      expect.stringContaining(
+        `example "${id}" does not belong to GhostCalendarCell`,
+      ) as string
+    try {
+      await add('GhostCalendarCell', 'ghost-calendar-cell', '<b />', 'cal', [
+        'calendar/month',
+        'calendar/empty',
+      ])
+      // Importing the part without rendering it is no evidence.
+      await add('GhostCalendarGrid', 'ghost-calendar-grid', '<i />', 'cal')
+      expect(await validateExampleManifests(root)).toEqual([
+        rejected('calendar/month'),
+        rejected('calendar/empty'),
+      ])
+      // Neither is a component of another family.
+      const cell = '<GhostCalendarCell />'
+      await add('GhostCalendarGrid', 'ghost-calendar-grid', cell, 'other')
+      expect(await validateExampleManifests(root)).toHaveLength(2)
+      // The grid renders the cell, and only one example renders the grid.
+      await add('GhostCalendarGrid', 'ghost-calendar-grid', cell, 'cal')
+      expect(await validateExampleManifests(root)).toEqual([
+        rejected('calendar/empty'),
+      ])
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
   it('still reports a listed id with no example file', async () => {
     const root = await exampleFixture(
       { 'data-table/basic': tableSource },

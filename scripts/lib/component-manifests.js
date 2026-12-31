@@ -149,6 +149,45 @@ export function exampleSourceNamesComponent(source, name) {
 }
 
 /**
+ * Components of the same family whose own template renders `manifest`'s
+ * component, such as `GhostCalendarGrid` for `GhostCalendarCell`. An app gets
+ * such a part without writing it, and cannot write it when it is not exported
+ * (`GhostSegmentedControlIndicator`), so an example that renders one of these
+ * components is its executable evidence. Only the template counts: a component
+ * that merely imports the part does not show it.
+ *
+ * @param {string} repositoryRoot
+ * @param {Record<string, any>} manifest
+ * @returns {Promise<string[]>}
+ */
+async function familyComponentsRendering(repositoryRoot, manifest) {
+  const family = manifest.relations?.family
+  if (typeof family !== 'string') return []
+  const tags = new Set([manifest.name, pascalToKebab(manifest.name)])
+  const names = []
+  for await (const file of glob('packages/vue/src/Ghost*.vue', {
+    cwd: repositoryRoot,
+  })) {
+    const name = basename(file, '.vue')
+    const manifestPath = join(
+      repositoryRoot,
+      `packages/vue/manifests/${pascalToKebab(name)}.manifest.json`,
+    )
+    if (name === manifest.name || !(await fileExists(manifestPath))) continue
+    const { descriptor } = parseSfc(
+      await readFile(join(repositoryRoot, file), 'utf8'),
+    )
+    if (
+      descriptor.template?.ast &&
+      templateRendersTag(descriptor.template.ast, tags) &&
+      (await readJsonObject(manifestPath)).relations?.family === family
+    )
+      names.push(name)
+  }
+  return names
+}
+
+/**
  * Every examples/<component>/<id>.vue file must be listed on a Ghost*
  * manifest, and every manifest example id must exist as that file. Files under
  * a {@link STYLE_RECIPE_EXAMPLE_DIRECTORIES} entry have no manifest owner.
@@ -160,6 +199,10 @@ export function exampleSourceNamesComponent(source, name) {
  * {@link exampleSourceNamesComponent}). The second case lets compound parts
  * and shared family examples count as executable evidence without moving
  * files, which would change ids that docs pages and visual baselines use.
+ *
+ * A part that its own family renders (see {@link familyComponentsRendering})
+ * may also list an example that renders the component around it. The part's
+ * author has to list it: `resolveManifestFamilies` does not find it alone.
  */
 export async function validateExampleManifests(repositoryRoot, componentNames) {
   const prefixes = componentNames?.map(componentExamplePrefix)
@@ -206,6 +249,8 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
         ? componentExamplePrefix(manifest.name)
         : ''
     const examples = Array.isArray(manifest.examples) ? manifest.examples : []
+    /** @type {string[] | undefined} */
+    let renderers
 
     for (const id of examples) {
       if (typeof id !== 'string') continue
@@ -219,18 +264,15 @@ export async function validateExampleManifests(repositoryRoot, componentNames) {
         )
         continue
       }
-      if (
-        prefix &&
-        !id.startsWith(`${prefix}/`) &&
-        !exampleSourceNamesComponent(
-          await readFile(join(examplesRoot, `${id}.vue`), 'utf8'),
-          String(manifest.name),
-        )
-      ) {
-        violations.push(
-          `${relativePath} example "${id}" does not belong to ${String(manifest.name)} (expected ${prefix}/* or an example that renders ${String(manifest.name)})`,
-        )
-      }
+      if (!prefix || id.startsWith(`${prefix}/`)) continue
+      const source = await readFile(join(examplesRoot, `${id}.vue`), 'utf8')
+      if (exampleSourceNamesComponent(source, manifest.name)) continue
+      renderers ??= await familyComponentsRendering(repositoryRoot, manifest)
+      if (renderers.some((name) => exampleSourceNamesComponent(source, name)))
+        continue
+      violations.push(
+        `${relativePath} example "${id}" does not belong to ${manifest.name} (expected ${prefix}/* or an example that renders ${manifest.name})`,
+      )
     }
   }
 

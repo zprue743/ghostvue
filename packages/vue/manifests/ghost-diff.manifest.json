@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDiff",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless diff. Compares two texts line by line without a dependency, or takes hunks that a server already computed, and renders a native table with old and new line numbers, a sign with a text equivalent for each added or removed line, a few unchanged lines around each change, and a marker for each skipped run. Lines that differ only in their line ending are reported in a note. The line slot takes markup from the consumer's highlighter; there is no v-html and no bundled highlighter. GhostDiffWords goes into it to mark the changed words. The belowLine slot places content between lines, such as controls for one change or comments.",
   "summary": "Added and removed lines between two texts, with context.",
   "relations": {

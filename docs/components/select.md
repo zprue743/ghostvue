@@ -81,6 +81,15 @@ Render options from data with `v-for`, and use the object's id as `value`. Serve
 and a select whose options are still loading, show the raw value. Give
 `GhostSelectValue` a default slot with the label you already have to avoid that.
 
+## Grouped options {#grouped-options}
+
+<GhostExample id="select/grouped" />
+
+Wrap related options in `GhostSelectGroup` and start each group with a
+`GhostSelectLabel`. The label is the group's name for assistive technology, with no id to
+connect. It is not an option: the arrow keys and typing skip it. The trigger shows
+the chosen option without its group, so write option names that are clear alone.
+
 ## Multiple selection {#multiple-selection}
 
 Add `multiple` to switch the root from `string | undefined` to a `string[]`

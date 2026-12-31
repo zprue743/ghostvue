@@ -94,6 +94,12 @@
       "title": "No choice and clearing",
       "description": "On-call form with a \"No backup\" option that has a value of its own, and a required owner with a clear button that brings the placeholder back.",
       "layer": "themed"
+    },
+    {
+      "id": "select/grouped",
+      "title": "Grouped options",
+      "description": "Region picker whose options are grouped by area, each group named by its label.",
+      "layer": "themed"
     }
   ]
 }

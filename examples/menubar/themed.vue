@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 
 import {
   GhostButton,
@@ -7,6 +7,7 @@ import {
   GhostMenubar,
   GhostMenubarCheckboxItem,
   GhostMenubarContent,
+  GhostMenubarGroup,
   GhostMenubarItem,
   GhostMenubarLabel,
   GhostMenubarMenu,
@@ -20,6 +21,10 @@ import {
 } from '@ghostvue/themes'
 
 type LayoutMode = 'comfortable' | 'compact'
+
+// Each label in the View menu names the group of items below it.
+const editorId = useId()
+const densityId = useId()
 
 const wordWrap = ref(true)
 const lineNumbers = ref(true)
@@ -130,16 +135,19 @@ function setLayout(value: string): void {
               View
             </GhostMenubarTrigger>
             <GhostMenubarContent aria-label="View" :offset="6">
-              <GhostMenubarLabel>Editor</GhostMenubarLabel>
-              <GhostMenubarCheckboxItem v-model:checked="wordWrap">
-                Word wrap
-              </GhostMenubarCheckboxItem>
-              <GhostMenubarCheckboxItem v-model:checked="lineNumbers">
-                Line numbers
-              </GhostMenubarCheckboxItem>
+              <GhostMenubarGroup :aria-labelledby="editorId">
+                <GhostMenubarLabel :id="editorId">Editor</GhostMenubarLabel>
+                <GhostMenubarCheckboxItem v-model:checked="wordWrap">
+                  Word wrap
+                </GhostMenubarCheckboxItem>
+                <GhostMenubarCheckboxItem v-model:checked="lineNumbers">
+                  Line numbers
+                </GhostMenubarCheckboxItem>
+              </GhostMenubarGroup>
               <GhostMenubarSeparator decorative />
-              <GhostMenubarLabel>Density</GhostMenubarLabel>
+              <GhostMenubarLabel :id="densityId">Density</GhostMenubarLabel>
               <GhostMenubarRadioGroup
+                :aria-labelledby="densityId"
                 :model-value="layout"
                 @update:model-value="setLayout"
               >
