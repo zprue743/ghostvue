@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       expected_version:
-        description: Exact version committed in all six package manifests (X.Y.Z).
+        description: Exact version committed in all six package manifests (X.Y.Z, or X.Y.Z-rc.N for a candidate).
         required: true
         type: string
 
@@ -18,6 +18,7 @@ jobs:
   validate:
     # Expressions cannot match a pattern, so this admits any release/*.x
     # branch and distributionTag() enforces release/X.Y.x with an X.Y.Z > X.Y.0.
+    # It also limits candidates (X.Y.Z-rc.N) to master.
     if: github.repository == 'zprue743/ghostvue' && (github.ref == 'refs/heads/master' || (startsWith(github.ref, 'refs/heads/release/') && endsWith(github.ref, '.x')))
     runs-on: ubuntu-latest
     permissions:
@@ -120,7 +121,8 @@ jobs:
 
   docs:
     needs: github-release
-    if: github.ref == 'refs/heads/master' && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'
+    # A candidate has a hyphen in its version and leaves the live docs alone.
+    if: github.ref == 'refs/heads/master' && !contains(inputs.expected_version, '-') && vars.VERCEL_DOCS_RELEASE_DEPLOY == 'true'
     permissions:
       contents: read
     uses: ./.github/workflows/deploy-docs.yml

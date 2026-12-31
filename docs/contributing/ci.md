@@ -243,7 +243,8 @@ prebuilt deployment. The staged deployment must pass clean URL, redirect, and
 `llms.txt` checks before the workflow moves the production domains. It promotes
 through the Vercel REST API rather than `vercel promote`, and the job passes only
 once `ghostvue.dev` serves the promoted deployment. Maintenance
-releases use their own npm tag and leave the main docs site on `latest`.
+releases and [release candidates](./releases.md#release-candidates) use their own
+npm tags and leave the main docs site on `latest`.
 
 In GitHub Actions, use **Deploy GhostVue docs → Run workflow** on `master`.
 
@@ -252,7 +253,8 @@ In GitHub Actions, use **Deploy GhostVue docs → Run workflow** on `master`.
 - `publish-latest` publishes the docs for npm `latest`, including after a failed
   release deployment.
 - `publish-master` publishes the selected `master` commit. Use it for a docs-only
-  correction or when you explicitly want the site to show unreleased work.
+  correction or when you explicitly want the site to show unreleased work, not
+  while `master` holds a release candidate.
 
 The workflow reads `VERCEL_TOKEN` from the `docs-production` environment, which
 allows deployments from `master`. The release workflow names `VERCEL_TOKEN` in
