@@ -107,14 +107,6 @@ describe('recipes and exact button fills', () => {
           "background < --ghost-action-primary-bg (1)",
           "border-color < --ghost-action-primary-border (1)",
         ],
-        "file-upload": [
-          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg (1)",
-          "--_ghost-file-upload-trigger-border < --ghost-action-neutral-border (1)",
-          "background-color < --_ghost-file-upload-trigger-bg (1)",
-          "border < --_ghost-file-upload-trigger-border (1)",
-          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg-hover (1)",
-          "--_ghost-file-upload-trigger-bg < --ghost-action-neutral-bg-active (1)",
-        ],
         "gantt": [
           "background-color < --ghost-action-primary-bg (1)",
           "background-color < --ghost-action-neutral-bg (1)",

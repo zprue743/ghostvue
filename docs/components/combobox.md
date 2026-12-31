@@ -205,8 +205,10 @@ The `virtualized` prop has no effect and is deprecated.
 The themed input shows a muted placeholder, a stronger border on hover, the
 token focus ring for keyboard focus and while the list is open, a danger
 border with `aria-invalid`, and the disabled action tokens. None of these
-states change the control's size. Each selected option has a bar at its start edge, so it
-stays easy to find while another option is highlighted.
+states change the control's size. The selected option has a bar at its start edge, so it
+stays easy to find while another option is highlighted. With `multiple`, each selected
+option has a check at its end edge instead, which you can
+[replace with your own mark](./select.md#option-checks).
 
 ### Size {#size}
 

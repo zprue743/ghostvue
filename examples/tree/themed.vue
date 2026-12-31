@@ -52,7 +52,7 @@ const direction = ref<GhostTreeDirection>('ltr')
               data-testid="components-chevron"
               @click.stop
             >
-              <span class="chevron" :data-open="expanded">›</span>
+              <span class="chevron" :data-open="expanded"></span>
             </GhostTreeTrigger>
             <span>Components</span>
           </GhostTreeTrigger>
@@ -78,7 +78,7 @@ const direction = ref<GhostTreeDirection>('ltr')
                     aria-hidden="true"
                     @click.stop
                   >
-                    <span class="chevron" :data-open="formsExpanded">›</span>
+                    <span class="chevron" :data-open="formsExpanded"></span>
                   </GhostTreeTrigger>
                   <span>Forms</span>
                 </GhostTreeTrigger>
@@ -173,11 +173,26 @@ const direction = ref<GhostTreeDirection>('ltr')
   overflow-wrap: anywhere;
 }
 
-.chevron[data-open='true'] {
+.chevron {
+  block-size: var(--ghost-action-icon-size);
+  flex: none;
+  inline-size: var(--ghost-action-icon-size);
+}
+
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.chevron[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .chevron[data-open='false'] {
   rotate: 90deg;
 }
 
-.themed-tree[data-dir='rtl'] .chevron:not([data-open='true']) {
-  scale: -1 1;
+.chevron[data-open='true'] {
+  rotate: 0deg;
 }
 </style>

@@ -172,7 +172,35 @@ danger border, and a disabled trigger uses the disabled action tokens. Hover
 changes only colors, so the control never shifts. In the list, long option
 labels wrap and hovered options get a light tint. The selected option has a
 muted fill, medium weight and a bar at its start edge, so it stays easy to find
-while you point at another row.
+while you point at another row. With `multiple`, a chosen option has a
+[check](#option-checks) instead.
+
+### Checks for several choices {#option-checks}
+
+With `multiple`, a chosen option has a muted fill and a check at its end edge. Every
+option keeps the space for it, so a label does not move when you choose its option,
+and a long label wraps beside the check. The check is painted: it adds no text, and
+`aria-selected` carries the state for assistive technology. The themed
+[listbox](./listbox.md) and [combobox](./combobox.md) work the same way.
+
+- **Use your own mark** in a direct child with `data-part="item-indicator"`. The
+  default check and its space are then gone for that option. Keep the element while
+  the option is not chosen, and change only its content:
+
+  ```vue
+  <GhostSelectOption v-for="label in labels" :key="label" :value="label">
+    {{ label }}
+    <span
+      data-part="item-indicator"
+      aria-hidden="true"
+      style="inline-size: 1em; margin-inline-start: auto"
+    >
+      {{ chosen.includes(label) ? '★' : '' }}
+    </span>
+  </GhostSelectOption>
+  ```
+
+- **Remove the check** with `content: none` on the option's `::after`.
 
 ### List size and position {#list-size-and-position}
 

@@ -8,6 +8,12 @@ import {
 
 import type { GhostThemedPolymorphicComponent } from './themed-component'
 
+/** Another GhostVue control, such as GhostButton, keeps its own look. */
+function isGhostControl(host: GhostCollapsibleTriggerElement): boolean {
+  if (typeof host === 'string') return false
+  return /^Ghost[A-Z]/u.test(host.name ?? '')
+}
+
 const GhostCollapsibleTriggerComponent = defineComponent({
   name: 'GhostCollapsibleTrigger',
   inheritAttrs: false,
@@ -46,6 +52,8 @@ const GhostCollapsibleTriggerComponent = defineComponent({
         {
           ...attrs,
           ref: inner,
+          // Private: tells the recipe that this trigger may have its mark.
+          'data-disclosure': isGhostControl(props.as) ? undefined : '',
           as: props.as,
           disabled: props.disabled,
         },

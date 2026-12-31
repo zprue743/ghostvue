@@ -18,6 +18,29 @@ A controlled `v-model:open` disclosure toggles a verification checklist inside a
 current state, and the rows adapt to the preview width with
 a container query.
 
+The open panel comes right after its trigger, so the two share one frame. With a
+grid or flex gap around them, wrap both in one element, or use the
+[plain variant](#plain-variant).
+
+## Replace the chevron {#disclosure-mark}
+
+A themed trigger has a chevron at its end. It points down while the panel is
+closed and turns when it opens, without motion if the reader asked for less. It
+has no text, so the trigger keeps its name.
+
+For a mark of your own, put it directly inside the trigger with
+`data-part="expand-indicator"`. That removes the chevron:
+
+```vue
+<GhostCollapsibleTrigger>
+  Delivery details
+  <MyPlusMinus data-part="expand-indicator" aria-hidden="true" />
+</GhostCollapsibleTrigger>
+```
+
+A trigger that is another themed control, such as `:as="GhostButton"`, has no
+chevron.
+
 ## Show details in place {#in-flow-details}
 
 <GhostExample id="collapsible/shipment-history" />
@@ -61,16 +84,17 @@ tokens. Optional height transitions respect `prefers-reduced-motion`; set
 
 `GhostCollapsible` renders no element, so a `class` or `style` on it is dropped.
 To space or align the trigger and the panel as one block, put an element of your
-own inside it and style that:
+own inside it and style that. Use a `plain` panel when there is a gap, because an
+open framed panel is drawn as the lower half of its trigger:
 
 ```vue
 <template>
   <GhostCollapsible>
     <div class="details">
       <GhostCollapsibleTrigger>Show details</GhostCollapsibleTrigger>
-      <GhostCollapsibleContent
-        >Ships from the north depot.</GhostCollapsibleContent
-      >
+      <GhostCollapsibleContent variant="plain">
+        Ships from the north depot.
+      </GhostCollapsibleContent>
     </div>
   </GhostCollapsible>
 </template>
