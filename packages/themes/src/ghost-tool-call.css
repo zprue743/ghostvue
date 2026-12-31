@@ -92,11 +92,12 @@
     rotate: 180deg;
   }
 
+  /* The content panel has one inner shell for its open animation. */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-tool-call
       > [data-part='content']
-      > [data-part='content-inner']
+      > *
       > [data-part='payload']
   ) {
     display: grid;
@@ -112,9 +113,9 @@
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call
         > [data-part='content']
-        > [data-part='content-inner']
+        > *
         > [data-part='payload']
-        > :is([data-part='input'], [data-part='output'])
+        > [data-part]
     )
     > .ghost-code-block {
     background-color: var(--ghost-surface-muted-bg);
@@ -125,9 +126,9 @@
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call
         > [data-part='content']
-        > [data-part='content-inner']
+        > *
         > [data-part='payload']
-        > :is([data-part='input'], [data-part='output'])
+        > [data-part]
         > .ghost-code-block
     )
     > [data-part='header'] {
@@ -140,9 +141,9 @@
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call
         > [data-part='content']
-        > [data-part='content-inner']
+        > *
         > [data-part='payload']
-        > :is([data-part='input'], [data-part='output'])
+        > [data-part]
         > .ghost-code-block
     )
     > [data-part='viewport'] {
@@ -156,14 +157,14 @@
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call
         > [data-part='content']
-        > [data-part='content-inner']
+        > *
         > [data-part='payload']
         > [data-part='input']
         > .ghost-code-block,
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-tool-call[data-status='failed']
         > [data-part='content']
-        > [data-part='content-inner']
+        > *
         > [data-part='payload']
         > [data-part='output']
         > .ghost-code-block
@@ -180,8 +181,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--ghost-space-gap-sm);
-    padding-block-end: var(--ghost-space-inset-xs);
-    padding-inline: var(--ghost-space-inset-xs);
+    padding: 0 var(--ghost-space-inset-xs) var(--ghost-space-inset-xs);
   }
 
   /* When the payload is closed its padding cannot separate the trigger
@@ -225,11 +225,9 @@
         .ghost-tool-call
         > [data-part='trigger']
     ) {
-      transition:
-        background-color var(--ghost-motion-duration-fast)
-          var(--ghost-motion-easing-standard),
-        border-color var(--ghost-motion-duration-fast)
-          var(--ghost-motion-easing-standard);
+      transition-property: background-color, border-color;
+      transition-duration: var(--ghost-motion-duration-fast);
+      transition-timing-function: var(--ghost-motion-easing-standard);
     }
 
     :where(
