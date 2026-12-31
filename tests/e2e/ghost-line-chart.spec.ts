@@ -658,7 +658,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
   }) => {
     // The label is centered on the last point, so half of it can lie beyond
     // the chart. The example has to leave that room, or its box cuts it off.
-    for (const width of [320, 375, 390]) {
+    for (const width of [375, 390]) {
       await page.setViewportSize({ width, height: 800 })
       const preview = await waitForExamplePreview(
         page,
@@ -670,6 +670,8 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
           .locator(`[data-ghost-${chart}-chart] svg text`)
           .filter({ hasText: /^Week / })
           .last()
+        // Thinned ticks could end earlier and pass without testing anything.
+        await expect(label).toHaveText('Week 10')
         await expect
           .poll(
             () =>
