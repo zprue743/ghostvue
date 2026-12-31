@@ -466,12 +466,19 @@
        * A condition right after another one hides its labels: the first of the
        * run shows them as column heads. They stay in the page and still name
        * the controls. A condition with an issue, or with a From and a To,
-       * keeps them in sight.
+       * keeps them in sight, and so does one with a value when the conditions
+       * above it have none ("is empty"), because nothing heads its column.
        */
       &
         :where([data-part='group'][data-depth])
         > :where([data-part='children'])
-        > :where(li:has(> [data-part='rule']) + li)
+        > :where(
+          li:has(> [data-part='rule'])
+            + li:not(:has(> [data-part='rule'] > [data-part='value'])),
+          li:has(> [data-part='rule'] > [data-part='value']) + li,
+          li:has(> [data-part='rule'] > [data-part='value'])
+            ~ li:not(li:has(> [data-part='group']) ~ li)
+        )
         > :where(
           [data-part='rule']:not(
             [data-invalid],
@@ -484,7 +491,13 @@
       &
         :where([data-part='group'][data-depth])
         > :where([data-part='children'])
-        > :where(li:has(> [data-part='rule']) + li)
+        > :where(
+          li:has(> [data-part='rule'])
+            + li:not(:has(> [data-part='rule'] > [data-part='value'])),
+          li:has(> [data-part='rule'] > [data-part='value']) + li,
+          li:has(> [data-part='rule'] > [data-part='value'])
+            ~ li:not(li:has(> [data-part='group']) ~ li)
+        )
         > :where(
           [data-part='rule']:not(
             [data-invalid],

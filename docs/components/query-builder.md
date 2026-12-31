@@ -903,7 +903,8 @@ In 0.9.0 and earlier, import it after
   "Operator" and "Value", like column heads, and so does the first one after a
   nested group. The other labels are hidden from sight but still name their
   controls. A condition with an issue, or with a From and a To, always shows
-  its labels. See [Labels on every row](#labels-on-every-row).
+  its labels. So does the first condition with a value, when the ones above it
+  have none ("is missing"). See [Labels on every row](#labels-on-every-row).
 - **States.** No state relies on color alone, including under forced
   colors. A negated group has a double rule at its inline start, a condition
   or group with an issue a thick double danger bar with its issue next to the

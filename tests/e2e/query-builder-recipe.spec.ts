@@ -562,6 +562,42 @@ test.describe('Query builder recipe labels and columns @component:GhostQueryBuil
     await expect(builder).toBeVisible()
   })
 
+  test('a value under conditions without one still has a visible label', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const builder = await openRecipe(page, playgroundUrl)
+    const nested = group(builder, 2)
+    const choose = async (index: number, part: string, option: string) => {
+      await conditions(nested)
+        .nth(index)
+        .getByRole('combobox', { name: part })
+        .click()
+      await page.getByRole('option', { name: option, exact: true }).click()
+    }
+    await nested.locator('> [data-part="add-rule"]').click()
+    await choose(2, 'Field', 'Status')
+    await choose(2, 'Value', 'Open')
+    await expect(conditions(nested)).toHaveCount(3)
+    expect(await shownLabels(conditions(nested).nth(2))).toEqual([])
+
+    // A first condition without a value heads two columns only.
+    await choose(0, 'Operator', 'is missing')
+    expect(await shownLabels(conditions(nested).nth(0))).toEqual([
+      'Field',
+      'Operator',
+    ])
+    expect(await shownLabels(conditions(nested).nth(1))).toEqual(allLabels)
+    expect(await shownLabels(conditions(nested).nth(2))).toEqual([])
+
+    // One between two others changes nothing: the column has its label.
+    await choose(0, 'Operator', 'is')
+    await choose(1, 'Operator', 'is missing')
+    expect(await shownLabels(conditions(nested).nth(0))).toEqual(allLabels)
+    expect(await shownLabels(conditions(nested).nth(1))).toEqual([])
+    expect(await shownLabels(conditions(nested).nth(2))).toEqual([])
+  })
+
   test('a condition with an issue shows its labels, and the controls of the others stay in line', async ({
     page,
     playgroundUrl,
