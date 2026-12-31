@@ -10,6 +10,24 @@ A chat that needs neither files nor Stop does not need this component. The
 [streaming chat](./chat-message.md#build-a-chat) builds its input from a form,
 a text area and a button.
 
+## Try the deployment assistant {#assistant}
+
+Send the suggested question to check a Tideline rollout. Open the request to see
+which metrics it needs, then approve or reject it. You can keep typing the next
+question while you wait. The demo simulates every request locally.
+
+<GhostExample id="prompt-composer/assistant" />
+
+The app keeps one [message](./chat-message.md) per reply. The first
+[progress summary](./reasoning.md) replaces the typing dots. A
+[tool call](./tool-call.md) waits for approval before the answer streams.
+Check the [citation](./citation.md) by focusing the marker, or use the source
+link below the answer on touch screens.
+
+Keep the log outside live regions. Announce the start, the approval request and
+the outcome once each. When you wire up a real tool, check the call ID and the
+exact input on the server before running it.
+
 ## Send and stop {#send-and-stop}
 
 <GhostExample id="prompt-composer/text-only" />

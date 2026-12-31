@@ -68,6 +68,97 @@ const paste = (field: Locator, names: string[], text: string) =>
   )
 
 test.describe('GhostPromptComposer', () => {
+  test('reads a tool request and its cited reply without interrupting the next draft @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    const reply = preview.getByRole('article', { name: 'Tideline' }).last()
+    const notice = preview.locator('section > [role="status"]')
+    const question = await field.inputValue()
+    await field.press('Enter')
+    await expect(
+      preview.getByRole('article', { name: 'You' }).last(),
+    ).toContainText(question)
+    await expect(notice).toHaveText('Tideline is replying')
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning in progress' }),
+    ).toHaveAttribute('aria-expanded', 'true')
+    await field.fill('And the previous release?')
+    await field.press('Enter')
+    await expect(notice).toHaveText('Approval needed to read request metrics')
+    await expect(field).toBeFocused()
+    await expect(
+      reply.getByText('checkout-api · us-east · since 14:08 UTC'),
+    ).toBeVisible()
+    const trigger = reply.getByRole('button', { name: /^Read request metrics/ })
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await reply
+      .getByRole('button', { name: 'Approve Read request metrics' })
+      .press('Space')
+    await expect(trigger).toBeFocused()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(reply).toContainText('Six of 12,000')
+    await expect(notice).not.toContainText('Six of')
+    await expect(notice).toHaveText('Tideline replied')
+    await expect(trigger).toBeFocused()
+    await expect(field).toHaveValue('And the previous release?')
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning' }),
+    ).toHaveAttribute('aria-expanded', 'false')
+    const marker = reply.getByRole('link', { name: /^Source 1: Error rates/ })
+    await marker.focus()
+    await expect(
+      page.getByRole('dialog', { name: /Error rates/ }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(marker).toBeFocused()
+    await expect(marker).toHaveAttribute('aria-expanded', 'false')
+    await expect(
+      reply.getByRole('link', { name: /^\[1\] Error rates/ }),
+    ).toHaveAttribute('href', 'https://tideline.example/checkout-api/traffic')
+  })
+
+  test('cancels an outstanding approval and rejects the next request independently', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const field = input(preview)
+    const requests = preview.getByRole('button', {
+      name: /^Read request metrics/,
+    })
+    await field.press('Enter')
+    await expect(requests).toHaveAccessibleName(/Needs approval/)
+    await field.fill('Check again')
+    await field.press('Tab')
+    await expect(stopButton(preview)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(field).toBeFocused()
+    await expect(requests).toHaveAccessibleName(/Cancelled/)
+    await expect(preview.getByText('Stopped', { exact: true })).toBeVisible()
+    await field.press('Enter')
+    await preview
+      .getByRole('button', { name: 'Reject Read request metrics' })
+      .press('Enter')
+    await expect(requests.last()).toBeFocused()
+    await expect(requests.last()).toHaveAccessibleName(/Rejected/)
+    await expect(preview.getByText(/No request data was read/)).toBeVisible()
+    await expect(
+      preview.getByRole('link', { name: /^Source 1: Error rates/ }),
+    ).toHaveCount(0)
+    await expectNoViolations(page, 'cancelled and rejected requests')
+  })
+
   test(
     'sends once with a held Enter, keeps the next draft, and hands focus back from Stop',
     { tag: '@cross-browser' },
