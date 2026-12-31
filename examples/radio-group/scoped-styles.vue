@@ -90,7 +90,7 @@ const plan = ref('team')
  * selector matches it.
  */
 .billing__plans {
-  gap: var(--ghost-space-gap-lg);
+  gap: calc(var(--ghost-space-gap-lg) + var(--ghost-space-gap-sm));
 }
 
 .billing__actions {
