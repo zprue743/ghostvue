@@ -181,6 +181,7 @@ async function clearSearch(): Promise<void> {
     v-model:selected-row-ids="selectedRowIds"
     v-model:expanded-row-ids="expandedRowIds"
     v-model:pagination="pagination"
+    class="invoices"
     :data="invoices"
     :columns="columns"
     :get-row-id="(row) => row.id"
@@ -298,10 +299,20 @@ async function clearSearch(): Promise<void> {
 </template>
 
 <style scoped>
-/* Tabular figures keep the decimal places aligned down the column. */
+/* Amounts end on one line, under their heading, so sizes compare at a glance. */
 .invoice-amount {
+  display: block;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.invoices :deep(th[data-column-id='amount']) {
+  text-align: end;
+}
+
+.invoices :deep(th[data-column-id='amount'] > button) {
+  justify-content: flex-end;
 }
 
 .invoice-detail {
