@@ -229,6 +229,7 @@ onBeforeUnmount(() => {
       display: grid;
       gap: var(--ghost-space-gap-md);
       grid-template-columns: minmax(0, 1fr);
+      margin-inline: auto;
       max-inline-size: 42rem;
     "
   >
