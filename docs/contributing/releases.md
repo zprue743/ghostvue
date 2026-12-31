@@ -417,7 +417,10 @@ npm install --save-exact @ghostvue/vue@1.0.0-rc.0 @ghostvue/themes@1.0.0-rc.0
 ```
 
 `@ghostvue/vue@next` gives the newest candidate. Without `--save-exact`, npm
-writes `^1.0.0-rc.0`, which also accepts later candidates and `1.0.0`.
+writes `^1.0.0-rc.0`, which also accepts later candidates and `1.0.0`. The
+packages depend on each other with the same kind of range, so a fresh install of
+an older candidate can bring in a newer `@ghostvue/core`. Ask testers to move to
+the newest candidate.
 
 The live docs describe the stable release, so send testers to the upgrade page
 on GitHub. Do not run **Deploy GhostVue docs** with `publish-master` while
@@ -430,8 +433,9 @@ Merge each fix with its Changeset as usual. Then, on a branch from `master`, run
 Changesets and gives `1.0.0-rc.1`. Without a new one it changes nothing.
 Continue with step 3 above. Publishing moves `next` to the new candidate.
 
-Replace a broken candidate with another one. A published version cannot be used
-again.
+Replace a broken candidate with another one, because a published version cannot
+be used again. If the repair needs no Changeset of its own, such as a fix to the
+build, add a patch Changeset that names it. Otherwise there is no new version.
 
 #### Publish the stable version
 
@@ -576,7 +580,7 @@ job before any other package changes.
   publish over the previously published versions", wait and rerun it again.
 - If finishing the release needs a code change, the version cannot be completed,
   because the new tarballs differ from the ones on npm. Release all six packages
-  as the next patch version instead.
+  as the next patch version instead, or as the next candidate.
 - If verification or GitHub release creation fails after upload, retry that
   job in the same run. Check an existing tag or draft before retrying if it
   conflicts with the published commit. Record the run and package links in

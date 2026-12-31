@@ -170,10 +170,11 @@ it('leaves out a sibling bump that Changesets lists without a heading', () => {
   const notes = notesFor({
     core: '### Patch Changes\n\n- abc: Fix a list',
     vue: '### Patch Changes\n\n- @ghostvue/core@0.9.0',
+    nuxt: '### Patch Changes\n\n- @ghostvue/themes@0.9.0\n  - @ghostvue/vue@0.9.0',
   })
 
   expect(notes).toContain('- abc: Fix a list')
-  expect(notes).not.toContain('- @ghostvue/core@0.9.0')
+  expect(notes).not.toContain('- @ghostvue/')
 })
 
 it('links to the changelogs when the notes are too long for GitHub', () => {

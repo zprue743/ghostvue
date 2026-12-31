@@ -52,7 +52,8 @@ export function releaseNotes({ intro, packages, version, changelogUrl }) {
   const parsed = packages.map(({ name, directory, section }) => {
     const blocks = changelogBlocks(section).filter(
       ({ text }) =>
-        !/^- (?:Updated dependencies|@ghostvue\/\S+@\S+$)/.test(text),
+        !text.startsWith('- Updated dependencies') &&
+        !/^(?:\s*- @ghostvue\/\S+@\S+)+$/.test(text),
     )
     for (const { heading, text } of blocks) {
       if (heading) continue
