@@ -267,7 +267,9 @@ function jumpToLatest(event: MouseEvent): void {
               </template>
               <template #header>
                 <span class="chat__author">{{ entry.author }}</span>
-                <time :datetime="entry.at">{{ formatTime(entry.at) }}</time>
+                <time :datetime="entry.at" dir="auto">{{
+                  formatTime(entry.at)
+                }}</time>
               </template>
               <GhostReasoning
                 v-if="entry.steps.length"
@@ -286,7 +288,9 @@ function jumpToLatest(event: MouseEvent): void {
               <template v-if="entry.failed" #footer>
                 <GhostInlineAlert tone="danger">
                   <template #message>
-                    Reply interrupted. Ask again to get the full answer.
+                    <bdi
+                      >Reply interrupted. Ask again to get the full answer.</bdi
+                    >
                   </template>
                 </GhostInlineAlert>
               </template>

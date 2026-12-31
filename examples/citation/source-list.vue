@@ -31,7 +31,7 @@ const headingId = useId()
 
 <template>
   <div class="cited">
-    <p>
+    <p dir="auto">
       The tower is 330 m tall <GhostCitation v-bind="tower" /> and had 6.3
       million visitors in 2024 <GhostCitation v-bind="visitors" />. It is
       repainted about every seven years <GhostCitation v-bind="paint" />, which

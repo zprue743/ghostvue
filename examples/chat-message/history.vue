@@ -183,7 +183,7 @@ function retract(): void {
 
 <template>
   <div class="chat-history">
-    <p class="chat-history__note">All times are in UTC.</p>
+    <p class="chat-history__note"><bdi>All times are in UTC.</bdi></p>
     <section v-for="day in days" :key="day.name">
       <h2 class="chat-history__day">{{ day.name }}</h2>
       <ol class="chat-history__messages" role="list">
@@ -225,9 +225,9 @@ function retract(): void {
                 >
                   <span class="chat-history__arrow" aria-hidden="true">←</span>
                 </GhostButton>
-                <span
+                <bdi
                   >{{ shownIndex(message) + 1 }} of
-                  {{ message.versions.length }}</span
+                  {{ message.versions.length }}</bdi
                 >
                 <GhostButton
                   icon-only

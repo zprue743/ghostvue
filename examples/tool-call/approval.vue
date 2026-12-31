@@ -116,11 +116,13 @@ onBeforeUnmount(() => {
       <template #label>{{ label }}</template>
       <template #footer>
         <p v-if="problem" class="tool-call-approval__problem">
-          {{ problem }}
+          <bdi>{{ problem }}</bdi>
         </p>
       </template>
     </GhostToolCall>
-    <p v-if="answer" class="tool-call-approval__answer">{{ answer }}</p>
+    <p v-if="answer" class="tool-call-approval__answer">
+      <bdi>{{ answer }}</bdi>
+    </p>
     <p role="status" class="tool-call-approval__status">{{ announcement }}</p>
   </div>
 </template>

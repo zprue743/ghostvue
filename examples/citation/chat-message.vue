@@ -75,10 +75,12 @@ function answerAgain() {
         <GhostAvatar name="Assistant" size="sm" aria-hidden="true" />
       </template>
       <template #header>Assistant</template>
-      <template v-for="(part, position) in reply.parts" :key="position">
-        <template v-if="typeof part === 'string'">{{ part }}</template>
-        <GhostCitation v-else v-bind="part" target="_blank" />
-      </template>
+      <bdi>
+        <template v-for="(part, position) in reply.parts" :key="position">
+          <template v-if="typeof part === 'string'">{{ part }}</template>
+          <GhostCitation v-else v-bind="part" target="_blank" />
+        </template>
+      </bdi>
       <template #footer>
         <ol class="cited-reply__sources" aria-label="Sources">
           <li v-for="source in sources" :key="source.index">

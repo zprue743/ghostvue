@@ -43,7 +43,9 @@ function toggleAll(): void {
           <li v-for="step in reply.steps" :key="step">{{ step }}</li>
         </ul>
       </GhostReasoning>
-      <p class="reasoning-history__text">{{ reply.text }}</p>
+      <p class="reasoning-history__text">
+        <bdi>{{ reply.text }}</bdi>
+      </p>
     </article>
   </div>
 </template>

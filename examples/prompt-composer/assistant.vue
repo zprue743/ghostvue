@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
                     "
                   >
                     <div v-for="step in message.steps" :key="step">
-                      {{ step }}
+                      <bdi>{{ step }}</bdi>
                     </div>
                   </GhostReasoning>
                   <GhostToolCall
@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
                     @decide="decide"
                   />
                 </div>
-                <p v-if="message.text">
+                <p v-if="message.text" dir="auto">
                   {{ message.text }}
                   <GhostCitation
                     v-if="message.source"
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
                   :href="message.source.href"
                   target="_blank"
                 >
-                  [1] {{ message.source.title }}
+                  <bdi>[1] {{ message.source.title }}</bdi>
                 </GhostLink>
                 <span v-else>Stopped</span>
               </template>

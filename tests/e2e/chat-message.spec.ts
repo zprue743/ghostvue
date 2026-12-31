@@ -793,6 +793,25 @@ test.describe('GhostChatMessage days, groups and versions', () => {
     }
   }
 
+  test('keeps a version number in reading order when the controls mirror', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { previous, next, reply } = await openHistory(page, playgroundUrl)
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    await previous.press('Enter')
+    await expect(previous).toBeFocused()
+    await expect(reply.getByText('2 of 3', { exact: true })).toHaveCSS(
+      'direction',
+      'ltr',
+    )
+    expect((await previous.boundingBox())?.x).toBeGreaterThan(
+      (await next.boundingBox())?.x ?? 0,
+    )
+  })
+
   test('switches versions by keyboard, keeps focus at the ends, and announces the position @cross-browser', async ({
     page,
     playgroundUrl,

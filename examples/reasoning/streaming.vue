@@ -68,7 +68,9 @@ onBeforeUnmount(() => {
           <li v-for="step in steps" :key="step.id">{{ step.text }}</li>
         </ul>
       </GhostReasoning>
-      <p v-if="answer" class="reasoning-demo__answer">{{ answer }}</p>
+      <p v-if="answer" class="reasoning-demo__answer">
+        <bdi>{{ answer }}</bdi>
+      </p>
     </div>
   </div>
 </template>
