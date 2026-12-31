@@ -52,6 +52,12 @@
     --_ghost-tabs-trigger-padding-inline: var(
       --ghost-control-size-md-padding-inline
     );
+
+    /* Tabs, or what an app wraps around them. A label wider than the strip wraps. */
+    & > * {
+      flex: none;
+      max-inline-size: 100%;
+    }
   }
 
   :where(
@@ -93,6 +99,11 @@
       var(--ghost-border-default);
     flex-direction: column;
     overflow: visible;
+
+    /* Room for the tabs to reach over the line. */
+    & > * {
+      max-inline-size: none;
+    }
   }
 
   :where(
@@ -107,7 +118,6 @@
     box-sizing: border-box;
     color: var(--ghost-text-muted);
     cursor: pointer;
-    flex: none;
     font: inherit;
     /* The fallbacks cover a trigger rendered outside a themed list. */
     font-size: var(
@@ -176,7 +186,7 @@
       :is(.ghost-theme, .ghost-themed-scope) .ghost-tabs-list,
       .ghost-tabs-list[data-themed]
     ):where([aria-orientation='vertical'])
-    > :where(.ghost-tabs-trigger) {
+    :where(.ghost-tabs-trigger) {
     border-start-end-radius: 0;
     border-end-start-radius: var(--ghost-radius-md);
     /* Over the hairline, which is the border of the list. */
@@ -284,6 +294,11 @@
         animation: ghost-tabs-fade linear both
           var(--_ghost-tabs-fade-direction, normal);
         animation-timeline: scroll(self inline);
+
+        /* It scrolls down, if at all. */
+        &:where([aria-orientation='vertical']) {
+          animation: none;
+        }
       }
 
       /* The nearest `dir` decides, as in ghost-carousel.css. */

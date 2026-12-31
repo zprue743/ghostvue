@@ -101,6 +101,10 @@ test.describe('Themed stepper lines @component:GhostStepper', () => {
       async ({ page, playgroundUrl }) => {
         await openLines(page, playgroundUrl, dir)
         await expectConnected(page)
+        // The label of the current step has more than one line.
+        for (const line of await measure(page, 'wrapped narrow')) {
+          expect(Math.abs(line.offset)).toBeLessThan(0.6)
+        }
       },
     )
   }

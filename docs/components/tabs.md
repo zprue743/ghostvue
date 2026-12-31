@@ -73,10 +73,12 @@ out where more tabs follow, unless the user prefers reduced motion.
 - In a flex or grid parent, give the element around the list
   `min-inline-size: 0`. Otherwise the parent grows with the tabs and there is
   nothing to scroll.
-- To let the tabs wrap onto more rows, set `flex-wrap: wrap` on
+- A tab that is wider than the strip breaks its label. To let the tabs wrap onto
+  more rows, set `flex-wrap: wrap` on
   `GhostTabsList`. The arrow keys follow the order in the document.
 - The headless list from `@ghostvue/vue` does not scroll to the selected tab,
-  even with the styles of the theme.
+  even with the styles of the theme. Give it `tabindex="-1"` there, as the themed
+  list has: Firefox makes a box that scrolls a stop for `Tab`.
 
 ## Inside a card or code block {#plain-variant}
 

@@ -200,6 +200,100 @@ test.describe('Themed tab strip @component:GhostTabs', () => {
     }
   })
 
+  test('a tab wider than a strip that wraps breaks its label', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 700 })
+    const strip = await openStrip(page, playgroundUrl)
+    const tab = strip.getByRole('tab', { name: 'May' })
+    await tab.evaluate((element) => {
+      element.textContent = 'May, with all reports of the first five months'
+    })
+    expect(
+      await tab.evaluate(
+        (element) =>
+          element.getBoundingClientRect().width <=
+          (element.parentElement?.clientWidth ?? 0) + 0.5,
+      ),
+    ).toBe(true)
+  })
+
+  test(
+    'the active tab stays in view when tabs before it grow, unless the user scrolled away',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      await page.setViewportSize({ width: 375, height: 700 })
+      const strip = await openStrip(page, playgroundUrl)
+      const active = strip.getByRole('tab', { name: 'October' })
+      const grow = () =>
+        strip
+          .getByRole('tab')
+          .first()
+          .evaluate((element: HTMLElement) => {
+            element.style.inlineSize = `${String(element.offsetWidth + 120)}px`
+          })
+      await expect.poll(() => isInStrip(active)).toBe(true)
+      await grow()
+      await expect.poll(() => isInStrip(active)).toBe(true)
+
+      const offset = () => strip.evaluate((element) => element.scrollLeft)
+      await strip.evaluate(async (element) => {
+        await new Promise((resolve) => {
+          element.addEventListener('scroll', resolve, { once: true })
+          element.scrollLeft = 0
+        })
+      })
+      await grow()
+      // Two frames, in which the observer would have moved the strip.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          }),
+      )
+      expect(await offset()).toBe(0)
+    },
+  )
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`${dir}: a long strip fades out where more tabs follow`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.setViewportSize({ width: 375, height: 700 })
+      const strip = await openStrip(page, playgroundUrl, dir)
+      const mask = (list: Locator) =>
+        list.evaluate((element) => {
+          const { maskImage, maskPosition } = getComputedStyle(element)
+          // Browsers round the scroll offset to whole pixels.
+          return maskImage === 'none'
+            ? 'none'
+            : `${String(Math.round(parseFloat(maskPosition)))}%`
+        })
+      // 0% hides the left end of the mask, which is the end that fades.
+      await strip.getByRole('tab', { name: 'October' }).focus()
+      await page.keyboard.press('Home')
+      await expect.poll(() => mask(strip)).toBe(dir === 'ltr' ? '100%' : '0%')
+      await page.keyboard.press('End')
+      await expect.poll(() => mask(strip)).toBe(dir === 'ltr' ? '0%' : '100%')
+
+      // A strip that fits, and a vertical one that scrolls down.
+      await page.setViewportSize({ width: 700, height: 700 })
+      expect(await mask(page.getByTestId('horizontal'))).toBe('none')
+      const vertical = page.getByTestId('vertical')
+      await vertical.evaluate((element: HTMLElement) => {
+        element.style.blockSize = '5rem'
+        element.style.overflowY = 'auto'
+      })
+      expect(await mask(vertical)).toBe('none')
+
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      expect(await mask(strip)).toBe('none')
+    })
+  }
+
   test('the strip passes axe', async ({ page, playgroundUrl }) => {
     await page.setViewportSize({ width: 375, height: 700 })
     await waitForExamplePreview(page, playgroundUrl, 'tabs/themed')

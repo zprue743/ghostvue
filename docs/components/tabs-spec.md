@@ -338,8 +338,8 @@ Pointer activation on triggers selects tabs; no separate gesture model.
 
 No document-level listeners. While mounted, each list has `keydown`,
 `focusin`, and `focusout` listeners and one `MutationObserver` on the list
-element. The themed list has a second `MutationObserver` and a `ResizeObserver`,
-which keep the active tab [in view](#tabs-baseline-amendment).
+element. The themed list has a second `MutationObserver`, a `ResizeObserver` and a
+`scroll` listener, which keep the active tab [in view](#tabs-baseline-amendment).
 
 ## Composition
 

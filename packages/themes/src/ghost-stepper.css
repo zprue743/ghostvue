@@ -88,7 +88,8 @@
       .ghost-stepper-item
       > .ghost-stepper-trigger
   ) {
-    align-items: center;
+    /* The circle stays beside the first line of a label that wraps. */
+    align-items: flex-start;
     appearance: none;
     background: transparent;
     border: 0;
@@ -184,6 +185,7 @@
     inline-size: var(--_ghost-stepper-indicator-size);
     justify-content: center;
     line-height: 1;
+    margin-block-start: var(--_ghost-stepper-inset);
   }
 
   :where(
@@ -239,6 +241,10 @@
       > .ghost-stepper-label
   ) {
     overflow-wrap: break-word;
+    padding-block: calc(
+      (var(--_ghost-stepper-min-size) - 1em * var(--ghost-action-label-line)) /
+        2
+    );
   }
 
   :where(
@@ -270,11 +276,15 @@
       .ghost-stepper-item
       > .ghost-stepper-separator
   ) {
-    align-self: center;
+    align-self: start;
     background-color: var(--_ghost-stepper-line);
     block-size: var(--_ghost-stepper-line-width);
     border-radius: var(--ghost-radius-pill);
     grid-area: separator;
+    /* The middle of the circles. */
+    margin-block-start: calc(
+      (var(--_ghost-stepper-min-size) - var(--_ghost-stepper-line-width)) / 2
+    );
     margin-inline: var(--_ghost-stepper-line-start, 0)
       calc(
         var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-trigger-padding)
@@ -320,25 +330,6 @@
 
     &:not(:last-child) {
       padding-block-end: var(--ghost-space-gap-lg);
-    }
-
-    /* The circle stays beside the first line of a label that wraps. */
-    & > :where(.ghost-stepper-trigger) {
-      align-items: flex-start;
-
-      & > :where(.ghost-stepper-indicator) {
-        margin-block-start: var(--_ghost-stepper-inset);
-      }
-
-      & > :where(.ghost-stepper-label) {
-        padding-block: calc(
-          (
-              var(--_ghost-stepper-min-size) - 1em *
-                var(--ghost-action-label-line)
-            ) /
-            2
-        );
-      }
     }
 
     & > :where(.ghost-stepper-separator) {

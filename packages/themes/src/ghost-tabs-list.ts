@@ -17,11 +17,22 @@ export type GhostTabsListSize = 'sm' | 'md' | 'lg'
 
 /**
  * Keeps the active tab in view in a strip that is longer than its container:
- * at the start, after a change of the active tab and when the width changes.
- * `scrollIntoView` would scroll the page too, so this moves the list alone.
+ * at the start, after a change of the active tab and when the list or a tab
+ * gets another size. `scrollIntoView` would scroll the page too, so this moves
+ * the list alone.
  */
 function followActiveTab(list: HTMLElement): () => void {
   let active: Element | null = null
+  // Not after the user scrolled the active tab away.
+  let follow = true
+
+  function isVisible(): boolean {
+    if (!active) return false
+    const box = list.getBoundingClientRect()
+    const tab = active.getBoundingClientRect()
+    // Browsers round the scroll offset to whole pixels.
+    return tab.left > box.left - 1 && tab.right < box.right + 1
+  }
 
   function reveal(): void {
     if (!active) return
@@ -37,29 +48,42 @@ function followActiveTab(list: HTMLElement): () => void {
     else if (after > 0) list.scrollLeft += Math.min(after, before)
   }
 
-  // Only another active tab moves the strip. Closing or renaming a different
-  // one leaves it where the user scrolled it.
+  function keep(): void {
+    if (follow && !isVisible()) reveal()
+  }
+
+  function onScroll(): void {
+    follow = isVisible()
+  }
+
+  // A tab that gets a count or another language moves the ones after it.
+  const size =
+    typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(keep)
+  size?.observe(list)
+
   function update(): void {
+    for (const tab of list.querySelectorAll('[role="tab"]')) size?.observe(tab)
     const next = list.querySelector('[role="tab"][aria-selected="true"]')
-    if (next === active) return
+    if (next === active) {
+      keep()
+      return
+    }
     active = next
+    follow = true
     reveal()
   }
 
   update()
+  list.addEventListener('scroll', onScroll, { passive: true })
   const selection = new MutationObserver(update)
   selection.observe(list, {
     attributeFilter: ['aria-selected'],
     childList: true,
     subtree: true,
   })
-  const size =
-    typeof ResizeObserver === 'undefined'
-      ? undefined
-      : new ResizeObserver(reveal)
-  size?.observe(list)
 
   return () => {
+    list.removeEventListener('scroll', onScroll)
     selection.disconnect()
     size?.disconnect()
   }

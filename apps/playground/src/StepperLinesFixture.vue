@@ -24,6 +24,13 @@ const described = steps.map((step, index) => ({
     index === 0 ? 'Account of the person who looks after billing' : step.label,
   description: index === 1 ? long : 'One line of text.',
 }))
+const wrapped = steps.map((step) => ({
+  ...step,
+  label:
+    step.value === 'plan'
+      ? 'Choose the plan that fits your company best'
+      : step.label,
+}))
 const states = [
   { value: 'finished', label: 'Finished', completed: true },
   {
@@ -50,6 +57,14 @@ const dir = new URLSearchParams(location.search).get('dir') ?? 'ltr'
         navigation="free"
         orientation="vertical"
         aria-label="States"
+      />
+    </div>
+    <div class="narrow">
+      <GhostStepper
+        :steps="wrapped"
+        default-value="plan"
+        navigation="free"
+        aria-label="wrapped narrow"
       />
     </div>
     <section
