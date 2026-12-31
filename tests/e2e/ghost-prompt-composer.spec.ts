@@ -152,15 +152,20 @@ test.describe('GhostPromptComposer', () => {
     page,
     playgroundUrl,
   }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
     const preview = await waitForExamplePreview(
       page,
       playgroundUrl,
       'prompt-composer/assistant',
     )
+    await expect(
+      preview.getByRole('article', { name: 'You' }).first(),
+    ).toBeInViewport({ ratio: 1 })
     const field = input(preview)
     const reply = preview.getByRole('article', { name: 'Tideline' }).last()
     const notice = preview.locator('section > [role="status"]')
     const question = await field.inputValue()
+    const before = await boxOf(field)
     await field.press('Enter')
     await expect(
       preview.getByRole('article', { name: 'You' }).last(),
@@ -172,6 +177,10 @@ test.describe('GhostPromptComposer', () => {
     await field.fill('And the previous release?')
     await field.press('Enter')
     await expect(notice).toHaveText('Approval needed to read request metrics')
+    expect((await boxOf(field)).y).toBeCloseTo(before.y, 0)
+    await expect(
+      reply.getByRole('button', { name: 'Reasoning' }),
+    ).toHaveAttribute('aria-expanded', 'false')
     await expect(field).toBeFocused()
     await expect(
       reply.getByText('checkout-api · us-east · since 14:08 UTC'),
@@ -188,6 +197,7 @@ test.describe('GhostPromptComposer', () => {
     await expect(notice).toHaveText('Tideline replied')
     await expect(trigger).toBeFocused()
     await expect(field).toHaveValue('And the previous release?')
+    expect((await boxOf(field)).y).toBeCloseTo(before.y, 0)
     await expect(
       reply.getByRole('button', { name: 'Reasoning' }),
     ).toHaveAttribute('aria-expanded', 'false')

@@ -9,7 +9,7 @@ import {
   useTemplateRef,
 } from 'vue'
 
-import { GhostVisuallyHidden } from '@ghostvue/vue'
+import { GhostVisuallyHidden, useGhostScrollArea } from '@ghostvue/vue'
 import {
   GhostAvatar,
   GhostButton,
@@ -21,7 +21,6 @@ import {
   GhostPromptComposerStop,
   GhostPromptComposerSubmit,
   GhostReasoning,
-  GhostScrollArea,
   GhostToolCall,
   type GhostChatMessageStatus,
   type GhostPromptComposerDraft,
@@ -32,13 +31,13 @@ import {
 
 const release = {
   href: 'https://tideline.example/checkout-api/deployments/28',
-  title: 'Production deployment · v2.8.0',
+  title: 'Deployment v2.8.0',
   description:
-    'The rollout started at 14:05 UTC. All instances were live three minutes later.',
+    'The rollout started at 14:05 UTC. All eight instances were live three minutes later.',
 }
 const traffic = {
   href: 'https://tideline.example/checkout-api/traffic',
-  title: 'Error rates · checkout-api',
+  title: 'Error rates · us-east',
   description:
     'Of 12,000 requests since the rollout, 6 returned a server error. The alert threshold is 1%.',
 }
@@ -80,13 +79,19 @@ const messages = shallowReactive<Message[]>([
       status: 'complete',
       output: 'v2.8.0 · Live · us-east · 14:08 UTC',
     },
-    text: 'checkout-api v2.8.0 went live in us-east at 14:08 UTC. The rollout took three minutes.',
+    text: 'checkout-api v2.8.0 is live in us-east. All eight instances were serving traffic by 14:08 UTC, three minutes after the rollout began.',
     source: release,
   },
 ])
 let nextId = 3
 const current = shallowRef<Message>()
-const following = ref(true)
+// Bind the scroll area to a native host so the memoized list also renders on the server.
+const log = useTemplateRef<HTMLElement>('log')
+const {
+  rootProps,
+  stuck: following,
+  scrollToBottom,
+} = useGhostScrollArea({ stickToBottom: true }, log)
 const composer = useTemplateRef<GhostPromptComposerExposed>('composer')
 const hint = useId()
 const announcement = ref('')
@@ -129,14 +134,16 @@ function send({ text }: GhostPromptComposerDraft): void {
   later(reply, 650, () => {
     reply.status = 'streaming'
     reply.steps = ['Found the production rollout at 14:08 UTC.']
-    later(reply, 750, () => {
+    later(reply, 650, () => {
       reply.steps?.push('The error rate needs read access to request metrics.')
-      reply.call = {
-        name: 'Read request metrics',
-        input: 'checkout-api · us-east · since 14:08 UTC',
-        status: 'awaiting-approval',
-      }
-      announce('Approval needed to read request metrics')
+      later(reply, 700, () => {
+        reply.call = {
+          name: 'Read request metrics',
+          input: 'checkout-api · us-east · since 14:08 UTC',
+          status: 'awaiting-approval',
+        }
+        announce('Approval needed to read request metrics')
+      })
     })
   })
 }
@@ -199,7 +206,7 @@ function jump(event: MouseEvent): void {
   ) {
     composer.value?.focus()
   }
-  following.value = true
+  scrollToBottom()
 }
 
 onBeforeUnmount(() => {
@@ -210,87 +217,103 @@ onBeforeUnmount(() => {
 
 <template>
   <section aria-label="Tideline assistant">
-    <GhostScrollArea
-      v-model:stuck="following"
-      stick-to-bottom
-      label="Conversation"
-    >
-      <ol role="list">
-        <!-- Read each chunk in the live message's slot, outside the list render. -->
-        <li v-for="message in messages" :key="message.id">
-          <GhostChatMessage
-            :side="message.author === 'You' ? 'end' : 'start'"
-            :status="message.status"
-            typing-label="Tideline is typing"
+    <div>
+      <div
+        ref="log"
+        v-bind="rootProps"
+        data-themed
+        role="region"
+        aria-label="Conversation"
+      >
+        <ol role="list">
+          <!-- Read each chunk in the live message's slot, outside the list render. -->
+          <li
+            v-for="message in messages"
+            :key="message.id"
+            v-memo="[message.status, message.source, message.stopped]"
           >
-            <template v-if="message.author === 'Tideline'" #avatar>
-              <GhostAvatar name="Tideline" size="sm" aria-hidden="true">
-                <template #fallback>
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linecap="round"
-                  >
-                    <path
-                      d="M2 8c5 0 5-5 10-5m-10 9c7 0 8-8 16-8M3 16c7 0 8-8 15-8m-9 9c3-1 5-5 9-5"
-                    />
-                  </svg>
-                </template>
-              </GhostAvatar>
-            </template>
-            <template #header
-              ><strong>{{ message.author }}</strong></template
+            <GhostChatMessage
+              :side="message.author === 'You' ? 'end' : 'start'"
+              :status="message.status"
+              typing-label="Tideline is typing"
             >
-            <GhostReasoning
-              v-if="message.steps"
-              :status="
-                message.status === 'streaming' && !message.text
-                  ? 'streaming'
-                  : 'complete'
-              "
-            >
-              <div v-for="step in message.steps" :key="step">{{ step }}</div>
-            </GhostReasoning>
-            <GhostToolCall
-              v-if="message.call"
-              :call-id="String(message.id)"
-              v-bind="message.call"
-              @decide="decide"
-            />
-            <span v-if="message.text"
-              >{{ message.text
-              }}<template v-if="message.source">
-                <GhostCitation
-                  :index="1"
-                  v-bind="message.source"
-                  target="_blank" /></template
-            ></span>
-            <template v-if="message.stopped || message.source" #footer>
-              <GhostLink
-                v-if="message.source"
-                :href="message.source.href"
-                target="_blank"
+              <template v-if="message.author === 'Tideline'" #avatar>
+                <GhostAvatar name="Tideline" size="sm" aria-hidden="true">
+                  <template #fallback>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linecap="round"
+                    >
+                      <path
+                        d="M2 8c5 0 5-5 10-5m-10 9c7 0 8-8 16-8M3 16c7 0 8-8 15-8m-9 9c3-1 5-5 9-5"
+                      />
+                    </svg>
+                  </template>
+                </GhostAvatar>
+              </template>
+              <template #header
+                ><strong>{{ message.author }}</strong></template
               >
-                [1] {{ message.source.title }}
-              </GhostLink>
-              <span v-else>Stopped</span>
-            </template>
-          </GhostChatMessage>
-        </li>
-      </ol>
-    </GhostScrollArea>
-    <GhostButton
-      v-if="!following"
-      size="sm"
-      tone="neutral"
-      variant="outline"
-      @click="jump"
-      >Jump to latest</GhostButton
-    >
+              <span v-if="message.author === 'You'">{{ message.text }}</span>
+              <div v-else class="ghost-prose">
+                <div>
+                  <GhostReasoning
+                    v-if="message.steps"
+                    :status="
+                      message.status === 'streaming' && !message.call
+                        ? 'streaming'
+                        : 'complete'
+                    "
+                  >
+                    <div v-for="step in message.steps" :key="step">
+                      {{ step }}
+                    </div>
+                  </GhostReasoning>
+                  <GhostToolCall
+                    v-if="message.call"
+                    :call-id="String(message.id)"
+                    v-bind="message.call"
+                    @decide="decide"
+                  />
+                </div>
+                <p v-if="message.text">
+                  {{ message.text }}
+                  <GhostCitation
+                    v-if="message.source"
+                    :index="1"
+                    v-bind="message.source"
+                    target="_blank"
+                  />
+                </p>
+              </div>
+              <template v-if="message.stopped || message.source" #footer>
+                <GhostLink
+                  v-if="message.source"
+                  :href="message.source.href"
+                  target="_blank"
+                >
+                  [1] {{ message.source.title }}
+                </GhostLink>
+                <span v-else>Stopped</span>
+              </template>
+            </GhostChatMessage>
+          </li>
+        </ol>
+      </div>
+      <GhostButton
+        v-if="!following"
+        size="sm"
+        tone="neutral"
+        variant="outline"
+        @click="jump"
+        >Jump to latest</GhostButton
+      >
+    </div>
     <GhostVisuallyHidden role="status" aria-atomic="true">{{
       announcement
     }}</GhostVisuallyHidden>
@@ -308,7 +331,7 @@ onBeforeUnmount(() => {
         enterkeyhint="send"
       />
       <div>
-        <small :id="hint">Shift+Enter for a new line</small>
+        <small :id="hint">Shift+Enter · New line</small>
         <GhostPromptComposerStop />
         <GhostPromptComposerSubmit />
       </div>
@@ -318,18 +341,33 @@ onBeforeUnmount(() => {
 
 <style scoped>
 section {
+  container-type: inline-size;
   display: grid;
   gap: var(--ghost-space-gap-md);
   grid-template-columns: minmax(0, 1fr);
   max-inline-size: 42rem;
 }
 
-section > :first-child {
-  max-block-size: 26rem;
+/* Keep the draft and its controls still while approval opens above them. */
+section > div:first-child {
+  position: relative;
+}
+
+section > div > .ghost-scroll-area {
+  block-size: 20rem;
+}
+
+@container (inline-size < 28rem) {
+  section > div > .ghost-scroll-area {
+    block-size: 26rem;
+  }
 }
 
 ol {
+  align-content: end;
+  box-sizing: border-box;
   display: grid;
+  min-block-size: 100%;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ghost-space-gap-lg);
   list-style: none;
@@ -345,8 +383,22 @@ li span {
   white-space: pre-wrap;
 }
 
-section > button {
-  justify-self: center;
+p {
+  margin-block-start: var(--ghost-space-gap-sm);
+}
+
+section > div > button {
+  inset-block-end: var(--ghost-space-inset-xs);
+  inset-inline: 0;
+  margin-inline: auto;
+  position: absolute;
+  inline-size: fit-content;
+}
+
+@media (pointer: coarse) {
+  li :deep(a.ghost-link) {
+    min-block-size: var(--ghost-control-touch-min);
+  }
 }
 
 form > div {
