@@ -242,7 +242,8 @@ function jumpToLatest(event: MouseEvent): void {
         minmax(var(--ghost-control-touch-min), auto) minmax(0, 1fr)
         auto auto;
       gap: var(--ghost-space-gap-sm);
-      block-size: 32rem;
+      block-size: 34.5rem;
+      margin-inline: auto;
       max-inline-size: 40rem;
     "
     :aria-labelledby="headingId"
