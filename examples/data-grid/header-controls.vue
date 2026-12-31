@@ -295,6 +295,8 @@ function onEditRequest({ rowId, draftText }: DataGridEditRequest) {
 }
 
 .layout {
+  /* The checkbox's target is wider than its box, so it needs room. */
+  column-gap: 1rem;
   margin-block-end: 1rem;
 }
 
