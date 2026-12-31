@@ -132,10 +132,11 @@ export function contrastPairs(tokens) {
 /**
  * The colors of a file upload item with a `data-tone`: its status text and its
  * edge, both on the item's own fill. Not in `contrastPairs`, because that list
- * also decides which overrides `defineTheme` refuses.
+ * also decides which overrides `defineTheme` refuses. A function, so the bundle
+ * of `defineTheme` leaves it out.
  */
-export const UPLOAD_TONE_PAIRS = ['success', 'warning', 'danger'].flatMap(
-  (tone) => [
+export function uploadTonePairs() {
+  return ['success', 'warning', 'danger'].flatMap((tone) => [
     {
       fg: `status.${tone}.fg`,
       bg: 'surface.bg',
@@ -148,8 +149,8 @@ export const UPLOAD_TONE_PAIRS = ['success', 'warning', 'danger'].flatMap(
       reason: 'upload item edge',
       minimum: WCAG_AA_GRAPHICS,
     },
-  ],
-)
+  ])
+}
 
 /**
  * Text on recessed fills. Generated palettes keep these readable by

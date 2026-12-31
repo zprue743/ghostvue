@@ -100,7 +100,12 @@ describe('GhostFileUpload theme CSS', () => {
     for (const selector of all) {
       expect(selector).toMatch(/^\.ghost-file-upload[a-z-]*\[data-themed\]/)
       // No descendant combinator: only a part itself or its direct children.
-      expect(selector.replace(/\s*>\s*/g, '>')).not.toMatch(/\s/)
+      // `item-status` is the app's own text, at any depth in the item.
+      expect(
+        selector
+          .replace(/\s*>\s*/g, '>')
+          .replace(/ \[data-part='item-status'\]$/, ''),
+      ).not.toMatch(/\s/)
     }
     expect(css).not.toMatch(/\.ghost-theme\b|\.ghost-themed-scope\b/)
     expect(css).not.toMatch(/picker|form-input|announcer/)

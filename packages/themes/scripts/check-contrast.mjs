@@ -11,7 +11,7 @@ import {
   evaluateSoftContrast,
   evaluateSolidContrast,
   formatContrastReport,
-  UPLOAD_TONE_PAIRS,
+  uploadTonePairs,
 } from './lib/contrast.js'
 import { defineTheme, FLAGSHIP_THEME_INPUTS } from './lib/define-theme.js'
 
@@ -38,7 +38,7 @@ let failed = false
 for (const catalog of catalogs) {
   const results = [
     ...evaluateContrast(catalog.tokens),
-    ...evaluateContrast(catalog.tokens, UPLOAD_TONE_PAIRS),
+    ...evaluateContrast(catalog.tokens, uploadTonePairs()),
     ...evaluateSoftContrast(catalog.tokens),
     ...evaluatePlainContrast(catalog.tokens),
     ...evaluateRaisedPlainContrast(catalog.tokens),
