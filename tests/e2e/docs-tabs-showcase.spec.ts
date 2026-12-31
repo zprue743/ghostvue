@@ -196,7 +196,7 @@ test.describe('docs Tabs workspace showcase', () => {
   })
 
   for (const width of [320, 390]) {
-    test(`long labels wrap without overflow at ${String(width)}px`, async ({
+    test(`long labels stay on one scrolling row at ${String(width)}px`, async ({
       page,
     }) => {
       const docs = await startStaticServer('apps/docs/.vitepress/dist')
@@ -212,11 +212,24 @@ test.describe('docs Tabs workspace showcase', () => {
         for (const element of await list.getByRole('tab').all()) {
           const box = await element.boundingBox()
           if (!box) throw new Error('unmeasured tab')
-          expect(box.x).toBeGreaterThanOrEqual(strip.x - 0.5)
-          expect(box.x + box.width).toBeLessThanOrEqual(
-            strip.x + strip.width + 0.5,
-          )
+          expect(box.y).toBeCloseTo(strip.y, 0)
         }
+
+        // `End` brings the last tab that is not disabled into view.
+        const last = tab('Activity log')
+        await selectTab(tab('Overview and plan'))
+        await page.keyboard.press('End')
+        await expect(last).toBeFocused()
+        await expect
+          .poll(async () => {
+            const box = await last.boundingBox()
+            if (!box) return false
+            return (
+              box.x >= strip.x - 0.5 &&
+              box.x + box.width <= strip.x + strip.width + 0.5
+            )
+          })
+          .toBe(true)
 
         // The panel always sits below the whole strip.
         const panelBox = await panel.boundingBox()
@@ -257,7 +270,14 @@ test.describe('docs Tabs workspace showcase', () => {
       const stripBox = await list.boundingBox()
       const idle = await members.boundingBox()
       const idleBackground = await background(members)
-      expect(await background(overview)).not.toBe(idleBackground)
+      // The selected tab has a mark on the line, the others have none.
+      const mark = (locator: Locator) =>
+        locator.evaluate((element) => {
+          const after = getComputedStyle(element, '::after')
+          return after.content === 'none' ? '0px' : after.borderBottomWidth
+        })
+      expect(await mark(overview)).not.toBe('0px')
+      expect(await mark(members)).toBe('0px')
 
       await members.hover()
       await expect.poll(() => background(members)).not.toBe(idleBackground)

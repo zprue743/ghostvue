@@ -2,7 +2,7 @@
 
 `GhostTabs` implements the WAI-ARIA APG tabs pattern with list, trigger, and
 content parts. Import the compound pieces from `@ghostvue/vue` for headless use,
-or from `@ghostvue/themes` for the default tab strip and panel surfaces.
+or from `@ghostvue/themes` for the default tab strip and panels.
 
 <GhostExample id="tabs/workspace" />
 
@@ -10,10 +10,10 @@ The workspace page switches between **Overview**, **Members**, and
 **Activity** panels. **Billing** is a disabled tab: it stays visible but arrow
 keys skip it and clicks do nothing. Because `GhostTabs` renders no element, the
 example wraps the list and the panels in one grid so the strip always sits
-above the panel; the themed panel's top margin is the gap between them. The
-selected tab is raised on the elevation-2 surface, an unselected tab tints on
-hover, and focus draws an outline ring, so neither hover nor focus moves the
-strip.
+above the panel; the themed panel's top margin is the gap between them. A line
+runs under the strip, and the selected tab has a thicker mark on it. An
+unselected tab tints on hover and focus draws a ring inside the tab, so nothing
+moves the strip.
 
 ::: tip GhostTabs takes no class
 `GhostTabs` renders no element, so `class`, `style` and other attributes on it
@@ -24,8 +24,8 @@ development, passing them logs [GHOST122](../warnings.md#ghost122).
 
 The **Tab layout** switch exercises long labels and right-to-left layout with
 deterministic local copy. **Long** swaps in labels such as **Members and
-permissions**, which wrap inside their tab, and the strip wraps whole tabs onto
-a new row in narrow previews. **RTL** sets `dir="rtl"` on the example root;
+permissions**. In a narrow preview the strip stays on [one row](#one-row) and
+scrolls. **RTL** sets `dir="rtl"` on the example root;
 the tab list follows its computed direction, so `ArrowLeft` moves to the next tab and
 `ArrowRight` to the previous one. The English sentences sit in `<bdi>` so their
 punctuation and leading numbers stay in place inside the mirrored layout. Class names passed to
@@ -59,8 +59,25 @@ loading records, and the user should be able to inspect tab labels first.
 `orientation="vertical"` sets `aria-orientation="vertical"` and maps
 `ArrowUp` and `ArrowDown` to the previous and next tab. The release review
 example places the list beside the panel where both columns fit and stacks
-them at narrower widths. For long horizontal tab labels, allow the list to
-wrap while leaving the arrow order in document order, as in the workspace lead.
+them at narrower widths. The labels of a themed vertical list start at one edge,
+and its line is on the side of the panel.
+
+## When the tabs don't fit {#one-row}
+
+A themed horizontal list stays on one row. If it is wider than its container, it
+scrolls sideways and the page does not. The selected tab is in view at the start
+and after every change, also one made in code, and the arrow keys bring the tab
+that they reach into view. The strip fades out where more tabs follow.
+
+- In a flex or grid parent, give the element around the list
+  `min-inline-size: 0`. Otherwise the parent grows with the tabs and there is
+  nothing to scroll.
+- A tab that is wider than the strip breaks its label. To let the tabs wrap onto
+  more rows, set `flex-wrap: wrap` on
+  `GhostTabsList`. The arrow keys follow the order in the document.
+- The headless list from `@ghostvue/vue` does not scroll to the selected tab
+  and does not fade, even with the styles of the theme. Give it `tabindex="-1"` there, as the themed
+  list has: Firefox makes a box that scrolls a stop for `Tab`.
 
 ## Inside a card or code block {#plain-variant}
 
@@ -127,8 +144,7 @@ of its neighbours with it. Copy these parts together:
 - Closing the selected tab selects the one that takes its place, or the last one.
   Without any, the model is `''` and focus goes to **New tab**.
 - Focus moves only if closing would lose it.
-- The strip stays on one row and scrolls. Focusing a tab reveals it. Selecting one
-  in code does not, so the example scrolls to it.
+- The strip stays on [one row](#one-row) and scrolls to a tab that opens.
 
 ## Tabs in the address {#address}
 
@@ -166,9 +182,10 @@ Selecting the current tab again adds nothing.
 
 <GhostExample id="tabs/themed" />
 
-Themed list, trigger, and content parts set `data-themed` so elevated surfaces
-and focus rings apply under `.ghost-theme` or `.ghost-themed-scope`. Unselected
-tabs tint on hover, disabled tabs use the disabled opacity with a
+Themed list, trigger, and content parts set `data-themed` so the line, the mark
+of the selected tab and focus rings apply under `.ghost-theme` or
+`.ghost-themed-scope`. Every tab has the same medium weight, so a selection never
+changes a width. Unselected tabs tint on hover, disabled tabs use the disabled opacity with a
 `not-allowed` cursor, and the focusable active panel draws the same focus ring
 as the tabs. In forced-colors mode the selected tab is painted with
 `Highlight` and `HighlightText`.

@@ -77,7 +77,7 @@ amendments below were approved separately.
 > **Decision (approved 2026-12-27):** a parent cannot clear the selection with
 > `undefined`, on purpose. See [Clearing the selection](#always-selected).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a baseline with a marker, vertical labels at the start, one scrolling row. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a baseline with a marker, vertical labels at the start, one scrolling row. See
 > [Baseline and marker](#tabs-baseline-amendment).
 
 ## Purpose and user problems
@@ -338,7 +338,8 @@ Pointer activation on triggers selects tabs; no separate gesture model.
 
 No document-level listeners. While mounted, each list has `keydown`,
 `focusin`, and `focusout` listeners and one `MutationObserver` on the list
-element.
+element. The themed list has a second `MutationObserver`, a `ResizeObserver` and a
+`scroll` listener, which keep the active tab [in view](#tabs-baseline-amendment).
 
 ## Composition
 
@@ -432,8 +433,8 @@ For each size, `S` below means `control.size.<size>`.
 
 - **Height.** Each trigger has `min-block-size: S.min`, so it matches a
   `GhostInput` or `GhostButton` with the same `size` in the same density. The
-  list has no track or border of its own, so the trigger height is the strip
-  height.
+  [baseline and marker](#tabs-baseline-amendment) are painted inside the
+  triggers, so the trigger height is the strip height.
 - **Label and padding.** Font size is `S.font`; block and inline padding are
   `S.padding.block` and `S.padding.inline`. The gap between triggers does not
   change.
@@ -465,8 +466,9 @@ pointers keep the 44px minimum.
    `deviceScaleFactor: 2`.
 3. **Vertical.** A vertical list at `sm` gives every trigger the `sm` minimum
    height.
-4. **Default unchanged.** Omitting `size` renders no `data-size`. The
-   `tabs/themed` example renders as it does today.
+4. **Default unchanged.** Omitting `size` renders no `data-size`. (The look of
+   `tabs/themed` changed later, with the
+   [baseline](#tabs-baseline-amendment).)
 5. **Coarse pointer.** With `isMobile` and `hasTouch`, every activation target
    is at least 44px tall at every size.
 6. **Wrapper (unit).** `size="sm"` and `size="lg"` render the matching
@@ -648,9 +650,8 @@ Both were tried in Chromium, Firefox and WebKit with the shipped parts.
 - Focus moves to the selected tab only if it was in the list or in the closed panel.
 - Closing the only tab sets the model to `''` and moves focus to "New tab".
 - The "New tab" button sits after the list, not in it.
-- The strip stays on one row with `flex-wrap: nowrap` and `overflow-x: auto`, and
-  `flex: none` on the tabs. Focusing a tab scrolls it into view. The example scrolls a tab
-  that was added or selected by code itself.
+- The strip stays on one row and scrolls. The themed list brings a tab that was added or
+  selected by code into view itself, since the [baseline amendment](#tabs-baseline-amendment).
 
 **Tabs in the address.** A computed model over the route query:
 
@@ -721,7 +722,7 @@ When there is no tab left to select, set `''`, as the
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented.
 > Where the text above differs, this section replaces it.
 
 The active tab is a raised card and the others are plain text, so the strip has no start and no end.

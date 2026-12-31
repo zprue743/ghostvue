@@ -1,8 +1,10 @@
 import {
   defineComponent,
+  h,
   shallowRef,
   type PropType,
   type SetupContext,
+  type VNode,
 } from 'vue'
 
 import {
@@ -15,6 +17,7 @@ import {
   type GhostStepperProps,
   type GhostStepperSlots,
   type GhostStepperStep,
+  type GhostStepperStepContext,
   type GhostStepperValue,
   type GhostHostAttributes,
 } from '@ghostvue/vue'
@@ -93,6 +96,20 @@ const emits = {
   'update:modelValue': (value: string) => typeof value === 'string',
 } satisfies Record<keyof GhostStepperEmits<GhostStepperStep>, unknown>
 
+/**
+ * The headless text, with a check painted in CSS instead of the `✓` character.
+ * The hidden status text still says that the step is completed.
+ */
+function defaultIndicator({
+  invalid,
+  state,
+  position,
+}: GhostStepperStepContext<GhostStepperStep>): string | VNode {
+  if (invalid) return '!'
+  if (state === 'complete') return h('span', { class: 'ghost-stepper-check' })
+  return String(position)
+}
+
 // Vue infers the step type from setup. Attach runtime prop/emit options
 // separately so constructors do not collapse TStep to GhostStepperStep.
 const Stepper = Object.assign(
@@ -145,7 +162,7 @@ const Stepper = Object.assign(
               emit('update:modelValue', value)
             },
           },
-          slots,
+          { ...slots, indicator: slots['indicator'] ?? defaultIndicator },
         )
     },
     { name: 'GhostStepper', inheritAttrs: false },
