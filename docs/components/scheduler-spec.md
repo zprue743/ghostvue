@@ -4145,7 +4145,7 @@ touch, because the hidden text has no visible place under the finger.
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437), with decision S33.
-> Implemented in PRLINK; the manual screen reader check is not done yet. Where this section
+> Implemented in [PR #1444](https://github.com/zprue743/ghostvue/pull/1444); the manual screen reader check is not done yet. Where this section
 > differs from [Shaded intervals](#scheduler-additions-shaded), this section applies.
 
 **User task.** A planner opens the agenda of a work week on a phone and wants to see the first appointment.
