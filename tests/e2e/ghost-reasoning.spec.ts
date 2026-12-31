@@ -234,6 +234,25 @@ test.describe('GhostReasoning', () => {
     expect(colors.button).toBe(colors.canvasText)
   })
 
+  test('keeps the question button still with reduced motion @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const { preview, button } = await ask(page, playgroundUrl)
+    const again = preview.getByRole('button', { name: 'Ask again' })
+    await expect(again).toBeFocused()
+    await expect(again).toHaveCSS('transition-duration', '0s')
+    expect(
+      await again.evaluate(
+        (el) => getComputedStyle(el, '::after').transitionDuration,
+      ),
+    ).toBe('0s')
+    await page.clock.runFor(STEP_MS)
+    await again.press('Tab')
+    await expect(button).toBeFocused()
+  })
+
   test('stops the pulse and the chevron turn under reduced motion', async ({
     page,
     playgroundUrl,

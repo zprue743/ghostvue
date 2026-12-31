@@ -98,3 +98,12 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: reduce) {
+  .reasoning-demo :deep(.ghost-button),
+  .reasoning-demo :deep(.ghost-button::after) {
+    transition: none;
+  }
+}
+</style>
