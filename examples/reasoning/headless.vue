@@ -13,7 +13,10 @@ const status = ref<GhostReasoningStatus>('streaming')
       :status="status"
       :messages="{ streaming: 'Working on it', complete: 'How I got there' }"
     >
-      Compared the three plans and checked which one includes single sign-on.
+      <bdi
+        >Compared the three plans and checked which one includes single
+        sign-on.</bdi
+      >
     </GhostReasoning>
     <label class="reasoning-headless__option">
       <input
@@ -30,7 +33,7 @@ const status = ref<GhostReasoningStatus>('streaming')
 <style scoped>
 .reasoning-headless {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   max-inline-size: 30rem;
 }
 
@@ -41,7 +44,9 @@ const status = ref<GhostReasoningStatus>('streaming')
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+  min-block-size: 44px;
   padding: 0.25rem 0;
+  text-align: start;
 }
 
 .reasoning-headless__root :deep(> [data-part='trigger'])::before {
@@ -63,5 +68,6 @@ const status = ref<GhostReasoningStatus>('streaming')
   align-items: center;
   display: inline-flex;
   gap: 0.5rem;
+  min-block-size: 44px;
 }
 </style>

@@ -46,6 +46,28 @@ async function expectNoViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('GhostReasoning', () => {
+  test('keeps the headless disclosure and checkbox touchable as work completes', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'reasoning/headless',
+    )
+    const toggle = preview.getByRole('button')
+    const option = preview.getByRole('checkbox', { name: 'Work is complete' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    expect(
+      (await preview.locator('label').boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+    await option.press('Space')
+    await expect(option).toBeFocused()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  })
+
   test(
     'streams with focus on the button, then closes without losing it',
     { tag: '@cross-browser' },
