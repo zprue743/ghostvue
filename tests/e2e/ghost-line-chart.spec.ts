@@ -677,7 +677,7 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
             () =>
               label.evaluate((element) => {
                 // The first box around the label that cuts off what leaves it.
-                let box = element.closest('div')
+                let box: Element | null = element.closest('div')
                 while (box && getComputedStyle(box).overflowX === 'visible')
                   box = box.parentElement
                 const edge = box?.getBoundingClientRect().right ?? innerWidth
