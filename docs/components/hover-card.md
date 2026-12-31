@@ -142,13 +142,26 @@ const card = useTemplateRef<HTMLElement>('card')
 
 const { isOpen, open, close, triggerId, contentId } = useGhostHoverCard()
 const { x, y, strategy } = useFloating(trigger, card)
-useDismissableLayer(card, { onDismiss: close, ignore: trigger })
-
 let timer: ReturnType<typeof setTimeout> | undefined
 function schedule(action: () => void, delay: number) {
   clearTimeout(timer)
   timer = setTimeout(action, delay)
 }
+function openNow() {
+  clearTimeout(timer)
+  open()
+}
+function closeNow() {
+  clearTimeout(timer)
+  close()
+}
+function closeSoon() {
+  // Keyboard focus on the link keeps the card open without the pointer.
+  if (document.activeElement !== trigger.value) schedule(close, 300)
+  else clearTimeout(timer)
+}
+
+useDismissableLayer(card, { onDismiss: closeNow, ignore: trigger })
 onUnmounted(() => {
   clearTimeout(timer)
 })
@@ -160,9 +173,9 @@ onUnmounted(() => {
     ref="trigger"
     href="/people/ada"
     @pointerenter="schedule(open, 700)"
-    @pointerleave="schedule(close, 300)"
-    @focus="open"
-    @blur="close"
+    @pointerleave="closeSoon"
+    @focus="openNow"
+    @blur="closeNow"
   >
     Ada
   </a>
@@ -171,8 +184,8 @@ onUnmounted(() => {
     :id="contentId"
     ref="card"
     :style="{ position: strategy, left: `${x}px`, top: `${y}px` }"
-    @pointerenter="schedule(open, 0)"
-    @pointerleave="schedule(close, 300)"
+    @pointerenter="openNow"
+    @pointerleave="closeSoon"
   >
     Writes the release notes
   </div>
