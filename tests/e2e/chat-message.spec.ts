@@ -414,6 +414,30 @@ test.describe('GhostChatMessage themed recipe', () => {
     }
   })
 
+  test('gives a structured phone reply the space below its avatar in both directions', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const article = preview.getByRole('article', { name: 'Tideline' })
+    for (const direction of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      const avatar = await article.locator('[data-part="avatar"]').boundingBox()
+      const bubble = await article.locator('[data-part="bubble"]').boundingBox()
+      const reply = await article.boundingBox()
+      if (!avatar || !bubble || !reply) throw new Error('Missing message part')
+      expect(bubble.y).toBeGreaterThanOrEqual(avatar.y + avatar.height)
+      expect(bubble.width).toBeCloseTo(reply.width, 0)
+    }
+  })
+
   test('reserves one line for typing and keeps dots visible in forced colors', async ({
     page,
     playgroundUrl,

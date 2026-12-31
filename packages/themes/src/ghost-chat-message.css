@@ -1,5 +1,5 @@
 /*
- * The article lays out its four optional neighbours without extra wrappers.
+ * The four grid areas keep the article in reading order without extra wrappers.
  * All selectors stay at zero specificity so an app can replace the recipe.
  */
 @layer ghostvue-theme {
@@ -144,6 +144,42 @@
     inline-size: 100%;
     max-inline-size: 48rem;
     padding: 0;
+  }
+
+  /* On a phone the avatar would take a quarter of the space for a command
+   * or a table. Keep it beside the header and let the reply use both tracks. */
+  @media (max-width: 30rem) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-chat-message[data-side='start'],
+      .ghost-chat-message[data-themed][data-side='start']
+    ):where(
+      :has(> [data-part='header']):has(
+        > [data-part='bubble']
+          > :is(
+            .ghost-prose,
+            .ghost-reasoning,
+            .ghost-tool-call,
+            .ghost-code-block
+          ),
+        > [data-part='bubble']
+          > .ghost-themed-scope
+          > :is(.ghost-tool-call, .ghost-code-block)
+      )
+    ) {
+      grid-template-areas:
+        'avatar header'
+        'bubble bubble'
+        'footer footer';
+
+      & > :where([data-part='header']) {
+        align-content: center;
+      }
+
+      & > :where([data-part='avatar']) {
+        margin-block-end: var(--ghost-space-gap-xs);
+      }
+    }
   }
 
   /* Keep links legible on the sender's solid surface. */

@@ -336,7 +336,9 @@ Themed CSS under `.ghost-theme` / `.ghost-themed-scope`:
   `--ghost-radius-xl` with a smaller corner on the sender's side, capped at
   90% of the message column and 40rem. A `start` reply with direct prose,
   reasoning, a tool call or a code block uses a transparent column up to
-  48rem wide so the code can use the available space. Links inside an `end` bubble use
+  48rem wide so the code can use the available space. At viewport widths up
+  to 30rem, a structured reply with a header spans both columns below it.
+  Links inside an `end` bubble use
   `currentColor` and stay underlined so they keep contrast on the primary
   background. `pnpm contrast` must pass for both pairs in every theme and
   mode.

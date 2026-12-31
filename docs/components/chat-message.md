@@ -130,7 +130,8 @@ Press **Ask again** to see the reply arrive in small chunks.
 Put a `.ghost-prose` block directly in the default slot. On the `start` side,
 the theme gives it the available column up to 48rem, without a second surface
 around the code. Direct reasoning, tool calls and code blocks get the same
-space. Plain messages keep their bubbles. See the
+space. On a phone the avatar sits beside the header, leaving the full width
+below for the answer and its sources. Plain messages keep their bubbles. See the
 [deployment assistant](./prompt-composer.md#assistant) for a complete thread.
 
 - **Read all of the text again on each chunk.** A chunk can end inside a fence, a

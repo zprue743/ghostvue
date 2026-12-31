@@ -86,7 +86,7 @@
       },
       {
         "name": "bubble",
-        "description": "Rounded bubble up to 90% of the column and 40rem, or the full column up to 48rem for structured start replies."
+        "description": "Rounded bubble up to 90% of the column and 40rem, or the full column up to 48rem for structured start replies. On narrow screens these span both tracks below the header."
       }
     ],
     "states": [],
