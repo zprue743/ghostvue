@@ -44,7 +44,9 @@ You arrange the parts. Your app does three things:
    [Stop a reply](./chat-message.md#stop-a-reply).
 
 Put Stop before Send in a row that is aligned to the end. Send then keeps its
-place when Stop comes and goes.
+place when Stop comes and goes. Keep enough room for both buttons even when
+the draft is empty. In a narrow composer, let a model picker or upload
+message take its own line before squeezing a button label.
 
 `Enter` sends and `Shift+Enter` makes a new line. With
 `:submit-on-enter="false"` on the input, `Enter` makes a new line too, which
@@ -80,6 +82,9 @@ dropped or pasted.
   Send at it.
 - **Add files from elsewhere** with `v-model:files`, for example from a library
   dialog. Those files are not checked.
+
+Keep the filename and upload state together so a long name can wrap without
+breaking up Retry. The themed input starts at the same inset as Attach.
 
 There is no dropping on touch screens, so keep an attach button. To open the file
 picker from a menu item, call `openPicker()` from the slot or the template ref.

@@ -9,7 +9,8 @@
   :where(.ghost-prompt-composer[data-themed]) {
     background-color: var(--ghost-elevation-1-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
-    border-radius: var(--ghost-radius-lg);
+    border-radius: calc(var(--ghost-radius-xl) + var(--ghost-space-inset-2xs));
+    box-shadow: var(--ghost-elevation-1-shadow);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
     display: grid;
@@ -59,9 +60,27 @@
   :where(.ghost-prompt-composer[data-themed]) .ghost-prompt-composer-input {
     background-color: transparent;
     border-color: transparent;
+    border-inline-width: 0;
+    border-radius: 0;
     box-shadow: none;
+    font-size: var(--ghost-type-size-lg);
+    min-block-size: var(--ghost-control-touch-min);
     outline: none;
-    padding-inline: var(--ghost-space-inset-xs);
+    /* The text and the leading control share the frame's inset, even in RTL. */
+    padding-inline: 0;
+  }
+
+  :where(.ghost-prompt-composer[data-themed])
+    .ghost-prompt-composer-input::placeholder {
+    color: var(--ghost-text-muted);
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    /* Keep the virtual keyboard from zooming the page on focus. */
+    :where(.ghost-prompt-composer[data-themed]) .ghost-prompt-composer-input {
+      font-size: max(1rem, var(--ghost-type-size-lg));
+    }
   }
 
   :where(.ghost-prompt-composer[data-themed]) .ghost-file-upload-dropzone {
@@ -81,11 +100,50 @@
   :where(.ghost-prompt-composer[data-themed]) .ghost-file-upload-list {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--ghost-space-gap-sm);
+    min-inline-size: 0;
   }
 
   :where(.ghost-prompt-composer[data-themed] .ghost-file-upload-list)
     > [data-part='item'] {
+    background-color: var(--ghost-surface-subtle-bg);
+    border-radius: var(--ghost-radius-lg);
+    flex-wrap: wrap;
     max-inline-size: 100%;
+    padding-block: var(--ghost-space-inset-2xs);
+    padding-inline-end: var(--ghost-space-inset-2xs);
+  }
+
+  /* Long filenames can wrap without squeezing actions into single letters. */
+  :where(
+      .ghost-prompt-composer[data-themed]
+        .ghost-file-upload-list
+        > [data-part='item']
+    )
+    > button,
+  :where(
+      .ghost-prompt-composer[data-themed]
+        .ghost-file-upload-list
+        > [data-part='item']
+        > .ghost-themed-scope
+    )
+    > button {
+    flex-shrink: 0;
+    max-inline-size: 100%;
+    min-block-size: var(--ghost-control-touch-min);
+    min-inline-size: var(--ghost-control-touch-min);
+  }
+
+  :where(.ghost-prompt-composer[data-themed])
+    :is(
+      .ghost-prompt-composer-submit,
+      .ghost-prompt-composer-stop,
+      .ghost-file-upload-trigger
+    ) {
+    border-radius: var(--ghost-radius-pill);
+    min-block-size: var(--ghost-control-touch-min);
+    min-inline-size: var(--ghost-control-touch-min);
+    padding-inline: var(--ghost-space-inset-md);
   }
 
   /* Quiet, so Send is the only solid button in the frame. */
@@ -101,25 +159,36 @@
     background-color: var(--ghost-surface-muted-bg);
   }
 
-  /* Looks disabled while there is nothing to send, but keeps focus. */
-  :where(
-    .ghost-prompt-composer[data-themed]
-      .ghost-prompt-composer-submit[aria-disabled='true']
-  ) {
-    --ghost-button-background: var(--ghost-action-disabled-bg);
-    --ghost-button-border-color: var(--ghost-action-disabled-border);
-    --ghost-button-foreground: var(--ghost-action-disabled-fg);
-    --ghost-button-fill: none;
-    --ghost-button-shadow: none;
+  /* Switch the text and fill together. Interpolating opposite contrast
+   * pairs can leave the label illegible halfway through the change. */
+  :where(.ghost-prompt-composer[data-themed]) .ghost-prompt-composer-submit {
+    transition-property: box-shadow, scale;
+  }
 
-    cursor: not-allowed;
+  :where(.ghost-prompt-composer[data-themed])
+    .ghost-prompt-composer-submit[aria-disabled='true'] {
+    background-color: var(--ghost-surface-muted-bg);
+    border-color: transparent;
+    color: var(--ghost-text-muted);
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    /* Stop enters beside Send. Nothing changes the hit area while it settles. */
+    :where(.ghost-prompt-composer[data-themed]) .ghost-prompt-composer-stop {
+      animation: ghost-prompt-composer-stop var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
+    }
+
     :where(.ghost-prompt-composer[data-themed]) {
       transition-duration: var(--ghost-motion-duration-fast);
       transition-property: background-color, border-color;
       transition-timing-function: var(--ghost-motion-easing-standard);
+    }
+  }
+
+  @keyframes ghost-prompt-composer-stop {
+    from {
+      background-color: var(--ghost-surface-muted-bg);
     }
   }
 
@@ -150,7 +219,7 @@
         )
     ) {
       border-color: Highlight;
-      border-width: calc(var(--ghost-border-hairline-width) * 2);
+      border-style: dashed;
     }
 
     :where(.ghost-prompt-composer[data-themed])
@@ -163,6 +232,11 @@
     :where(.ghost-prompt-composer[data-themed])
       .ghost-prompt-composer-submit[aria-disabled='true'] {
       border-color: GrayText;
+      color: GrayText;
+    }
+
+    :where(.ghost-prompt-composer[data-themed])
+      .ghost-prompt-composer-input::placeholder {
       color: GrayText;
     }
 

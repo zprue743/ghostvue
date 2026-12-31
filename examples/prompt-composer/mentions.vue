@@ -196,6 +196,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 }
 
 .composer-mentions__text {
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -217,7 +218,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 }
 
 .composer-mentions__model {
-  inline-size: 9rem;
+  inline-size: 6.5rem;
 }
 
 .composer-mentions__send {

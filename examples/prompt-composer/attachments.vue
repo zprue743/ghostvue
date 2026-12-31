@@ -107,25 +107,28 @@ function send(draft: GhostPromptComposerDraft): void {
             :key="entry.id"
             :file="entry.file"
           >
-            <span>{{ entry.file.name }}</span>
-            <span
-              v-if="uploads.get(entry.file) === 'uploading'"
-              class="composer-files__note"
-            >
-              Uploading…
-            </span>
-            <template v-else-if="uploads.get(entry.file) === 'failed'">
-              <span class="composer-files__note">Upload failed</span>
-              <GhostButton
-                size="sm"
-                variant="outline"
-                tone="neutral"
-                :aria-label="`Retry ${entry.file.name}`"
-                @click="upload(entry.file)"
+            <div>
+              <span>{{ entry.file.name }}</span>
+              <span
+                v-if="uploads.get(entry.file) === 'uploading'"
+                class="composer-files__note"
               >
-                Retry
-              </GhostButton>
-            </template>
+                Uploading…
+              </span>
+              <strong v-else-if="uploads.get(entry.file) === 'failed'"
+                >Upload failed</strong
+              >
+            </div>
+            <GhostButton
+              v-if="uploads.get(entry.file) === 'failed'"
+              size="sm"
+              variant="outline"
+              tone="neutral"
+              :aria-label="`Retry ${entry.file.name}`"
+              @click="upload(entry.file)"
+            >
+              Retry
+            </GhostButton>
             <GhostFileUploadItemRemove>
               <span aria-hidden="true">×</span>
             </GhostFileUploadItemRemove>
@@ -143,7 +146,23 @@ function send(draft: GhostPromptComposerDraft): void {
         </li>
       </ul>
       <div class="composer-files__tools">
-        <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
+        <GhostFileUploadTrigger>
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path
+              d="m20 11-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L14 6"
+            />
+          </svg>
+          Attach
+        </GhostFileUploadTrigger>
         <span :id="waitingId" class="composer-files__waiting" role="status">
           {{ waiting }}
         </span>
@@ -155,7 +174,9 @@ function send(draft: GhostPromptComposerDraft): void {
 
 <style scoped>
 .composer-files {
+  container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: var(--ghost-type-size-sm);
   gap: var(--ghost-space-gap-md);
   max-inline-size: 36rem;
@@ -184,14 +205,30 @@ function send(draft: GhostPromptComposerDraft): void {
   color: var(--ghost-text-muted);
 }
 
+/* Keep the filename and the outcome together, leaving room for both actions. */
+.composer-files__drop div {
+  display: grid;
+  flex: 1 1 6rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.composer-files__drop strong,
 .composer-files__errors {
   color: var(--ghost-text-danger);
+  font-weight: var(--ghost-type-weight-medium);
+}
+
+.composer-files__sent,
+.composer-files__errors {
+  overflow-wrap: anywhere;
 }
 
 .composer-files__tools {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--ghost-space-gap-sm);
 }
 
@@ -199,5 +236,17 @@ function send(draft: GhostPromptComposerDraft): void {
 .composer-files__waiting {
   flex: 1 1 8rem;
   text-align: end;
+}
+
+@container (inline-size < 24rem) {
+  .composer-files__waiting:not(:empty) {
+    flex-basis: 100%;
+    order: 1;
+    text-align: start;
+  }
+
+  .composer-files__waiting:empty {
+    flex-basis: 0;
+  }
 }
 </style>

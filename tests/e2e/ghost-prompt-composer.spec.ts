@@ -68,6 +68,86 @@ const paste = (field: Locator, names: string[], text: string) =>
   )
 
 test.describe('GhostPromptComposer', () => {
+  test('aligns draft and Attach and preserves space for long uploads at phone width', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    const attach = preview.getByRole('button', { name: 'Attach' })
+    const form = preview.locator('form')
+    const field = input(preview)
+    await preview
+      .locator('input[type=file]')
+      .setInputFiles([
+        textFile('traffic.txt'),
+        textFile(
+          'production-requests-since-the-last-successful-deployment.txt',
+        ),
+      ])
+    const retry = preview.getByRole('button', { name: /^Retry / })
+    await expect(retry).toBeVisible()
+    for (const dir of ['ltr', 'rtl']) {
+      await page.evaluate((direction) => {
+        document.documentElement.dir = direction
+      }, dir)
+      const start = await field.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        const inset =
+          Number.parseFloat(style.paddingInlineStart) +
+          Number.parseFloat(style.borderInlineStartWidth)
+        return style.direction === 'rtl' ? box.right - inset : box.left + inset
+      })
+      const box = await boxOf(attach)
+      expect(start).toBeCloseTo(dir === 'rtl' ? box.x + box.width : box.x, 0)
+      for (const control of [
+        attach,
+        retry,
+        sendButton(preview),
+        preview.getByRole('button', { name: 'Remove traffic.txt' }),
+      ]) {
+        const size = await boxOf(control)
+        expect(size.width).toBeGreaterThanOrEqual(44)
+        expect(size.height).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await retry.evaluate((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return range.getClientRects().length
+        }),
+      ).toBe(1)
+      expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
+        0,
+      )
+    }
+    await retry.press('Enter')
+    await expect(sendButton(preview)).toBeEnabled()
+  })
+
+  test('keeps Send anchored beside the model and count when Stop appears', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(page, playgroundUrl, MODEL)
+    await preview.getByRole('combobox', { name: 'Model' }).click()
+    await page.getByRole('option', { name: 'Quick' }).click()
+    await input(preview).fill('Check the release')
+    const before = await boxOf(sendButton(preview))
+    await input(preview).press('Enter')
+    await expect(stopButton(preview)).toBeVisible()
+    await expect(stopButton(preview)).toHaveCSS('animation-name', 'none')
+    const busy = await boxOf(sendButton(preview))
+    expect(busy.x).toBeCloseTo(before.x, 0)
+    expect(busy.y).toBeCloseTo(before.y, 0)
+    await stopButton(preview).press('Space')
+    await expect(input(preview)).toBeFocused()
+    expect((await boxOf(sendButton(preview))).x).toBeCloseTo(before.x, 0)
+  })
+
   test('reads a tool request and its cited reply without interrupting the next draft @cross-browser', async ({
     page,
     playgroundUrl,

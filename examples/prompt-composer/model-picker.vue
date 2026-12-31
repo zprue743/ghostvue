@@ -68,30 +68,37 @@ onBeforeUnmount(stop)
       />
       <div class="composer-model__tools">
         <!-- `required`: the form does not send until a model is chosen. -->
-        <GhostSelect
-          v-model="model"
-          name="model"
-          required
-          placeholder="Choose a model"
-        >
-          <GhostSelectTrigger aria-label="Model" class="composer-model__select">
-            <GhostSelectValue />
-          </GhostSelectTrigger>
-          <GhostSelectContent :offset="6">
-            <GhostSelectOption
-              v-for="option in models"
-              :key="option.value"
-              :value="option.value"
+        <div>
+          <GhostSelect
+            v-model="model"
+            name="model"
+            required
+            placeholder="Choose a model"
+          >
+            <GhostSelectTrigger
+              aria-label="Model"
+              class="composer-model__select"
             >
-              {{ option.label }}
-            </GhostSelectOption>
-          </GhostSelectContent>
-        </GhostSelect>
+              <GhostSelectValue />
+            </GhostSelectTrigger>
+            <GhostSelectContent :offset="6">
+              <GhostSelectOption
+                v-for="option in models"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </GhostSelectOption>
+            </GhostSelectContent>
+          </GhostSelect>
+        </div>
         <span :id="countId" class="composer-model__count">
           {{ count }}
         </span>
-        <GhostPromptComposerStop />
-        <GhostPromptComposerSubmit :aria-describedby="countId" />
+        <div>
+          <GhostPromptComposerStop />
+          <GhostPromptComposerSubmit :aria-describedby="countId" />
+        </div>
       </div>
     </GhostPromptComposer>
     <p class="composer-model__sent" role="status">{{ sent }}</p>
@@ -100,7 +107,9 @@ onBeforeUnmount(stop)
 
 <style scoped>
 .composer-model {
+  container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   font-size: var(--ghost-type-size-sm);
   gap: var(--ghost-space-gap-sm);
   max-inline-size: 36rem;
@@ -113,17 +122,42 @@ onBeforeUnmount(stop)
   gap: var(--ghost-space-gap-sm);
 }
 
+.composer-model__tools > div:last-child {
+  display: flex;
+  gap: var(--ghost-space-gap-sm);
+  margin-inline-start: auto;
+}
+
 .composer-model__select {
   inline-size: 11rem;
 }
 
 .composer-model__count {
   color: var(--ghost-text-muted);
-  flex: 1 1 8rem;
+  flex: 1 1 7rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* At narrow widths keep Send at the end of a stable second row. */
+@container (inline-size < 31rem) {
+  .composer-model__tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .composer-model__tools > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .composer-model__select {
+    inline-size: 100%;
+  }
 }
 
 .composer-model__sent {
   margin: 0;
   min-block-size: 1lh;
+  overflow-wrap: anywhere;
 }
 </style>
