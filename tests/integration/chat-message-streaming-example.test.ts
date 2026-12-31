@@ -4,6 +4,7 @@ import type { ComponentPublicInstance } from 'vue'
 
 import StreamingChat from '../../examples/chat-message/streaming-chat.vue'
 import Assistant from '../../examples/prompt-composer/assistant.vue'
+import TextOnly from '../../examples/prompt-composer/text-only.vue'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -23,6 +24,13 @@ it.each([
     during: 'Six of 12,000',
     end: '1% alert threshold',
     delay: 1200,
+  },
+  {
+    example: 'prompt-composer/text-only',
+    component: TextOnly,
+    during: 'Low tide is at 14:20 today',
+    end: '15:15 at the latest.',
+    delay: 750,
   },
 ])(
   '$example updates just the arriving reply, leaving all earlier articles idle',

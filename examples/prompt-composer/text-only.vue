@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, reactive, ref, shallowRef } from 'vue'
 
 import { GhostVisuallyHidden } from '@ghostvue/vue'
 import {
@@ -38,13 +38,12 @@ const messages = ref<Message[]>([
 const announcement = ref('')
 
 /*
- * Every reply has its own message id and its own controller. A chunk goes to
- * the message with that id, and only while that controller is not aborted, so
- * a chunk that comes in after Stop changes neither the stopped reply nor the
- * next one.
+ * Each request keeps a direct reference to its own row. A delayed chunk
+ * never needs to search the history, and cannot update a different reply.
+ * Stop aborts that request before the next one can start.
  */
 interface Reply {
-  messageId: number
+  message: Message
   controller: AbortController
 }
 const reply = shallowRef<Reply | null>(null)
@@ -76,28 +75,25 @@ async function send({ text }: GhostPromptComposerDraft): Promise<void> {
     status: 'complete',
   })
 
-  const messageId = nextId++
   const controller = new AbortController()
-  messages.value.push({
-    id: messageId,
+  const message = reactive<Message>({
+    id: nextId++,
     author: 'Assistant',
     text: '',
     status: 'typing',
   })
-  reply.value = { messageId, controller }
+  messages.value.push(message)
+  reply.value = { message, controller }
   announcement.value = 'Assistant is replying'
 
   // A real app passes `controller.signal` to `fetch` as well.
   for await (const chunk of fetchReply()) {
     if (controller.signal.aborted) return
-    const message = messages.value.find(({ id }) => id === messageId)
-    if (!message) return
     message.status = 'streaming'
     message.text += chunk
   }
   if (controller.signal.aborted) return
-  const message = messages.value.find(({ id }) => id === messageId)
-  if (message) message.status = 'complete'
+  message.status = 'complete'
   reply.value = null
   announcement.value = 'Assistant replied'
 }
@@ -105,14 +101,13 @@ async function send({ text }: GhostPromptComposerDraft): Promise<void> {
 /** Stop can come twice for one reply; the second time there is no reply. */
 function stop(): void {
   if (!reply.value) return
-  const { messageId, controller } = reply.value
+  const { message, controller } = reply.value
   controller.abort()
   reply.value = null
-  const message = messages.value.find(({ id }) => id === messageId)
-  if (message?.status === 'typing') {
+  if (message.status === 'typing') {
     // Nothing has arrived, so there is nothing to keep.
-    messages.value = messages.value.filter(({ id }) => id !== messageId)
-  } else if (message) {
+    messages.value = messages.value.filter(({ id }) => id !== message.id)
+  } else {
     message.status = 'complete'
     message.stopped = true
   }
@@ -127,7 +122,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="composer-text" aria-label="Tide chat">
     <ol class="composer-text__log" role="list">
-      <li v-for="message in messages" :key="message.id">
+      <!-- Status and the stopped footer belong to the row. Its slot reads the text. -->
+      <li
+        v-for="message in messages"
+        :key="message.id"
+        v-memo="[message.status, message.stopped]"
+      >
         <GhostChatMessage
           :side="message.author === 'You' ? 'end' : 'start'"
           :status="message.status"
