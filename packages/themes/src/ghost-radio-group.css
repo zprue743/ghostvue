@@ -52,6 +52,11 @@
       --_ghost-accent-primary,
       var(--ghost-action-primary-border)
     );
+    --_ghost-radio-mark: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
+    --_ghost-radio-edge: var(--ghost-border-hairline-width);
     --_ghost-radio-fill: var(--ghost-surface-bg);
 
     appearance: none;
@@ -75,12 +80,26 @@
     vertical-align: middle;
   }
 
+  /*
+   * The group has an error. The thicker ring shows it without color, and in
+   * forced colors. A choice card shows it on its own edge.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-radio-group[aria-invalid='true']
+      .ghost-radio-group-item:not(:disabled, .ghost-radio-card *)
+  ) {
+    --_ghost-radio-ring: var(--ghost-border-danger);
+    --_ghost-radio-mark: var(--ghost-border-danger);
+    --_ghost-radio-edge: calc(var(--ghost-border-hairline-width) * 2);
+  }
+
   :where(
     .ghost-theme .ghost-radio-group-item,
     .ghost-themed-scope .ghost-radio-group-item
   )::before {
     background-color: var(--_ghost-radio-fill);
-    border: var(--ghost-border-hairline-width) solid var(--_ghost-radio-ring);
+    border: var(--_ghost-radio-edge) solid var(--_ghost-radio-ring);
     /* Round in every theme: without rounding it would look like a checkbox. */
     border-radius: 50%;
     box-sizing: border-box;
@@ -117,10 +136,7 @@
     .ghost-theme .ghost-radio-group-item[data-state='checked'],
     .ghost-themed-scope .ghost-radio-group-item[data-state='checked']
   )::after {
-    background-color: var(
-      --_ghost-accent-primary,
-      var(--ghost-action-primary-bg)
-    );
+    background-color: var(--_ghost-radio-mark);
     block-size: var(--_ghost-radio-dot);
     border-radius: 50%;
     content: '';

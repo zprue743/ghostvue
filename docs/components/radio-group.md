@@ -100,6 +100,15 @@ the inner radio.
 The themed wrapper adds `size` on the group (layout density). Item radios pick
 up the default ring and dot styles.
 
+### Error state {#error}
+
+<GhostExample id="radio-group/invalid" />
+
+With `invalid` on the group, or the slot props of `GhostFieldControl`, every themed
+radio gets a thicker ring in the danger color, because the error is about the whole
+question. In forced colors the thicker ring shows it. Disabled radios don't show
+an error.
+
 ## Customize with headless radio groups
 
 Use the headless parts from `@ghostvue/vue` when you supply the radio styles.

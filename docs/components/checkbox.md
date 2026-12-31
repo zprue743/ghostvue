@@ -85,6 +85,16 @@ The slot's raw `invalid` flag is not an HTML attribute, so the checkbox drops
 it; `aria-invalid` carries that state. Every other attribute still falls
 through.
 
+## Error state {#error}
+
+<GhostExample id="checkbox/invalid" />
+
+With `aria-invalid="true"`, which `GhostFieldControl` sets for you, the themed box gets a
+thicker edge in the danger color, and a checked or mixed one is filled with it. In
+forced colors the thicker edge shows the error. A disabled checkbox does not show one,
+because nobody can correct it. Always write the error next to the box as well, in
+`GhostFieldError`: a checked box with `tone="danger"` is red without an error.
+
 ## Unlabeled and form use
 
 Row-selection checkboxes often have no visible text. Name them with

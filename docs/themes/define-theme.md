@@ -381,7 +381,17 @@ properties in your own CSS and check their contrast yourself.
   `text.subtle` yourself to keep a hierarchy. Your own colors are never
   replaced: if one falls below 4.5:1 on a surface it is checked against,
   `defineTheme` throws and names the pair. `border.focus` needs 3:1 on
-  `surface.bg`. Other borders are not checked, as with generated themes.
+  `surface.bg`. Other borders that you set are not checked.
+- **Outline and ghost buttons** are written in the fill color of the solid button of
+  their tone, or in the shade that [stands in for it](#button-colors). `defineTheme`
+  picks shades that reach 4.5:1 on `surface.bg` and on `elevation.1.bg` to
+  `elevation.4.bg`, also on surfaces that you set. Where no shade does, it throws
+  and names the fill and the surface. This is the text at rest. [Theme
+  Studio](./studio.md) reports the hovered, selected and pressed states too.
+- **Lines in a color.** `border.primary` and the borders of the status colors are at
+  least 3:1 on the same surfaces. The generator uses your seed where it reaches that,
+  and otherwise the closest shade that does: with `primary: '#ffd400'`, light mode
+  gets `#9e8300`. A `border.primary` that you set is used as written.
 - **Form control borders.** The generated `control.border` is at least 3:1 on
   `surface.bg`, also on one that you set. If you set `control.border` yourself,
   it is used as written, so a theme can choose a quieter edge on purpose.
@@ -421,8 +431,8 @@ const harbor = defineTheme({
 - **The label** is white or the theme's ink, and black where neither reaches 4.5:1. To choose it, set
   `action.primary.fg` too. A label that you set is never changed: below 4.5:1 on the fill, or on its hover or
   active color, `defineTheme` throws.
-- **Links, outlines and bars** use the fill only where it reaches 4.5:1 on both `surface.bg` and
-  `elevation.3.bg`, the surface of menus. Otherwise they keep the generated shade, `#b85000` in this example. Each mode
+- **Links, outlines and bars** use the fill only where it reaches 4.5:1 on `surface.bg` and on the raised surfaces
+  up to `elevation.4.bg`, the one of dialogs. Otherwise they keep the generated shade, `#b85000` in this example. Each mode
   decides for itself, so in dark mode the links are `#f97316` as well.
   In such a theme a link keeps its color under the pointer, in both modes. Its underline still changes.
 - **The hover, active, edge and glow colors** follow the fill. They are not settings.

@@ -3,6 +3,7 @@ import {
   evaluateContrast,
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
+  evaluateRaisedPlainContrast,
   evaluateSoftContrast,
   evaluateSolidContrast,
   flattenColor,
@@ -23,7 +24,10 @@ export interface MeasuredPair {
    * tone, such as `solid.primary`.
    */
   subject: string
-  /** The token behind or next to it, or the state, such as `pressed`. */
+  /**
+   * The token behind or next to it, or the state, such as `pressed`. On a raised
+   * surface that is `pressed over elevation.4.bg`.
+   */
   part: string
   mode: 'light' | 'dark'
   color: string
@@ -50,6 +54,7 @@ export function measureContrast({
     ...composed('solid', evaluateSolidContrast(tokens)),
     ...composed('soft', evaluateSoftContrast(readable)),
     ...composed('plain', evaluatePlainContrast(readable)),
+    ...composed('plain', evaluateRaisedPlainContrast(readable)),
     ...evaluateMenuDangerContrast(tokens).map((row) =>
       toPair(row, 'menu.danger', stateOf(row)),
     ),
@@ -130,9 +135,13 @@ function composed(
   })
 }
 
-/** The state is in parentheses, such as `soft primary fill (hover)`. */
+/**
+ * The state is in parentheses, such as `soft primary fill (hover)`, and a raised
+ * surface comes after it.
+ */
 function stateOf({ bg }: ContrastResult): string {
-  return /\((.+)\)$/.exec(bg)?.[1] ?? 'rest'
+  const [, state = 'rest', over = ''] = /\((.+)\)( over .+)?$/.exec(bg) ?? []
+  return state + over
 }
 
 function toPair(

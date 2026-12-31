@@ -11,6 +11,7 @@
     --_ghost-checkbox-accent: var(--_ghost-accent-primary);
     --_ghost-checkbox-fill: var(--ghost-surface-bg);
     --_ghost-checkbox-mark: var(--_ghost-checkbox-tone-contrast);
+    --_ghost-checkbox-edge: var(--ghost-border-hairline-width);
     --_ghost-checkbox-hit: var(--ghost-control-size-md-min);
     --_ghost-checkbox-box: var(--ghost-action-icon-size);
 
@@ -46,7 +47,7 @@
     .ghost-themed-scope .ghost-checkbox
   )::before {
     background-color: var(--_ghost-checkbox-fill);
-    border: var(--ghost-border-hairline-width) solid
+    border: var(--_ghost-checkbox-edge) solid
       var(--_ghost-checkbox-accent, var(--_ghost-checkbox-tone-border));
     /* radius.sm, not action-radius: the latter is sized for buttons and
        would pill a 1.1em box into a circle. The cap keeps the spacious radius
@@ -95,6 +96,24 @@
     --_ghost-checkbox-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-checkbox-tone-border: var(--ghost-action-danger-border);
     --_ghost-checkbox-accent: var(--_ghost-accent-danger);
+  }
+
+  /*
+   * An error, on the box itself or on its group. The thicker edge shows it
+   * without color, and in forced colors. A choice card shows it on its own edge.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      :is(
+        .ghost-checkbox[aria-invalid='true'],
+        .ghost-checkbox-group[aria-invalid='true'] .ghost-checkbox
+      ):not(:disabled, .ghost-checkbox-card *)
+  ) {
+    --_ghost-checkbox-tone-color: var(--ghost-action-danger-bg);
+    --_ghost-checkbox-tone-contrast: var(--ghost-action-danger-fg);
+    --_ghost-checkbox-tone-border: var(--ghost-border-danger);
+    --_ghost-checkbox-accent: initial;
+    --_ghost-checkbox-edge: calc(var(--ghost-border-hairline-width) * 2);
   }
 
   :where(
@@ -253,6 +272,17 @@
     )::before {
       background-color: Highlight;
       border-color: Highlight;
+    }
+
+    /* On the fill of a checked box, the thicker edge needs its own color. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        :is(
+          .ghost-checkbox[aria-invalid='true'],
+          .ghost-checkbox-group[aria-invalid='true'] .ghost-checkbox
+        ):not(.ghost-checkbox-card *)
+    )::before {
+      border-color: ButtonText;
     }
 
     :where(.ghost-theme .ghost-checkbox, .ghost-themed-scope .ghost-checkbox) {

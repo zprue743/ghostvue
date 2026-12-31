@@ -36,9 +36,14 @@ export function describeProblems(
     return {
       ids: controls.map(({ id }) => id),
       mode,
-      message: `${nameOf(token)} on ${nameOf(against)} has a contrast of ${formatRatio(measured)}:1 in ${mode} mode. It needs ${String(needed)}:1.`,
+      message: `${nameOf(token)}${isFill(token) ? ' as text' : ''} on ${nameOf(against)} has a contrast of ${formatRatio(measured)}:1 in ${mode} mode. It needs ${String(needed)}:1.`,
     }
   })
+}
+
+/** Outline and ghost buttons are written in the color of the solid one. */
+function isFill(token: string): boolean {
+  return /^action\.\w+\.bg$/.test(token)
 }
 
 function nameOf(token: string): string {

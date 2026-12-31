@@ -167,6 +167,7 @@
     "radio-group/clear-answer",
     "radio-group/room-chooser",
     "radio-group/themed",
+    "radio-group/invalid",
     "radio-group/scoped-styles"
   ],
   "spec": {

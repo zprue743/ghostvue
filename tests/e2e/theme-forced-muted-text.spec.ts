@@ -71,6 +71,77 @@ test('forced colors keep selected days readable and disabled tree rows gray', as
   expect(row).toBe(gray)
 })
 
+/*
+ * An app writes details in a row in the muted token. On the highlight they take
+ * the text color of the highlight. A field in the row keeps its own colors.
+ */
+test('forced colors keep muted text of an app readable on the highlight', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(`${playgroundUrl}/placeholder-text.html`)
+  await expect(page.getByTestId('default-light')).toBeVisible()
+
+  const colors = await page.evaluate(() => {
+    const host = document.createElement('div')
+    host.className = 'ghost-theme'
+    const details = `
+      <span style="color: var(--ghost-text-muted)">2 h ago</span>
+      <span style="color: var(--ghost-text-subtle)">Draft</span>`
+    const option = (content: string) => `
+      <div class="${content}" data-themed>
+        <div data-part="option" data-state="checked">${details}</div>
+      </div>`
+    host.innerHTML = ['select', 'combobox', 'time-picker']
+      .map((name) => option(`ghost-${name}-content`))
+      .join('')
+    document.body.append(host)
+    return [...host.querySelectorAll('[data-part="option"]')].map((element) => {
+      const { color, backgroundColor } = getComputedStyle(element)
+      return {
+        color,
+        backgroundColor,
+        details: [...element.children].map(
+          (child) => getComputedStyle(child).color,
+        ),
+      }
+    })
+  })
+
+  expect(colors).toHaveLength(3)
+  for (const { color, backgroundColor, details } of colors) {
+    expect(color).not.toBe(backgroundColor)
+    expect(details).toEqual([color, color])
+  }
+})
+
+test('forced colors keep muted text of a selected Gantt row readable', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'gantt/edit-dates',
+  )
+  const row = preview.locator('[data-part="row"]').first()
+  await row.evaluate((element) => {
+    element.toggleAttribute('data-selected', true)
+    const detail = document.createElement('span')
+    detail.id = 'detail'
+    detail.style.color = 'var(--ghost-text-muted)'
+    detail.textContent = '3 days'
+    element.firstElementChild?.append(detail)
+  })
+  const cell = row.locator('> *').first()
+  const color = await cell.evaluate(
+    (element) => getComputedStyle(element).color,
+  )
+  await expect(cell.locator('#detail')).toHaveCSS('color', color)
+})
+
 /* All segment labels have one color, and their borders cover the indicator. */
 test('forced colors show which segment is selected', async ({
   page,

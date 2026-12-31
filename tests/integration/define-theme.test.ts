@@ -27,8 +27,10 @@ import {
 } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   chartScaleOrderFailures,
+  evaluateButtonTextContrast,
   evaluateContrast,
   extractGradientStopColors,
+  RAISED_SURFACES,
 } from '../../packages/themes/scripts/lib/contrast.js'
 import { wcagContrastRatio } from '../support/wcag-contrast'
 
@@ -812,6 +814,131 @@ describe('defineTheme overrides', () => {
     }
   })
 
+  describe('colored lines', () => {
+    const hues = ['primary', 'success', 'warning', 'danger', 'info'] as const
+    const valuesOf = (input: Omit<DefineThemeInput, 'name'>) =>
+      new Map(
+        defineTheme({ name: 'acme', ...input }).tokens.map((token) => [
+          token.name,
+          token.value,
+        ]),
+      )
+    const lowestOf = (values: ReturnType<typeof valuesOf>, line: string) =>
+      Math.min(
+        ...(['light', 'dark'] as const).flatMap((mode) =>
+          ['surface.bg', ...RAISED_SURFACES].map((surface) =>
+            wcagContrastRatio(
+              values.get(line)?.[mode] ?? '',
+              values.get(surface)?.[mode] ?? '',
+            ),
+          ),
+        ),
+      )
+
+    it('are 3:1 on the page and on raised surfaces, for light seeds too', () => {
+      const seeds = ['#ffd400', '#fef3c7', '#f0b217', '#83c540', '#a5f3fc']
+      for (const [index, primary] of seeds.entries()) {
+        const seed = (offset: number) =>
+          seeds[(index + offset) % seeds.length] ?? primary
+        const values = valuesOf({
+          primary,
+          status: {
+            success: seed(1),
+            warning: seed(2),
+            danger: seed(3),
+            info: seed(4),
+          },
+        })
+        for (const hue of hues) {
+          expect(
+            lowestOf(values, `border.${hue}`),
+            `${hue} for ${primary}`,
+          ).toBeGreaterThanOrEqual(3)
+        }
+      }
+    })
+
+    it('keep a color that is visible, and stay close to one that is not', () => {
+      for (const seed of ['#1d4ed8', '#0f766e', '#be185d']) {
+        expect(valuesOf({ primary: seed }).get('border.primary')?.light).toBe(
+          seed,
+        )
+      }
+      const values = valuesOf({ primary: '#ffd400' })
+      expect(lowestOf(values, 'border.primary')).toBeLessThan(4)
+      // The brand color itself is still in the theme.
+      expect(values.get('color.primary.700')?.light).toBe('#ffd400')
+    })
+
+    it('use an override as written, also below 3:1', () => {
+      const line = { light: '#ffd400', dark: '#3d3222' }
+      expect(
+        valuesOf({
+          primary: '#ffd400',
+          overrides: { 'border.primary': line },
+        }).get('border.primary'),
+      ).toEqual(line)
+    })
+  })
+
+  describe('outline and ghost button text', () => {
+    /** The same few hundred colors in every run. */
+    function* brandColors(count: number) {
+      let state = 20270101
+      const channel = () => {
+        state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
+        return ((state >> 16) & 0xff).toString(16).padStart(2, '0')
+      }
+      for (let index = 0; index < count; index += 1)
+        yield `#${channel()}${channel()}${channel()}`
+    }
+
+    it('reads on every raised surface for a few hundred brand colors', () => {
+      const unreadable = [...brandColors(300)].flatMap((primary) =>
+        evaluateButtonTextContrast(
+          defineTheme({ name: 'acme', primary }).tokens,
+        )
+          .filter(({ wcag }) => wcag < 4.5)
+          .map(({ fg, bg, mode }) => `${primary}: ${fg} on ${bg} (${mode})`),
+      )
+      expect(unreadable).toEqual([])
+    }, 30_000)
+
+    it('uses another shade where only a dialog hides the generated one', () => {
+      const { tokens } = defineTheme({ name: 'acme', primary: '#f403d9' })
+      const rows = evaluateButtonTextContrast(tokens).filter(
+        ({ fg }) => fg === 'action.primary.bg',
+      )
+      expect(rows).toHaveLength(10)
+      expect(rows.every(({ passesWcagAa }) => passesWcagAa)).toBe(true)
+    })
+
+    it('fails with the pair where no shade reads on a surface of the theme', () => {
+      let failure: unknown
+      try {
+        withOverrides({
+          'elevation.4.bg': { light: '#ffffff', dark: '#6b7280' },
+        })()
+      } catch (error) {
+        failure = error
+      }
+      expect(failure).toBeInstanceOf(DefineThemeError)
+      expect((failure as DefineThemeError).failures).toContainEqual(
+        expect.objectContaining({
+          kind: 'contrast',
+          token: 'action.primary.bg',
+          against: 'elevation.4.bg',
+          mode: 'dark',
+          background: '#6b7280',
+          needed: 4.5,
+        }),
+      )
+      expect((failure as DefineThemeError).message).toMatch(
+        /action\.primary\.bg #[\da-f]{6} as button text on elevation\.4\.bg #6b7280 \(dark\)/,
+      )
+    })
+  })
+
   it('keeps paletteCss complete when both modes get the same button glow', () => {
     const theme = defineTheme({
       name: 'acme',
@@ -1542,6 +1669,10 @@ describe('defineTheme overrides for every variable', () => {
       ['surface.fg', '#0f172a', 'elevation.1.bg'],
       // The color that the theme has without the override.
       ['text.muted', '#001003', 'elevation.1.bg'],
+      // The text of outline and ghost buttons.
+      ['action.primary.bg', '#a70b1d', 'elevation.1.bg'],
+      ['action.neutral.bg', '#3c824c', 'elevation.1.bg'],
+      ['action.danger.bg', '#b91c1c', 'elevation.1.bg'],
     ])
   })
 
@@ -1641,6 +1772,22 @@ describe('defineTheme overrides for every variable', () => {
               'surface.bg': { light: '#f1ece0', dark: '#0b1120' },
             }).css,
           ),
+        ),
+      ).toEqual(['--_ghost-accent-primary'])
+    })
+
+    it('needs a second color for a fill that only dialogs hide', () => {
+      const overrides = {
+        'action.primary.bg': { light: '#1d4ed8', dark: '#dbeafe' },
+        'elevation.4.bg': { light: '#ffffff', dark: '#4a5160' },
+      }
+      const fill = { light: '#1d4ed8', dark: '#7d9bd4' }
+      expect(wcagContrastRatio(fill.dark, '#2a3038')).toBeGreaterThan(4.5)
+      expect(wcagContrastRatio(fill.dark, '#4a5160')).toBeLessThan(4.5)
+      expect(accentsOf(themeWith(overrides).css)).toEqual({})
+      expect(
+        Object.keys(
+          accentsOf(themeWith({ ...overrides, 'action.primary.bg': fill }).css),
         ),
       ).toEqual(['--_ghost-accent-primary'])
     })
@@ -1922,10 +2069,26 @@ describe('defineTheme paletteCss', () => {
   ])(
     'makes a theme when a %s color gives both modes one border',
     (tone, color) => {
+      // A theme that is dark in both modes. White hides these colors.
+      const both = (hex: string) => ({ light: hex, dark: hex })
       const theme = defineTheme({
         name: 'acme',
         primary: '#1d4ed8',
         status: { [tone]: color },
+        overrides: {
+          'surface.bg': both('#0f172a'),
+          'surface.subtle.bg': both('#161f33'),
+          'surface.muted.bg': both('#1e293b'),
+          'elevation.1.bg': both('#1b2435'),
+          'elevation.2.bg': both('#1b2435'),
+          'elevation.3.bg': both('#1b2435'),
+          'elevation.4.bg': both('#1b2435'),
+          'surface.fg': both('#f1f5f9'),
+          'text.default': both('#f1f5f9'),
+          'text.muted': both('#cbd5e1'),
+          'text.subtle': both('#cbd5e1'),
+          'border.focus': both('#93c5fd'),
+        },
       })
       const border = theme.tokens.find(({ name }) => name === `border.${tone}`)
       expect(border?.value.light).toBe(border?.value.dark)

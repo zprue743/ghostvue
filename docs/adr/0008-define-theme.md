@@ -484,6 +484,31 @@ in dark mode neutral 700. It joins the override list.
 - It does not follow a `border.default` override, which is usually a quiet line
   color.
 
+### Addition: text and lines on raised surfaces (2026-12-31) {#raised-surfaces}
+
+Outline and ghost buttons, links and colored lines are drawn on cards, menus and
+dialogs as well as on the page. In dark mode those are lighter than the page, so a
+color that reads on the page could be hard to read in a dialog. In about 7 of 100 themes made
+from random colors, the text of an outline or ghost button was below 4.5:1 there at
+rest. "Raised surfaces" are `elevation.1.bg` to `elevation.4.bg`. No component uses `elevation.5.bg`.
+
+- **Button text.** The generated fills of `primary`, `neutral` and `danger` also
+  reach 4.5:1 as text on `surface.bg` and on the raised surfaces, so the text of
+  outline and ghost buttons does at rest. A fill that already did stays as it was. Where a
+  theme sets surfaces on which no shade reads, `defineTheme` throws and names the
+  pair, such as `action.primary.bg` on `elevation.4.bg`.
+- **Exact fills** are used outside of buttons only where they read on all of these
+  surfaces. An exact fill that is too close to one of them keeps the button and
+  leaves its links and outlines in the generated color, as it already did for
+  menus.
+- **Colored lines.** `border.primary`, `border.success`, `border.warning`,
+  `border.danger` and `border.info` reach 3:1 on the same surfaces. In light mode they
+  were the seed itself, so a light brand color such as `#ffd400` gave a line at 1.4:1.
+  Now the closest shade that is visible takes its place. A seed that is
+  visible is kept exactly, and a `border.primary` override is used as written.
+
+The built-in themes don't change.
+
 ## Amendment: browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]
@@ -1410,8 +1435,8 @@ all of those hard to see. Therefore:
 - **Behind a label:** wherever a recipe draws `action.<tone>.fg`, the color behind it is the exact fill, and so is the edge of that
   area. Solid buttons, badges and tags, checked boxes, switches, the selected day.
 - **Everywhere else:** text, lines, rings, bars and the edges of unfilled controls use the exact fill only where it reaches 4.5:1 on
-  both `surface.bg` and `elevation.3.bg`, the surface of menus and popovers. Otherwise they keep the generated color,
-  `#b85000` in this example.
+  `surface.bg` and on each raised surface up to `elevation.4.bg`, the one of dialogs. Otherwise they keep the generated color,
+  `#b85000` in this example. ([Until 0.12.0](#raised-surfaces) only `elevation.3.bg` was checked, the surface of menus.)
 - **Each mode decides for itself.** On the dark page `#f97316` is readable and used everywhere. `#3b82f6` reaches 5.11:1 on a
   dark page but 3.62:1 in a dark menu, so links stay `#69a2ff` there.
 

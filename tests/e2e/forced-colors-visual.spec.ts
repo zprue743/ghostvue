@@ -28,6 +28,10 @@ const cases: readonly ForcedColorsCase[] = [
   { id: 'checkbox/themed' },
   { id: 'radio-group/themed' },
   { id: 'switch/states' },
+  // The same in error: a thicker edge, as there is no danger color.
+  { id: 'checkbox/invalid' },
+  { id: 'radio-group/invalid' },
+  { id: 'switch/invalid' },
   // Dialogs and overlays.
   {
     id: 'dialog/themed',

@@ -34,11 +34,14 @@ import {
   TOKEN_DENSITIES,
 } from './compile-tokens.js'
 import {
+  BUTTON_TEXT_REASON,
   contrastPairs,
+  evaluateButtonTextContrast,
   evaluateContrast,
   evaluateGlassContrast,
   FOCUS_CONTRAST_PAIR,
   isHexColor,
+  PLAIN_SURFACES,
   RECESSED_TEXT_PAIRS,
   TOKEN_MODES,
   WCAG_AA_GRAPHICS,
@@ -1029,29 +1032,56 @@ function applyValueOverrides(semantic, values) {
 }
 
 /**
- * Keeps the edge of form controls visible on a page color the caller set: when
- * the generated border is under 3:1 there, takes the quietest neutral that
- * reaches it. A `control.border` override is left alone.
+ * Lines that have to be seen, with the ramp they come from and the surfaces they
+ * are drawn on. The generated edge of form controls is under 3:1 only on a page
+ * color that the caller set, and the others also for a light seed. Those mark
+ * selected rows as well, whose tint is about as strong as `surface.muted.bg`, so
+ * a replacement should also be seen there.
  */
-function fitControlBorder(tokens, semantic, semanticDark, names) {
-  if (!names.has('surface.bg') || names.has('control.border')) return false
+const VISIBLE_LINES = [
+  {
+    token: 'control.border',
+    hue: 'neutral',
+    surfaces: ['surface.bg'],
+    preferred: ['surface.bg'],
+  },
+  ...['primary', 'success', 'warning', 'danger', 'info'].map((hue) => ({
+    token: `border.${hue}`,
+    hue,
+    surfaces: PLAIN_SURFACES,
+    preferred: [...PLAIN_SURFACES, 'surface.muted.bg'],
+  })),
+]
+
+/**
+ * Replaces a generated line that is under 3:1 on one of its surfaces with the
+ * quietest shade of its ramp that reaches it there. A line that the caller set is
+ * left alone.
+ */
+function fitLines(tokens, semantic, semanticDark, names) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
-  const surface = tokensByName.get('surface.bg')
-  const border = tokensByName.get('control.border')
   let changed = false
-  for (const mode of ['light', 'dark']) {
-    const contrastOf = (hex) => wcagContrast(hex, surface.value[mode])
-    if (contrastOf(border.value[mode]) >= WCAG_AA_GRAPHICS) continue
-    const [quietest] = [
-      ...rampCandidates(tokensByName, 'neutral', 'light'),
-      ...rampCandidates(tokensByName, 'neutral', 'dark'),
-    ]
-      .filter((hex) => contrastOf(hex) >= WCAG_AA_GRAPHICS)
-      .sort((left, right) => contrastOf(left) - contrastOf(right))
-    if (!quietest) continue
-    if (mode === 'light') setTokenValue(semantic, 'control.border', quietest)
-    else setOverlayTokenValue(semanticDark, 'control.border', 'color', quietest)
-    changed = true
+  for (const { token, hue, surfaces, preferred } of VISIBLE_LINES) {
+    if (names.has(token)) continue
+    for (const mode of TOKEN_MODES) {
+      const on = (background) => tokensByName.get(background).value[mode]
+      const contrastOf = (hex, backgrounds) =>
+        Math.min(...backgrounds.map((name) => wcagContrast(hex, on(name))))
+      if (contrastOf(on(token), surfaces) >= WCAG_AA_GRAPHICS) continue
+      const ramp = TOKEN_MODES.flatMap((from) =>
+        rampCandidates(tokensByName, hue, from),
+      ).sort(
+        (left, right) =>
+          contrastOf(left, surfaces) - contrastOf(right, surfaces),
+      )
+      const quietest = (backgrounds) =>
+        ramp.find((hex) => contrastOf(hex, backgrounds) >= WCAG_AA_GRAPHICS)
+      const line = quietest(preferred) ?? quietest(surfaces)
+      if (!line) continue
+      if (mode === 'light') setTokenValue(semantic, token, line)
+      else setOverlayTokenValue(semanticDark, token, 'color', line)
+      changed = true
+    }
   }
   return changed
 }
@@ -1090,8 +1120,9 @@ function overrideContrastPairs(tokens, names) {
  * colors. Tokens often share a color: a failure then names the token that the
  * caller set, or else the `surface.*` one.
  */
-function assertContrast(tokens, pairs, names) {
+function assertContrast(tokens, pairs, names, accents) {
   const rows = evaluateContrast(tokens, pairs)
+  if (accents) rows.push(...evaluateButtonTextContrast(tokens, accents))
   if (names.has('material.glass.bg'))
     rows.push(...evaluateGlassContrast(tokens))
   const rank = ({ fg, bg }) =>
@@ -1121,7 +1152,7 @@ function assertContrast(tokens, pairs, names) {
       background: row.bgValue,
       measured: row.wcag,
       needed: row.minimum,
-      message: `${row.fg} ${row.fgValue} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${row.minimum}:1`,
+      message: `${row.fg} ${row.fgValue}${row.reason === BUTTON_TEXT_REASON ? ' as button text' : ''} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${row.minimum}:1`,
     }))
   if (failures.length === 0) return
   throw new DefineThemeError(
@@ -1198,6 +1229,12 @@ function setTokenModeValue(tokensByName, name, mode, hex) {
  * Prefer a white (light) or ink (dark) label by walking action fills toward
  * a ramp step that already meets AA, instead of inventing an on-color that
  * cannot contrast with both a light rest fill and a dark press fill.
+ *
+ * Outline and ghost buttons and links are written in the fill, so it also has to
+ * be readable on the page and on raised surfaces, which are lighter than the page
+ * in dark mode. On surfaces of the caller that can take a step from the other end
+ * of the ramp. Where no step does, the label decides alone, and the contrast check
+ * reports the text.
  */
 export function ensureReadableActionFills(tokens) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
@@ -1217,77 +1254,64 @@ export function ensureReadableActionFills(tokens) {
     if (!tokensByName.has(`${stem}.bg`) || !tokensByName.has(`${stem}.fg`)) {
       continue
     }
-    const steps = {
-      light: rampStepsForHue(tokensByName, hue, 'light'),
-      dark: rampStepsForHue(tokensByName, hue, 'dark'),
-    }
-    for (const mode of ['light', 'dark']) {
+    for (const mode of TOKEN_MODES) {
       const fgPreference = mode === 'light' ? [white, ink] : [ink, mist, white]
-      const ramp = steps[mode]
+      const ramp = rampStepsForHue(tokensByName, hue, mode)
       if (ramp.length === 0) continue
+      const surfaces = BUTTON_SPOTLIGHT_TONES.includes(hue)
+        ? PLAIN_SURFACES.map((name) => ({
+            value: tokensByName.get(name)?.value[mode],
+          })).filter(({ value }) => isHexColor(value))
+        : []
       const start = ramp.findIndex(
         (entry) => entry.step === (mode === 'light' ? 700 : 400),
       )
       const from = start === -1 ? Math.floor(ramp.length / 2) : start
-      let chosenFg = null
-      let restIndex = -1
-      for (const fg of fgPreference) {
-        if (!fg) continue
-        const direction = mode === 'light' ? 1 : -1
-        for (
-          let index = from;
-          index >= 0 && index < ramp.length;
-          index += direction
-        ) {
-          if (wcagContrast(fg, ramp[index].hex) >= WCAG_AA_NORMAL_TEXT) {
-            chosenFg = fg
-            restIndex = index
-            break
+      const away = mode === 'light' ? 1 : -1
+      const at = (index) => ramp[Math.min(ramp.length - 1, Math.max(0, index))]
+
+      /** The first step from the seed that carries a label, with that label. */
+      const walk = (direction, fits = () => true) => {
+        for (const fg of fgPreference) {
+          if (!fg) continue
+          for (let index = from; ramp[index]; index += direction) {
+            const chosen = { fg, index, direction }
+            if (
+              isReadableOn(fg, [{ value: ramp[index].hex }]) &&
+              fits(chosen)
+            ) {
+              return chosen
+            }
           }
         }
-        if (chosenFg) break
+        return undefined
       }
-      if (!chosenFg || restIndex === -1) continue
-      const hoverIndex = Math.min(
-        ramp.length - 1,
-        Math.max(0, restIndex + (mode === 'light' ? 1 : -1)),
-      )
-      const activeIndex = Math.min(
-        ramp.length - 1,
-        Math.max(0, restIndex + (mode === 'light' ? 2 : -2)),
-      )
-      setTokenModeValue(tokensByName, `${stem}.fg`, mode, chosenFg)
-      setTokenModeValue(tokensByName, `${stem}.bg`, mode, ramp[restIndex].hex)
-      setTokenModeValue(
-        tokensByName,
-        `${stem}.bg.hover`,
-        mode,
-        ramp[hoverIndex].hex,
-      )
-      setTokenModeValue(
-        tokensByName,
-        `${stem}.bg.active`,
-        mode,
-        ramp[activeIndex].hex,
-      )
-      setTokenModeValue(
-        tokensByName,
-        `${stem}.gradient.from`,
-        mode,
-        ramp[restIndex].hex,
-      )
-      setTokenModeValue(
-        tokensByName,
-        `${stem}.gradient.to`,
-        mode,
-        ramp[hoverIndex].hex,
-      )
-      setTokenModeValue(
-        tokensByName,
-        `${stem}.border`,
-        mode,
-        ramp[restIndex].hex,
-      )
+      // Hover and active move the same way, so the label has to fit them too.
+      const readsAsText = ({ fg, index, direction }) =>
+        isReadableOn(ramp[index].hex, surfaces) &&
+        isReadableOn(
+          fg,
+          [1, 2].map((step) => ({ value: at(index + step * direction).hex })),
+        )
+      const chosen =
+        walk(away, readsAsText) ?? walk(-away, readsAsText) ?? walk(away)
+      if (!chosen) continue
+
+      const { fg, index, direction } = chosen
+      const rest = at(index).hex
+      const hover = at(index + direction).hex
+      const active = at(index + 2 * direction).hex
+      for (const [part, hex] of [
+        ['fg', fg],
+        ['bg', rest],
+        ['bg.hover', hover],
+        ['bg.active', active],
+        ['gradient.from', rest],
+        ['gradient.to', hover],
+        ['border', rest],
+      ]) {
+        setTokenModeValue(tokensByName, `${stem}.${part}`, mode, hex)
+      }
     }
   }
 }
@@ -1316,10 +1340,10 @@ function applyActionOverrides(tokens, colors) {
       if (label) set(`${stem}.fg`, label[mode])
       if (!fill) continue
       const exact = fill[mode]
-      accent[mode] = isReadableOn(exact, [
-        { value: read('surface.bg') },
-        { value: read('elevation.3.bg') },
-      ])
+      accent[mode] = isReadableOn(
+        exact,
+        PLAIN_SURFACES.map((name) => ({ value: read(name) })),
+      )
         ? `var(${cssVariableName(`${stem}.bg`)})`
         : read(`${stem}.bg`)
       const text =
@@ -1375,9 +1399,15 @@ function mostReadable(candidates, backgrounds) {
  * against every paired background in that mode. Does not mutate the caller's
  * primary seed, nor the colors named in `names`, which the caller set exactly.
  * Throws when a pair still fails. Checks the standard semantic pairs unless
- * given others.
+ * given others, and the text of outline and ghost buttons when given `accents`,
+ * the list from `applyActionOverrides`.
  */
-export function applyContrastAdjustments(tokens, pairs, names = new Set()) {
+export function applyContrastAdjustments(
+  tokens,
+  pairs,
+  names = new Set(),
+  accents,
+) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
   const results = evaluateContrast(tokens, pairs)
   const failingKeys = new Set(
@@ -1427,7 +1457,7 @@ export function applyContrastAdjustments(tokens, pairs, names = new Set()) {
     if (best) fgToken.value[group.mode] = best
   }
 
-  assertContrast(tokens, pairs, names)
+  assertContrast(tokens, pairs, names, accents)
   return tokens
 }
 
@@ -1613,7 +1643,7 @@ function compileTheme(input) {
     applyColorOverrides(semantic, semanticDark, colors)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)
-  if (fitControlBorder(compiled.tokens, semantic, semanticDark, names)) {
+  if (fitLines(compiled.tokens, semantic, semanticDark, names)) {
     compiled = compileTokenDocuments(documents, compileOptions)
   }
 
@@ -1627,14 +1657,15 @@ function compileTheme(input) {
   const pairs =
     colors.size > 0 ? overrideContrastPairs(compiled.tokens, names) : undefined
   const beforeContrast = snapshotTokenValues(compiled.tokens)
-  applyContrastAdjustments(compiled.tokens, pairs, names)
+  const { accents } = compileOptions
+  applyContrastAdjustments(compiled.tokens, pairs, names, accents)
   applyButtonSpotlights(compiled.tokens)
   if (
     syncChangedTokens(beforeContrast, compiled.tokens, semantic, semanticDark)
   ) {
     compiled = compileTokenDocuments(documents, compileOptions)
     // Tokens that alias an adjusted one have changed with it.
-    assertContrast(compiled.tokens, pairs, names)
+    assertContrast(compiled.tokens, pairs, names, accents)
   }
 
   return {

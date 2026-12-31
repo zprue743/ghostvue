@@ -10,7 +10,8 @@ in a few minutes. If you bring your own design system, skip to
 > releases may include breaking API changes. Check the
 > [release notes](https://github.com/zprue743/ghostvue/releases) before upgrading.
 
-Coming from 0.10.0? Read [Upgrade to 0.11.0](./upgrade-to-0-11.md). From an older
+Coming from 0.11.0? Read [Upgrade to 0.12.0](./upgrade-to-0-12.md). From 0.10.0, first
+read [Upgrade to 0.11.0](./upgrade-to-0-11.md). From an older
 version, first read [Upgrade to 0.10.0](./upgrade-to-0-10.md), and before it
 [Upgrade to 0.9.0](./upgrade-to-0-9.md).
 

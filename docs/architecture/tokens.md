@@ -200,8 +200,9 @@ against the next series. Neighboring heatmap shades need 1.7:1, and every level 
 to be darker than the one before it, or every one lighter. `pnpm contrast` fails the
 build when one of these is missed. It also computes the colors of buttons, badges and
 danger menu items in each state, which no token holds, and checks outline and ghost
-buttons on cards, menus and dialogs too. Theme Studio reports these for the theme that
-someone makes there, except on such raised surfaces. APCA Lc
+buttons on cards, menus and dialogs too. `defineTheme` keeps the text of outline and
+ghost buttons at 4.5:1 at rest on all of these surfaces, and Theme Studio reports every
+state for the theme that someone makes there. APCA Lc
 (0.0.98G-4g, implemented locally; no `apca` package) is printed as
 advisory and never fails the build.
 

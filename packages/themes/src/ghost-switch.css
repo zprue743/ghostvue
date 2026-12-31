@@ -56,6 +56,7 @@
     background-image: var(--_ghost-switch-fill);
     block-size: var(--_ghost-switch-size);
     border-radius: var(--_ghost-switch-size);
+    box-shadow: var(--_ghost-switch-edge, none);
     box-sizing: border-box;
     display: block;
     flex: none;
@@ -192,6 +193,32 @@
     --_ghost-switch-fill: var(--ghost-gradient-action-danger);
   }
 
+  /*
+   * An error. On is filled with the danger color, and off is hollow with an edge
+   * in it, so the two never look alike. The edge is a shadow, because a border
+   * would shorten the way of the thumb.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-switch[aria-invalid='true']:not(:disabled)
+      > [data-part='track']
+  ) {
+    --_ghost-switch-track: var(--ghost-surface-bg);
+    --_ghost-switch-thumb: var(--ghost-border-danger);
+    --_ghost-switch-edge: inset 0 0 0
+      calc(var(--ghost-border-hairline-width) * 2) var(--ghost-border-danger);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-switch[aria-invalid='true'][data-state='checked']:not(:disabled)
+      > [data-part='track']
+  ) {
+    --_ghost-switch-track: var(--ghost-action-danger-bg);
+    --_ghost-switch-thumb: var(--ghost-action-danger-fg);
+    --_ghost-switch-fill: var(--ghost-gradient-action-danger);
+  }
+
   :where(
     .ghost-theme .ghost-switch[data-size='sm'],
     .ghost-themed-scope .ghost-switch[data-size='sm']
@@ -265,7 +292,7 @@
       [data-part='track']
   ) {
     box-shadow:
-      var(--ghost-action-shadow),
+      var(--_ghost-switch-edge, var(--ghost-action-shadow)),
       0 0 0 var(--ghost-focus-ring-offset) var(--ghost-focus-ring-contrast);
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
     outline-offset: var(--ghost-focus-ring-offset);
@@ -320,15 +347,25 @@
     ) {
       --_ghost-switch-fill: none;
       --_ghost-switch-layer: 0;
+      --_ghost-switch-line: var(--ghost-border-hairline-width);
       /* The border below narrows the box the thumb travels in. */
       --_ghost-switch-travel: calc(
-        var(--_ghost-switch-size) * 0.8 - var(--ghost-border-hairline-width) * 2
+        var(--_ghost-switch-size) * 0.8 - var(--_ghost-switch-line) * 2
       );
 
       background-color: ButtonFace;
       background-image: none;
-      border: var(--ghost-border-hairline-width) solid ButtonText;
+      border: var(--_ghost-switch-line) solid ButtonText;
       box-shadow: none;
+    }
+
+    /* An error: the edge above has no color of its own here, so it is thicker. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-switch[aria-invalid='true']:not(:disabled)
+        > [data-part='track']
+    ) {
+      --_ghost-switch-line: calc(var(--ghost-border-hairline-width) * 2);
     }
 
     :where(

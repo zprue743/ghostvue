@@ -205,6 +205,31 @@ describe('The contrast report', () => {
     ).not.toContain('Secondary text, light')
   })
 
+  it('finds button text that only raised surfaces make hard to read', () => {
+    const raised = { light: '#ffffff', dark: '#4a5160' }
+    const { problems } = report({
+      primary: '#1d4ed8',
+      overrides: { 'elevation.3.bg': raised, 'elevation.4.bg': raised },
+    })
+    const problem = problems.find(
+      ({ title }) => title === 'Primary outline and ghost button',
+    )
+    // One entry for each look, with all surfaces that have it.
+    expect(problem?.cases.map(({ name }) => name)).toEqual([
+      'Pressed (Raised 3, Raised 4)',
+      'Selected (Raised 3, Raised 4)',
+    ])
+    expect(problem).toMatchObject({
+      mode: 'dark',
+      advice: 'A darker background passes.',
+      preview: { specimen: 'Button', text: 'outline accent', state: 'active' },
+    })
+    expect(problem?.settings.map(({ id }) => id)).toEqual([
+      'overrides.elevation.3.bg',
+      'overrides.elevation.4.bg',
+    ])
+  })
+
   it('finds a quiet field edge, also a translucent one', () => {
     const edge = (light: string) =>
       report({
@@ -256,11 +281,16 @@ describe('The contrast report', () => {
     }
     expect(total).toBe(contrast.length)
     expect(passing).toBe(contrast.filter(passes).length)
-    // The states of the three treatments, in both modes.
-    for (const treatment of ['solid', 'soft', 'plain']) {
+    // The states of the three treatments, in both modes. Outline and ghost
+    // buttons are on the page and on four raised surfaces.
+    for (const [treatment, count] of [
+      ['solid', 8],
+      ['soft', 8],
+      ['plain', 40],
+    ] as const) {
       expect(
         contrast.filter(({ subject }) => subject === `${treatment}.primary`),
-      ).toHaveLength(8)
+      ).toHaveLength(count)
     }
   })
 

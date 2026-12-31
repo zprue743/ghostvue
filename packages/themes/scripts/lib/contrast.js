@@ -460,7 +460,8 @@ function plainText(toneShare) {
 /**
  * Contrast of outline and ghost Button text on `surface.bg`. At rest the text
  * is the tone itself. The other states mix in the surface text color, because
- * the state layer is a tint of the text. `defineTheme` does not run this check.
+ * the state layer is a tint of the text. `defineTheme` checks only the rest state,
+ * with `evaluateButtonTextContrast`.
  *
  * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
  * @param {number} [toneShare] Share of the tone in the text outside rest.
@@ -480,7 +481,12 @@ export function evaluatePlainContrast(
  * Raised surfaces that components fill themselves with. Dialogs, drawers and the
  * command palette have the highest one. Nothing uses `elevation.5.bg`.
  */
-const RAISED_SURFACES = [1, 2, 3, 4].map((level) => `elevation.${level}.bg`)
+export const RAISED_SURFACES = [1, 2, 3, 4].map(
+  (level) => `elevation.${level}.bg`,
+)
+
+/** Where outline and ghost Buttons, links and lines are drawn without a fill. */
+export const PLAIN_SURFACES = ['surface.bg', ...RAISED_SURFACES]
 
 /**
  * The same as `evaluatePlainContrast` on raised surfaces. In dark mode these are
@@ -499,6 +505,39 @@ export function evaluateRaisedPlainContrast(tokens) {
       .filter(({ bg }) => !bg.endsWith('(dragged)'))
       .map((row) => ({ ...row, bg: `${row.bg} over ${surface}` })),
   )
+}
+
+/** Why a fill is also checked as a text color. */
+export const BUTTON_TEXT_REASON = 'outline and ghost button text'
+
+/**
+ * Contrast of outline and ghost Button text at rest on the page and on raised
+ * surfaces, by the tokens it comes from: the text is the fill of the solid
+ * Button, or the private accent color that stands in for it. `defineTheme` runs
+ * this for every theme.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ * @param {{ cssVar: string, value: { light: string, dark: string } }[]} [accents]
+ */
+export function evaluateButtonTextContrast(tokens, accents = []) {
+  const read = tokenReader(tokens)
+  return BUTTON_TONES.flatMap((tone) => {
+    const accent = accents.find(({ cssVar }) => cssVar.endsWith(`-${tone}`))
+    return TOKEN_MODES.flatMap((mode) => {
+      const own = accent?.value[mode]
+      return PLAIN_SURFACES.map((surface) =>
+        textResult({
+          fg: `action.${tone}.bg`,
+          bg: surface,
+          reason: BUTTON_TEXT_REASON,
+          mode,
+          // An accent that points to the fill is not a color of its own.
+          fgValue: isHexColor(own) ? own : read(`action.${tone}.bg`, mode),
+          bgValue: read(surface, mode),
+        }),
+      )
+    })
+  })
 }
 
 /**

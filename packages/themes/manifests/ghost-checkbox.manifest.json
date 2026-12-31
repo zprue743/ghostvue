@@ -258,7 +258,8 @@
   },
   "examples": [
     "checkbox/notification-preferences",
-    "checkbox/themed"
+    "checkbox/themed",
+    "checkbox/invalid"
   ],
   "spec": {
     "path": "docs/components/checkbox-spec.md",
