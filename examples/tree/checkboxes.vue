@@ -149,7 +149,7 @@ function load(value: string) {
             class="role-permissions__chevron"
             @click.stop
           >
-            <span :data-open="expanded">›</span>
+            <span class="role-permissions__mark" :data-open="expanded"></span>
           </GhostTreeTrigger>
           {{ group.label }}
           <template v-if="isLoading(group)">(loading)</template>
@@ -204,8 +204,27 @@ function load(value: string) {
   padding: 0;
 }
 
-.role-permissions__chevron > [data-open='true'] {
+.role-permissions__mark {
+  block-size: var(--ghost-action-icon-size);
+  flex: none;
+  inline-size: var(--ghost-action-icon-size);
+}
+
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.role-permissions__mark[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .role-permissions__mark[data-open='false'] {
   rotate: 90deg;
+}
+
+.role-permissions__mark[data-open='true'] {
+  rotate: 0deg;
 }
 
 /* Lines the box up under the parent's label, past its chevron and box. */

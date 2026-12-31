@@ -6,6 +6,18 @@
  * per-instance wiring, not public API.
  */
 @layer ghostvue-theme {
+  /*
+   * Focus moves into the popover, so the ring of an open GhostSelect trigger
+   * would be a second one. The strong border of the open state stays.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-select-trigger,
+    .ghost-tree-select-trigger[data-themed]
+  ):where([data-state='open']:not(:focus-visible)) {
+    box-shadow: none;
+    outline: none;
+  }
+
   :where(
     .ghost-theme .ghost-tree-select-content,
     .ghost-themed-scope .ghost-tree-select-content,

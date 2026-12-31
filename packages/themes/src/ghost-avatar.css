@@ -9,12 +9,17 @@
     --_ghost-avatar-font-size: var(--ghost-control-size-md-font);
 
     align-items: center;
-    /* OKLab keeps the neutral fill off hue 0 in dark mode; see ghost-badge.css. */
+    /*
+     * Mixed into the highest raised surface. Dark raised surfaces are lighter
+     * than the page, so a mix into the page color is the color of a card and
+     * the circle disappears on it. OKLab keeps the fill off hue 0 in dark mode;
+     * see ghost-badge.css.
+     */
     background-color: color-mix(
       in oklab,
       var(--_ghost-accent-neutral, var(--ghost-action-neutral-bg))
         calc(100% * var(--ghost-state-mix-soft)),
-      var(--ghost-surface-bg)
+      var(--ghost-elevation-5-bg)
     );
     border-radius: 50%;
     box-sizing: border-box;
