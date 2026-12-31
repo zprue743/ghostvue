@@ -20,7 +20,9 @@ const replying = ref(false)
 const last = ref('Nothing sent yet.')
 
 function send({ text, files }: GhostPromptComposerDraft): void {
-  last.value = `Sent "${text.trim()}" with ${String(files.length)} files.`
+  const count = files.length
+  const attachments = count === 1 ? '1 file' : `${String(count)} files`
+  last.value = `Sent "${text.trim()}" with ${attachments}.`
   replying.value = true
 }
 </script>
@@ -49,7 +51,11 @@ function send({ text, files }: GhostPromptComposerDraft): void {
             <GhostFileUploadItemRemove>Remove</GhostFileUploadItemRemove>
           </GhostFileUploadItem>
         </GhostFileUploadList>
-        <GhostPromptComposerInput aria-label="Question" />
+        <GhostPromptComposerInput
+          aria-label="Question"
+          dir="auto"
+          placeholder="Ask a question"
+        />
       </GhostFileUploadDropzone>
       <div class="composer-plain__tools">
         <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
@@ -57,19 +63,24 @@ function send({ text, files }: GhostPromptComposerDraft): void {
         <GhostPromptComposerSubmit />
       </div>
     </GhostPromptComposer>
-    <p role="status">{{ last }}</p>
+    <p role="status">
+      <bdi>{{ last }}</bdi>
+    </p>
   </div>
 </template>
 
 <style scoped>
 .composer-plain {
   max-inline-size: 32rem;
+  overflow-wrap: anywhere;
 }
 
 .composer-plain__form {
   border: 1px solid currentcolor;
+  border-radius: 0.75rem;
   display: grid;
   gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
   padding: 0.5rem;
 }
 
@@ -77,14 +88,59 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   border-style: dashed;
 }
 
-.composer-plain :deep([data-part='input']) {
-  box-sizing: border-box;
-  font: inherit;
-  inline-size: 100%;
+.composer-plain__form :deep([data-part='list']) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.composer-plain :deep([data-part='submit'][aria-disabled='true']) {
-  opacity: 0.6;
+.composer-plain__form :deep([data-part='item']) {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding-inline-start: 0.625rem;
+}
+
+.composer-plain__form :deep([data-part='input']) {
+  background: transparent;
+  border: 0;
+  box-sizing: border-box;
+  color: inherit;
+  display: block;
+  font: inherit;
+  font-size: 1rem;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.625rem;
+  resize: vertical;
+}
+
+.composer-plain__form :deep([data-part='input']::placeholder) {
+  color: var(--ghost-text-muted, GrayText);
+  opacity: 1;
+}
+
+.composer-plain__form :deep(button) {
+  background: transparent;
+  border: 1px solid currentcolor;
+  border-radius: 0.375rem;
+  color: inherit;
+  flex-shrink: 0;
+  font: inherit;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 0.625rem;
+}
+
+.composer-plain__form :deep([data-part='submit'][aria-disabled='true']) {
+  border-style: dashed;
+  color: var(--ghost-text-muted, GrayText);
+}
+
+.composer-plain__form :deep(:focus-visible) {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
 }
 
 .composer-plain__tools {

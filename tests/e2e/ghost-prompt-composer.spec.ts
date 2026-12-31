@@ -68,6 +68,45 @@ const paste = (field: Locator, names: string[], text: string) =>
   )
 
 test.describe('GhostPromptComposer', () => {
+  test('keeps the headless example operable with a long filename and a busy draft', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/headless',
+    )
+    const field = preview.getByRole('textbox', { name: 'Question' })
+    await preview
+      .locator('input[type=file]')
+      .setInputFiles(
+        textFile('checkout-api-request-log-from-the-latest-deployment.txt'),
+      )
+    await expect(preview.getByRole('button', { name: /^Remove/ })).toBeVisible()
+    await field.fill('How many requests?')
+    for (const state of ['ready', 'busy']) {
+      if (state === 'busy') await field.press('Enter')
+      await expect(field).toBeFocused()
+      for (const target of [
+        field,
+        ...(await preview.getByRole('button').all()),
+      ]) {
+        const box = await boxOf(target)
+        expect(box.height).toBeGreaterThanOrEqual(44)
+        expect(box.width).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await preview.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+    await expect(preview.getByText(/with 1 file\.$/)).toBeVisible()
+    await stopButton(preview).press('Space')
+    await expect(field).toBeFocused()
+    await expect(stopButton(preview)).toHaveCount(0)
+  })
+
   test('aligns draft and Attach and preserves space for long uploads at phone width', async ({
     page,
     playgroundUrl,
