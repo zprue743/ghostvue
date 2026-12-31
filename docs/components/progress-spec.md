@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the pace of loops amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only. zprue743 approved the pace of loops amendment on 2026-12-27, as written in PR #1327: https://github.com/zprue743/ghostvue/pull/1327. Design approval only. On 2026-12-31 zprue743 approved the track in forced colors amendment, as written in PR #1472: https://github.com/zprue743/ghostvue/pull/1472. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -58,7 +58,7 @@ unresolvedQuestions: []
 > lowers the motion intensity, and the `active` band moves evenly. See
 > [Pace of loops](#loop-pace-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** an outline around the track in forced colors. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** an outline around the track in forced colors. See
 > [Track in forced colors](#forced-track-amendment).
 
 ## Purpose and user problems
@@ -858,10 +858,11 @@ own proposal. A separate setting for the pace of loops: the token above is one.
 `defineTheme` has to generate the CSS again. The build also changes the
 [motion guide](../themes/motion.md) and the paragraph on tokens above.
 
-## Track in forced colors (proposed) {#forced-track-amendment}
+## Track in forced colors (approved) {#forced-track-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In forced colors the track is `Canvas` on `Canvas`. Only the fill shows, so nobody can see how much is left.

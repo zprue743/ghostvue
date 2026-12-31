@@ -9,7 +9,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the roving-focus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the pressed item in forced colors amendment, as written in PR #1472: https://github.com/zprue743/ghostvue/pull/1472. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-toggle-group.manifest.json
   - packages/vue/manifests/ghost-toggle-group-item.manifest.json
@@ -63,7 +63,7 @@ amendment below was approved separately.
 > **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows `type` and
 > the values in use. See [Model types](#toggle-group-model-types).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** a filled pressed item in forced colors. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a filled pressed item in forced colors. See
 > [Pressed item in forced colors](#forced-pressed-amendment).
 
 ## Purpose and user problems
@@ -591,10 +591,11 @@ Rows in `ModelNarrowing.vue`, for the headless and the themed export:
 1. Narrow the emitted type by `type` and by the values of the bound model.
 2. Add no alias for `type`.
 
-## Pressed item in forced colors (proposed) {#forced-pressed-amendment}
+## Pressed item in forced colors (approved) {#forced-pressed-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In forced colors a pressed item differs from the others only by the color of its border.

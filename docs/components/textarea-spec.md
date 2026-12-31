@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
+  evidence: 'zprue743 approved the GhostTextarea specification as amended with submit-on-Enter (SE1–SE7) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only. On 2026-12-31 zprue743 approved the one look for all fields amendment, as written in PR #1472: https://github.com/zprue743/ghostvue/pull/1472. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-textarea.manifest.json
   - packages/themes/manifests/ghost-textarea.manifest.json
@@ -57,7 +57,7 @@ recipe that uses it is in the
 > **Amendment (approved 2026-12-26, implemented):** typing with an input method is no longer
 > garbled when the app changes the text. See [Typing with an input method](#textarea-amendment).
 
-> **Amendment (proposed for 0.12.0, not approved yet):** the same fill as the other fields. See
+> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** the same fill as the other fields. See
 > [One look for all fields](#field-fill-amendment).
 
 ## Purpose and user problems
@@ -598,10 +598,11 @@ from the model for a moment, which is the point of the fix. Estimated size: 0.1 
 1. Fix composition as in `GhostInput`.
 2. Add no props.
 
-## One look for all fields (proposed) {#field-fill-amendment}
+## One look for all fields (approved) {#field-fill-amendment}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
 > Where the text above differs, this section replaces it.
 
 In dark, a textarea is lighter than the input above it, and a read-only one has almost no fill of its own.

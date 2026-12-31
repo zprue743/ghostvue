@@ -424,10 +424,11 @@ the prop.
 **Alternatives.** 4px, so that the date picker stays in place: the popup then touches the focus ring. 8px, as most
 popovers in the examples have: far from a small trigger in a dense toolbar.
 
-### Popups at the edge of the screen (proposed) {#convention-popup-edge}
+### Popups at the edge of the screen (approved) {#convention-popup-edge}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
 
 A popup that has no room beside its trigger moves back onto the screen, but only just: on a phone, a hover card or a
 tooltip then touches the edge, and its border and corners look cut off. A long list already ends 8px before the edge.
@@ -459,10 +460,11 @@ tooltip then touches the edge, and its border and corners look cut off. A long l
 themed parts, as for the distance to the trigger: a headless popup would still touch the edge, and no app has a
 reason to want that.
 
-### Reaction to the mouse (proposed) {#convention-hover}
+### Reaction to the mouse (approved) {#convention-hover}
 
 > [!IMPORTANT]
-> **Proposed for 0.12.0.** It waits for approval by @zprue743 and is not implemented.
+> **Approved 2026-12-31 for 0.12.0** by @zprue743 in
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
 
 Inputs, selects, checkboxes, tabs and buttons change a little when the mouse is over them. Other controls do not, also
 where the two kinds stand side by side. In a theme, everything a click can use reacts, in the way of its kind:
