@@ -32,20 +32,13 @@ const newTab = useTemplateRef<GhostButtonExposed>('newTab')
 const selectedTab = () =>
   strip.value?.element?.querySelector<HTMLElement>('[aria-selected="true"]')
 
-/** The strip scrolls. Focusing a tab reveals it, selecting one in code does not. */
-function reveal(): void {
-  selectedTab()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-}
-
 let created = 0
 
-async function open(): Promise<void> {
+function open(): void {
   created += 1
   const id = `note-${String(created)}`
   files.value.push({ id, name: `${id}.md`, text: '' })
   selected.value = id
-  await nextTick()
-  reveal()
 }
 
 async function close(id: string): Promise<void> {
@@ -67,7 +60,6 @@ async function close(id: string): Promise<void> {
   }
 
   await nextTick()
-  reveal()
   if (losesFocus) (selectedTab() ?? newTab.value)?.focus()
 }
 
@@ -86,7 +78,6 @@ function onKeydown(event: KeyboardEvent, id: string): void {
           v-if="files.length > 0"
           ref="strip"
           aria-label="Open files"
-          class="open-files__strip"
         >
           <GhostTabsTrigger
             v-for="file in files"
@@ -159,16 +150,6 @@ function onKeydown(event: KeyboardEvent, id: string): void {
   gap: var(--ghost-space-gap-xs);
 }
 
-/* One row that scrolls. The padding leaves room for the focus ring. */
-.open-files__strip {
-  flex: 0 1 auto;
-  flex-wrap: nowrap;
-  min-inline-size: 0;
-  overflow-x: auto;
-  padding: var(--ghost-space-gap-xs);
-  scroll-padding-inline: var(--ghost-space-gap-xs);
-}
-
 .open-files__new {
   flex: none;
 }
@@ -176,7 +157,6 @@ function onKeydown(event: KeyboardEvent, id: string): void {
 .open-files__tab {
   align-items: center;
   display: inline-flex;
-  flex: none;
   gap: var(--ghost-space-gap-xs);
 }
 

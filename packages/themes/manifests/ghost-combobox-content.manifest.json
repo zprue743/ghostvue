@@ -4,7 +4,7 @@
   "name": "GhostComboboxContent",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed GhostComboboxContent with the ghost-combobox-content surface. The list opens under the input, lined up with its start edge, and is at least as wide as the input.",
+  "description": "Themed GhostComboboxContent with the ghost-combobox-content surface. The list opens 6px under the input, lined up with its start edge, and is at least as wide as the input.",
   "summary": "Styled popup list of suggestions for the combobox.",
   "relations": {
     "family": "combobox",
@@ -15,6 +15,14 @@
     }
   },
   "props": [
+    {
+      "name": "offset",
+      "type": "boolean | GhostComboboxOffsetOptions",
+      "default": 6,
+      "required": false,
+      "description": "Distance from the input, in pixels or as Floating UI offsets. 6px keeps the list clear of the focus ring; the headless default is no distance.",
+      "deprecated": false
+    },
     {
       "name": "placement",
       "type": "GhostComboboxPlacement",

@@ -28,13 +28,13 @@ const GhostDropdownMenuContentComponent = defineComponent({
     },
     placement: {
       type: String as PropType<GhostDropdownMenuPlacement>,
-      default: 'bottom',
+      default: 'bottom-start',
     },
     offset: {
       type: [Number, Object, Boolean] as PropType<
         GhostDropdownMenuOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<

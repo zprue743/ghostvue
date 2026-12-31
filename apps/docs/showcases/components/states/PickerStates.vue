@@ -56,7 +56,7 @@ const chevron = 'm6 9 6 6 6-6'
             <GhostSelectTrigger v-bind="field"
               ><GhostSelectValue
             /></GhostSelectTrigger>
-            <GhostSelectContent :offset="6">
+            <GhostSelectContent>
               <GhostSelectOption
                 v-for="region in regions"
                 :key="region"
@@ -83,7 +83,7 @@ const chevron = 'm6 9 6 6 6-6'
                 <GhostIcon :path="chevron" />
               </GhostComboboxTrigger>
             </div>
-            <GhostComboboxContent :offset="6">
+            <GhostComboboxContent>
               <GhostComboboxOption
                 v-for="region in regions"
                 :key="region"

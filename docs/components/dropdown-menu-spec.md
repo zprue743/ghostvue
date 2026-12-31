@@ -31,6 +31,7 @@ manifests:
   - packages/vue/manifests/ghost-dropdown-menu-radio-item.manifest.json
   - packages/themes/manifests/ghost-dropdown-menu.manifest.json
   - packages/themes/manifests/ghost-dropdown-menu-item.manifest.json
+  - packages/themes/manifests/ghost-dropdown-menu-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -160,6 +161,10 @@ disabled trigger does not call either listener.
 | `strategy`  | `Strategy`                              | `'absolute'` | CSS positioning strategy.                    |
 | `portal`    | `boolean`                               | `true`       | Teleport via `GhostPortal` when `true`.      |
 | `portalTo`  | `GhostPortalTarget`                     | `'body'`     | Teleport target.                             |
+
+The themed `GhostDropdownMenuContent` defaults to `offset` `6` and
+`placement="bottom-start"`. The defaults here are the headless ones. See [Popup
+position](../standards/public-api.md#convention-popup-position).
 
 #### `GhostDropdownMenuItem`
 

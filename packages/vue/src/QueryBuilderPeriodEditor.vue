@@ -7,6 +7,7 @@ import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 import { isQueryPeriod } from '@ghostvue/core/query'
 
 /*
@@ -62,7 +63,11 @@ function onSelect(value: string | undefined): void {
     >
       <GhostSelectValue />
     </GhostSelectTrigger>
-    <GhostSelectContent class="ghost-query-builder-listbox">
+    <GhostSelectContent
+      placement="bottom-start"
+      :offset="BUILT_IN_POPUP_OFFSET"
+      class="ghost-query-builder-listbox"
+    >
       <GhostSelectOption
         v-for="period in periods"
         :key="period"

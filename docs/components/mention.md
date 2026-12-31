@@ -35,6 +35,10 @@ visible.
 The list opens when there is something to show: an option, `loading`, or
 `GhostMentionEmpty`. Without `GhostMentionEmpty`, it closes when nothing matches.
 
+The themed list opens 6px from the character that opened it, lined up with the start
+edge of that character (the right edge in RTL). Set `placement` or `offset` on
+`GhostMentionContent` to move it.
+
 ## The text {#text}
 
 `v-model` on `GhostMention` is the whole text, as a plain string. Use
@@ -254,6 +258,14 @@ attributes on `GhostMentionInput` or `GhostMentionContent`.
 | `default` | —          | GhostMentionOption parts and one GhostMentionEmpty. |
 
 <!-- @generated docs-api:vue/ghost-mention-content end -->
+
+<!-- @generated docs-api:themes/ghost-mention-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-mention-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostMentionContent` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-mention-content end -->
 
 ### `GhostMentionOption`
 

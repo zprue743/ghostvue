@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Popup position</title>
+    <script>
+      // Before the app mounts: popups portal to <body> and take their
+      // direction from the document.
+      document.documentElement.dir =
+        new URLSearchParams(location.search).get('dir') ?? 'ltr'
+    </script>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import PopupPosition from './src/PopupPosition.vue'
+
+      createApp(PopupPosition).mount('#app')
+    </script>
+  </body>
+</html>

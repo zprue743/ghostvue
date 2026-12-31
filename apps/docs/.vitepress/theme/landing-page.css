@@ -551,6 +551,7 @@
  * step index, so each trigger is a full-width row with its API on the right.
  */
 #progression .ghost-tabs-list {
+  border-inline-end: 0;
   border-block-start: 1px solid var(--ghost-border-muted);
   gap: 0;
   max-inline-size: 100%;
@@ -562,7 +563,6 @@
   border-block-end: 1px solid var(--ghost-border-muted);
   border-inline-start: 2px solid transparent;
   border-radius: 0;
-  box-shadow: none;
   display: flex;
   flex-wrap: wrap;
   font-size: 0.92rem;
@@ -578,6 +578,11 @@
   padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
   text-align: start;
   width: 100%;
+}
+
+/* The active row has its own marker at the start. */
+#progression .ghost-tabs-trigger::after {
+  content: none;
 }
 
 #progression .ghost-tabs-trigger[data-state='active'] {
@@ -742,11 +747,6 @@
   display: grid;
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
-}
-
-#components .ghost-tabs-list {
-  flex-wrap: wrap;
-  max-inline-size: 100%;
 }
 
 #components .ghost-tabs-content {

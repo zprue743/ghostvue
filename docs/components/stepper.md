@@ -221,7 +221,12 @@ The themed recipe takes trigger height, label size and indicator size from the
 44px targets. A horizontal stepper measures its own width: when the labels no
 longer fit, non-current labels and descriptions are visually clipped, leaving
 the indicators and the current label, and every trigger keeps its full
-accessible name. Long labels can switch to `orientation="vertical"`.
+accessible name. Long labels can switch to `orientation="vertical"`, where a line
+runs from circle to circle, beside a description of any length.
+
+A finished step is a filled circle with a check that the theme draws. Content in
+the `indicator` slot replaces it. The headless component renders the character
+`✓`.
 
 | Hook                                                                | Where                                                                                                     |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |

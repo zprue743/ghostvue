@@ -232,11 +232,7 @@ function unassign(): void {
                 placeholder="Search people"
                 spellcheck="false"
               />
-              <GhostComboboxContent
-                class="assignee-results"
-                placement="bottom-start"
-                :offset="6"
-              >
+              <GhostComboboxContent class="assignee-results">
                 <!--
                   Visual only: the combobox announces "Searching people" and
                   sets aria-busy on the listbox while loading.

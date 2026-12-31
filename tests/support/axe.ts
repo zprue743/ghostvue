@@ -10,7 +10,7 @@ export type GhostColorMode = 'light' | 'dark'
 type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
 
 /**
- * `@axe-core/playwright` with one documented false positive removed.
+ * `@axe-core/playwright` with two documented false positives removed.
  *
  * axe-core 4.14 turned on `label-content-name-mismatch` (WCAG 2.5.3). An APG
  * tree item contains its nested `role="group"`, so while the group is visible
@@ -20,6 +20,14 @@ type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
  * closed. Only those nodes are dropped: the node must be a `treeitem`, labelled
  * by a descendant, whose text outside nested groups equals that label. Every
  * other label-in-name mismatch still fails.
+ *
+ * `label-title-only` (a best practice, not WCAG) reports a control that has an
+ * `aria-describedby` and no label that axe finds on screen. In a wide query
+ * builder with the theme recipe, the labels of the first condition are the
+ * column heads of the next ones, whose own labels are visually hidden
+ * (docs/components/query-builder-spec.md#lighter-builder-amendment). Only a
+ * control is dropped that is named by its condition's hidden label while an
+ * earlier condition of the same list shows a label with the same text.
  *
  * Specs import this class from `tests/support` instead of the package so the
  * exemption applies to every scan.
@@ -36,13 +44,14 @@ export class AxeBuilder extends BaseAxeBuilder {
     const results = await super.analyze()
     const violations: AxeResults['violations'] = []
     for (const violation of results.violations) {
-      if (violation.id !== 'label-content-name-mismatch') {
+      const isFalsePositive = falsePositives[violation.id]
+      if (!isFalsePositive) {
         violations.push(violation)
         continue
       }
       const nodes: typeof violation.nodes = []
       for (const node of violation.nodes) {
-        if (!(await isTreeItemLabelledByOwnTrigger(this.#page, node))) {
+        if (!(await isFalsePositive(this.#page, node))) {
           nodes.push(node)
         }
       }
@@ -52,9 +61,51 @@ export class AxeBuilder extends BaseAxeBuilder {
   }
 }
 
+type AxeNode = AxeResults['violations'][number]['nodes'][number]
+
+const falsePositives: Partial<
+  Record<string, (page: Page, node: AxeNode) => Promise<boolean>>
+> = {
+  'label-content-name-mismatch': isTreeItemLabelledByOwnTrigger,
+  'label-title-only': isQueryValueUnderColumnHead,
+}
+
+async function isQueryValueUnderColumnHead(
+  page: Page,
+  node: AxeNode,
+): Promise<boolean> {
+  const [selector, ...rest] = node.target
+  if (typeof selector !== 'string' || rest.length > 0) return false
+  return page.locator(selector).evaluate((element) => {
+    const label = document.getElementById(
+      element.getAttribute('aria-labelledby') ?? '',
+    )
+    const text = label?.textContent.trim()
+    if (
+      !text ||
+      !label?.matches('[data-part="rule"] > * > [data-part="label"]')
+    )
+      return false
+    let item = label.closest('li')?.previousElementSibling
+    while (item) {
+      for (const head of item.querySelectorAll(
+        ':scope > [data-part="rule"] > * > [data-part="label"]',
+      )) {
+        if (
+          head.textContent.trim() === text &&
+          getComputedStyle(head).clipPath === 'none'
+        )
+          return true
+      }
+      item = item.previousElementSibling
+    }
+    return false
+  })
+}
+
 async function isTreeItemLabelledByOwnTrigger(
   page: Page,
-  node: AxeResults['violations'][number]['nodes'][number],
+  node: AxeNode,
 ): Promise<boolean> {
   // Frame and shadow targets are nested arrays; leave those for axe to report.
   const [selector, ...rest] = node.target

@@ -343,12 +343,12 @@ focused control within the calendar's scroll area.
 
 ## Content placement
 
-The content anchors to the single or start input (or the trigger when there is
-no input). It opens below the anchor, aligned to its start edge, and flips and
-shifts to stay in view. Its placement, offset, positioning strategy, and portal
-target are props; see the [content API](#content-api). Modal semantics are
-fixed: the background is inert, focus is trapped, and the page does not scroll
-while it is open. `GhostPopover` itself stays non-modal.
+The content anchors to the single or start input (or the trigger when there is no
+input). It opens below the anchor, aligned to its start edge (6px away with the theme,
+4px without), and flips and shifts to stay in view. Its placement, offset, positioning
+strategy, and portal target are props; see the [content API](#content-api). Modal
+semantics are fixed: the background is inert, focus is trapped, and the page does not
+scroll while it is open. `GhostPopover` itself stays non-modal.
 
 Without a slot, the content renders `GhostDatePickerCalendar`. Provide the
 slot to add help text, or pass `GhostCalendar*` parts to
@@ -692,6 +692,14 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 | `default` | —          | Calendar and optional help/error content. Defaults to `GhostDatePickerCalendar`. |
 
 <!-- @generated docs-api:vue/ghost-date-picker-content end -->
+
+<!-- @generated docs-api:themes/ghost-date-picker-content begin -->
+
+<!-- Source: packages/themes/manifests/ghost-date-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds no props, events, or slots to the headless `GhostDatePickerContent` API, which it forwards.
+
+<!-- @generated docs-api:themes/ghost-date-picker-content end -->
 
 ### `GhostDatePickerCalendar`
 

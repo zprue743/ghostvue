@@ -56,7 +56,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-27, implemented):** a read-only stepper can say that no
 > step is current. See [No current step](#no-current-step-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a line from step to step, and filled finished steps. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a line from step to step, and filled finished steps. See
 > [Connected and finished steps](#connected-steps-amendment).
 
 ## Purpose and user problems
@@ -566,11 +566,12 @@ Stable hooks, following existing `data-part` conventions:
 
 Themed recipe (`@ghostvue/themes`):
 
-- Indicator: a circle sized from `control.size.<size>`; complete uses the
-  `status-success` tokens, invalid uses the `action-danger` tokens, current
+- Indicator: a circle sized from `control.size.<size>`; complete is
+  [filled](#connected-steps-amendment) with `status-success` and has a drawn
+  check, invalid uses the `action-danger` tokens, current
   uses `action-primary`, incomplete uses the neutral border. Invalid wins over
   complete and current for the indicator color.
-- Separator: a connector line between indicators, horizontal or vertical
+- Separator: a connector line from indicator to indicator, horizontal or vertical
   following `data-orientation`; complete steps color the connector after them.
 - Trigger: `min-block-size` from `control.size.<size>.min`, so coarse pointers
   get the 44px minimum from the generated tokens. No fixed pixel sizes.
@@ -1028,7 +1029,7 @@ finishes.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented.
 > Where the text above differs, this section replaces it.
 
 In a vertical stepper the connector is a 16px dash in a space of 51px. A finished step is paler than an open one. This changes the

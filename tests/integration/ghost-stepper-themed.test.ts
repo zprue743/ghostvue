@@ -78,4 +78,28 @@ describe('themed GhostStepper', () => {
     expect(document.activeElement).toBe(document.body)
     wrapper.unmount()
   })
+
+  it('draws the check of a finished step and says that it is completed', () => {
+    const wrapper = mount(GhostStepper, {
+      props: {
+        steps: [...steps, { value: 'x', label: 'X', invalid: true }],
+        modelValue: 'pay',
+      },
+    })
+    const circles = wrapper.findAll('.ghost-stepper-indicator')
+    expect(circles.map((circle) => circle.text())).toEqual(['', '2', '3', '!'])
+    expect(circles[0]?.find('.ghost-stepper-check').exists()).toBe(true)
+    expect(wrapper.findAll('.ghost-stepper-check')).toHaveLength(1)
+    expect(wrapper.get('.ghost-stepper-trigger').text()).toContain('Completed')
+    wrapper.unmount()
+  })
+
+  it('leaves the check to an indicator slot', () => {
+    const wrapper = mount(GhostStepper, {
+      props: { steps, modelValue: 'pay' },
+      slots: { indicator: () => h('b', '•') },
+    })
+    expect(wrapper.find('.ghost-stepper-check').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

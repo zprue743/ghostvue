@@ -33,6 +33,7 @@ manifests:
   - packages/vue/manifests/ghost-menubar-radio-item.manifest.json
   - packages/themes/manifests/ghost-menubar.manifest.json
   - packages/themes/manifests/ghost-menubar-item.manifest.json
+  - packages/themes/manifests/ghost-menubar-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -156,7 +157,8 @@ trigger does not call either listener.
 #### `GhostMenubarContent`
 
 Same floating props as `GhostDropdownMenuContent`; default `placement`
-is `'bottom-start'`. Default `portal` is `true`.
+is `'bottom-start'`. Default `portal` is `true`. With the theme, `offset`
+defaults to `6`; see [Popup position](../standards/public-api.md#convention-popup-position).
 
 Item, group, label, separator, checkbox, and radio parts match
 `GhostDropdownMenu*` contracts (including `v-model` on checkbox/radio group).

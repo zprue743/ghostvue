@@ -66,7 +66,7 @@ function toShare(count: number): string {
         </GhostTooltipTrigger>
       </div>
 
-      <GhostTooltipContent v-slot="{ value }" :offset="8">
+      <GhostTooltipContent v-slot="{ value }">
         <template v-if="findMonth(value)">
           {{ findMonth(value)?.label }}: {{ findMonth(value)?.open }} open,
           {{ findMonth(value)?.fixed }} fixed

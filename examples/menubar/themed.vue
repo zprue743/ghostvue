@@ -75,7 +75,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               File
             </GhostMenubarTrigger>
-            <GhostMenubarContent aria-label="File" :offset="6">
+            <GhostMenubarContent aria-label="File">
               <GhostMenubarItem @select="newDraft">
                 New draft
               </GhostMenubarItem>
@@ -116,7 +116,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               Edit
             </GhostMenubarTrigger>
-            <GhostMenubarContent aria-label="Edit" :offset="6">
+            <GhostMenubarContent aria-label="Edit">
               <GhostMenubarItem @select="runAction('Undid last change')">
                 Undo
               </GhostMenubarItem>
@@ -134,7 +134,7 @@ function setLayout(value: string): void {
             <GhostMenubarTrigger :as="GhostButton" variant="ghost" size="sm">
               View
             </GhostMenubarTrigger>
-            <GhostMenubarContent aria-label="View" :offset="6">
+            <GhostMenubarContent aria-label="View">
               <GhostMenubarGroup :aria-labelledby="editorId">
                 <GhostMenubarLabel :id="editorId">Editor</GhostMenubarLabel>
                 <GhostMenubarCheckboxItem v-model:checked="wordWrap">

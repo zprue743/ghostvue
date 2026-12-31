@@ -18,14 +18,16 @@
  * documented `input` and `trigger` parts, and is laid out but not restyled.
  *
  * Layout: groups wrap their header, conditions and messages onto full rows,
- * with Add condition and Add group sharing the last one. A condition's
- * Field, Operator and Value share a row and wrap onto separate lines when
- * the condition is narrower than three columns. The app's own controls
- * (`item-actions`) sit beside Remove. Nesting indents with a
- * percentage capped by a space token, so deep groups give back indentation
- * on narrow screens and the page never scrolls sideways. No container
- * query is used: size containment would collapse a builder placed in a
- * shrink-to-fit box.
+ * with Add condition and Add group sharing the last one. In a wide list of
+ * conditions, Field, Operator, Value and Remove share a row, and only the
+ * first condition of a run shows the labels, as column heads. In a narrow
+ * one, Field and Operator share a row and Value and Remove the next, each
+ * with its label. The app's own controls (`item-actions`) sit beside Remove.
+ * Nesting indents with a percentage capped by a space token, so deep groups
+ * give back indentation on narrow screens and the page never scrolls
+ * sideways. Each list is the size container of its conditions. Size
+ * containment hides them from a shrink-to-fit box, so the list states a
+ * width of its own and such a box does not collapse.
  *
  * States differ by shape as well as color: a nested group has a frame, a
  * negated group a double inline-start rule, an invalid condition or group a
@@ -36,8 +38,9 @@
  * Built-in controls: the Field, Operator and choice Value triggers carry
  * `ghost-select-trigger`, Add condition, Add group and Remove carry
  * `ghost-button`, and the portaled lists are themed by their own recipes,
- * not by this file. It only gives the buttons the neutral outline look,
- * through the button recipe's input properties.
+ * not by this file. It only gives Add condition and Add group the neutral
+ * outline look and Remove the ghost look, through the button recipe's input
+ * properties.
  */
 @layer ghostvue-theme {
   :where(
@@ -85,9 +88,10 @@
      * Add condition, Add group and Remove repeat on every group and
      * condition, so they take the neutral outline look (the tokens of a
      * themed outline GhostButton) instead of the solid default and never
-     * outweigh the app's own Apply. Set only through the button recipe's
-     * inputs: hover, focus, disabled and forced colors stay the button
-     * recipe's, and a consumer rule still wins.
+     * outweigh the app's own Apply. Remove drops the border too, so it does
+     * not compete with the fields beside it. Set only through the button
+     * recipe's inputs: hover, focus, disabled and forced colors stay the
+     * button recipe's, and a consumer rule still wins.
      */
     &
       :where([data-part='group'][data-depth])
@@ -108,6 +112,14 @@
       );
       --ghost-button-fill: none;
       --ghost-button-shadow: none;
+    }
+
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='remove']),
+    & :where([data-part='rule'][data-depth]) > :where([data-part='remove']) {
+      --ghost-button-border-color: transparent;
     }
 
     /* Nested groups are framed; each level alternates its surface. */
@@ -198,6 +210,9 @@
       border-inline-start: var(--ghost-border-hairline-width) solid
         var(--ghost-border-muted);
       box-sizing: border-box;
+      /* The width that a shrink-to-fit box gives it, if there is room. */
+      contain-intrinsic-inline-size: 42rem;
+      container-type: inline-size;
       display: grid;
       gap: var(--ghost-space-gap-sm);
       list-style: none;
@@ -211,7 +226,8 @@
       > :where([data-part='children'])
       > :where(li) {
       display: grid;
-      gap: var(--ghost-space-gap-xs);
+      /* The same as between the items, so AND and OR sit in the middle. */
+      gap: var(--ghost-space-gap-sm);
       justify-items: start;
       margin: 0;
       min-inline-size: 0;
@@ -257,9 +273,8 @@
     }
 
     /*
-     * A condition: Field, Operator and Value share the row and wrap onto
-     * separate lines when it is narrower than three columns; Remove stays
-     * at the end of the last line.
+     * A condition in a narrow list: Field and Operator share a row, Value and
+     * Remove the next. A wide list turns it into columns, further below.
      */
     & :where([data-part='rule'][data-depth]) {
       align-items: end;
@@ -280,27 +295,68 @@
       align-content: start;
       align-self: start;
       display: grid;
-      flex: 1 1 10rem;
+      /* Half a row each, unless that is too short to read. */
+      flex: 1 1 max(5.5rem, 50% - var(--ghost-space-gap-md));
       gap: var(--ghost-space-gap-xs);
       min-inline-size: 0;
       overflow-wrap: anywhere;
+      /* Holds a visually hidden label. */
+      position: relative;
     }
 
     /*
-     * With the app's own controls, the last column takes a row of its own in a
-     * narrow condition, so those controls and Remove stay together below it. In
-     * a wide one the columns give up some width, so all fit on one row.
+     * An editor that cannot get narrow enough to leave room for Remove takes
+     * a row of its own. The input of a number or a date can shrink until its
+     * text is cut off, so these ask for enough width.
      */
-    &
-      :where([data-part='rule'][data-depth]:has(> [data-part='item-actions']))
-      > :where([data-part='field'], [data-part='operator']) {
-      flex-basis: 8rem;
+    & :where([data-part='rule'][data-depth]) > :where([data-part='value']) {
+      flex-basis: min-content;
+      min-inline-size: min(7rem, 100%);
     }
 
     &
       :where([data-part='rule'][data-depth])
-      > :where(:has(+ [data-part='item-actions'])) {
-      flex-basis: clamp(8rem, (37rem - 100%) * 999, 100%);
+      > :where([data-part='value']:has([role='spinbutton'])) {
+      flex-basis: 11rem;
+    }
+
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='value']:has([aria-haspopup='dialog'][data-part='trigger'])
+      ) {
+      flex-basis: max-content;
+    }
+
+    /* So does a part with an issue, which would be many short lines. */
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='field']:has(> [data-part='issue']),
+        [data-part='operator']:has(> [data-part='issue']),
+        [data-part='value']:has(> [data-part='issue'])
+      ) {
+      flex-basis: 100%;
+    }
+
+    /*
+     * With the app's own controls, Value takes a row of its own in a very
+     * narrow condition, so those controls and Remove stay together below it.
+     */
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='value']:has(+ [data-part='item-actions'])) {
+      flex-basis: clamp(7rem, (26rem - 100%) * 999, 100%);
+    }
+
+    /* The buttons end the last row, also without a Value beside them. */
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='item-actions'],
+        :not([data-part='item-actions']) + [data-part='remove']
+      ) {
+      margin-inline-start: auto;
     }
 
     /*
@@ -371,6 +427,94 @@
       gap: var(--ghost-space-gap-sm);
     }
 
+    /*
+     * A wide list: every condition uses the same columns, whatever its editor
+     * needs, so the controls line up under the labels of the first one. Value
+     * gets the most room, because a number or a date has buttons in it.
+     */
+    @container (inline-size >= 39rem) {
+      & :where([data-part='rule'][data-depth]) {
+        /* Line and gap of a label above a control. */
+        --_ghost-query-builder-label: calc(
+          var(--ghost-control-size-sm-font) * var(--ghost-type-line-snug) +
+            var(--ghost-space-gap-xs)
+        );
+
+        align-items: start;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr);
+      }
+
+      & :where([data-part='rule'][data-depth]) > :where([data-part='value']) {
+        min-inline-size: 0;
+      }
+
+      &
+        :where([data-part='rule'][data-depth])
+        > :where([data-part='item-actions'], [data-part='remove']) {
+        grid-column: 4;
+        margin-block-start: var(--_ghost-query-builder-label);
+      }
+
+      &
+        :where([data-part='rule'][data-depth])
+        > :where([data-part='item-actions'] + [data-part='remove']) {
+        grid-column: 5;
+      }
+
+      /*
+       * A condition right after another one hides its labels: the first of the
+       * run shows them as column heads. They stay in the page and still name
+       * the controls. A condition with an issue, or with a From and a To,
+       * keeps them in sight, and so does one with a value when the conditions
+       * above it have none ("is empty"), because nothing heads its column.
+       */
+      &
+        :where([data-part='group'][data-depth])
+        > :where([data-part='children'])
+        > :where(
+          li:has(> [data-part='rule'])
+            + li:not(:has(> [data-part='rule'] > [data-part='value'])),
+          li:has(> [data-part='rule'] > [data-part='value']) + li,
+          li:has(> [data-part='rule'] > [data-part='value'])
+            ~ li:not(li:has(> [data-part='group']) ~ li)
+        )
+        > :where(
+          [data-part='rule']:not(
+            [data-invalid],
+            :has(> [data-part='value'] > [role='group'] > [data-part='label'])
+          )
+        ) {
+        --_ghost-query-builder-label: 0px;
+      }
+
+      &
+        :where([data-part='group'][data-depth])
+        > :where([data-part='children'])
+        > :where(
+          li:has(> [data-part='rule'])
+            + li:not(:has(> [data-part='rule'] > [data-part='value'])),
+          li:has(> [data-part='rule'] > [data-part='value']) + li,
+          li:has(> [data-part='rule'] > [data-part='value'])
+            ~ li:not(li:has(> [data-part='group']) ~ li)
+        )
+        > :where(
+          [data-part='rule']:not(
+            [data-invalid],
+            :has(> [data-part='value'] > [role='group'] > [data-part='label'])
+          )
+        )
+        > :where(
+          [data-part='field'],
+          [data-part='operator'],
+          [data-part='value']
+        )
+        > :where([data-part='label']) {
+        clip-path: inset(50%);
+        position: absolute;
+      }
+    }
+
     /* An issue with no column of its own (read-only) takes a full row. */
     & :where([data-part='rule'][data-depth]) > :where([data-part='issue']) {
       flex: 1 1 100%;
@@ -385,7 +529,7 @@
 
     /*
      * A retired field needs repair: a dashed bar, and its stored operator
-     * and value show as text, centered on the Field row.
+     * and value show as text, on the line of Remove.
      */
     & :where([data-part='rule'][data-depth][data-retired]) {
       border-inline-start: var(--_ghost-query-builder-bar) dashed
@@ -397,6 +541,24 @@
       :where([data-part='rule'][data-depth][data-retired])
       > :where([data-part='operator'], [data-part='value']) {
       align-self: center;
+      flex: 0 1 auto;
+      min-inline-size: 0;
+    }
+
+    @container (inline-size >= 39rem) {
+      &
+        :where(
+          [data-part='rule'][data-depth][data-retired]:has(
+              > [data-part='remove']
+            )
+        )
+        > :where([data-part='operator'], [data-part='value']) {
+        align-self: start;
+        margin-block-start: var(--_ghost-query-builder-label);
+        /* As tall as the controls beside it, with the text in the middle. */
+        align-content: center;
+        min-block-size: var(--ghost-control-size-md-min);
+      }
     }
 
     /* Issues sit next to their control, in danger text. */
@@ -424,6 +586,7 @@
     &:where([data-readonly]:not([data-disabled]))
       :where([data-part='rule'][data-depth]) {
       align-items: baseline;
+      display: flex;
       column-gap: max(var(--ghost-space-gap-xs), 0.25em);
     }
 

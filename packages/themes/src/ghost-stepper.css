@@ -12,10 +12,14 @@
     --_ghost-stepper-indicator-size: calc(
       var(--_ghost-stepper-min-size) * 2 / 3
     );
+    /* From the edge of a trigger to its circle, above and below. */
+    --_ghost-stepper-inset: calc(var(--_ghost-stepper-min-size) / 6);
     --_ghost-stepper-trigger-padding: var(--ghost-space-gap-xs);
     --_ghost-stepper-gap: var(--ghost-space-gap-sm);
     --_ghost-stepper-line: var(--ghost-border-default);
     --_ghost-stepper-line-width: calc(var(--ghost-border-hairline-width) * 2);
+    /* Between a circle and the line, 4px at most. */
+    --_ghost-stepper-line-gap: calc(var(--_ghost-stepper-line-width) * 2);
 
     color: var(--ghost-text-default);
     font-family: var(--ghost-action-label-family);
@@ -84,7 +88,8 @@
       .ghost-stepper-item
       > .ghost-stepper-trigger
   ) {
-    align-items: center;
+    /* The circle stays beside the first line of a label that wraps. */
+    align-items: flex-start;
     appearance: none;
     background: transparent;
     border: 0;
@@ -180,6 +185,7 @@
     inline-size: var(--_ghost-stepper-indicator-size);
     justify-content: center;
     line-height: 1;
+    margin-block-start: var(--_ghost-stepper-inset);
   }
 
   :where(
@@ -187,9 +193,25 @@
       .ghost-stepper-trigger[data-state='complete']
       > .ghost-stepper-indicator
   ) {
-    background-color: var(--ghost-status-success-bg);
-    border-color: var(--ghost-status-success-border);
-    color: var(--ghost-status-success-fg);
+    background-color: var(--ghost-status-success-fg);
+    border-color: var(--ghost-status-success-fg);
+    color: var(--ghost-status-success-bg);
+  }
+
+  /*
+   * The check of a finished step, in the text color of its circle (ADR 0013,
+   * rules 2 and 3). Only the themed component renders it, and only without
+   * content of your own in the `indicator` slot.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-indicator
+      > .ghost-stepper-check
+  ) {
+    background-color: currentColor;
+    block-size: var(--ghost-action-icon-size);
+    clip-path: polygon(8% 53%, 18% 43%, 39% 64%, 82% 21%, 92% 31%, 39% 84%);
+    inline-size: var(--ghost-action-icon-size);
   }
 
   :where(
@@ -219,6 +241,10 @@
       > .ghost-stepper-label
   ) {
     overflow-wrap: break-word;
+    padding-block: calc(
+      (var(--_ghost-stepper-min-size) - 1em * var(--ghost-action-label-line)) /
+        2
+    );
   }
 
   :where(
@@ -244,17 +270,25 @@
     );
   }
 
-  /* Connector line between indicators. */
+  /* Connector line. It ends right before the next circle. */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-stepper-item
       > .ghost-stepper-separator
   ) {
-    align-self: center;
+    align-self: start;
     background-color: var(--_ghost-stepper-line);
     block-size: var(--_ghost-stepper-line-width);
     border-radius: var(--ghost-radius-pill);
     grid-area: separator;
+    /* The middle of the circles. */
+    margin-block-start: calc(
+      (var(--_ghost-stepper-min-size) - var(--_ghost-stepper-line-width)) / 2
+    );
+    margin-inline: var(--_ghost-stepper-line-start, 0)
+      calc(
+        var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-trigger-padding)
+      );
     min-inline-size: var(--ghost-space-gap-md);
   }
 
@@ -264,10 +298,22 @@
       .ghost-stepper-item[data-completed]
       > .ghost-stepper-separator
   ) {
-    --_ghost-stepper-line: var(--ghost-status-success-border);
+    --_ghost-stepper-line: var(--ghost-status-success-fg);
   }
 
-  /* Vertical: the connector runs down from the indicator. */
+  /* The label of the current step stays in the row, with a gap after it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-stepper-item[data-state='current']
+      > .ghost-stepper-separator
+  ) {
+    margin-inline-start: 0;
+  }
+
+  /*
+   * Vertical: the line runs beside the description to the next circle. It is
+   * out of the flow, so it is as long as the step is tall.
+   */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-stepper[data-orientation='vertical']
@@ -277,30 +323,36 @@
     flex: none;
     grid-template-areas:
       'trigger'
-      'description'
-      'separator';
+      'description';
     grid-template-columns: auto;
     justify-items: start;
-  }
+    position: relative;
 
-  :where(
-    :is(.ghost-theme, .ghost-themed-scope)
-      .ghost-stepper[data-orientation='vertical']
-      > .ghost-stepper-list
-      > .ghost-stepper-item
-      > .ghost-stepper-separator
-  ) {
-    align-self: auto;
-    block-size: auto;
-    inline-size: var(--_ghost-stepper-line-width);
-    margin-block: var(--ghost-space-gap-xs);
-    margin-inline-start: calc(
-      var(--_ghost-stepper-trigger-padding) +
-        var(--_ghost-stepper-indicator-size) / 2 -
-        var(--_ghost-stepper-line-width) / 2
-    );
-    min-block-size: var(--ghost-space-gap-lg);
-    min-inline-size: 0;
+    &:not(:last-child) {
+      padding-block-end: var(--ghost-space-gap-lg);
+    }
+
+    & > :where(.ghost-stepper-separator) {
+      align-self: stretch;
+      block-size: auto;
+      grid-area: auto;
+      inline-size: var(--_ghost-stepper-line-width);
+      inset-block: calc(
+          var(--_ghost-stepper-min-size) - var(--_ghost-stepper-inset) +
+            var(--_ghost-stepper-line-gap)
+        )
+        calc(var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-inset));
+      inset-inline-start: calc(
+        var(--_ghost-stepper-trigger-padding) +
+          var(--_ghost-stepper-indicator-size) / 2 -
+          var(--_ghost-stepper-line-width) / 2
+      );
+      margin: 0;
+      min-inline-size: 0;
+      /* Its ends lie over the triggers. */
+      pointer-events: none;
+      position: absolute;
+    }
   }
 
   /*
@@ -308,7 +360,8 @@
    * labels and every description are clipped (not `display: none`), so each
    * trigger keeps its full accessible name and only the indicators and the
    * current label show. No horizontal scrolling. Longer lists need more
-   * room, so the breakpoint grows with the step count.
+   * room, so the breakpoint grows with the step count. Without labels between
+   * them, the lines run from circle to circle.
    */
   /* Five or more steps. */
   @container ghost-stepper (max-width: 36rem) {
@@ -352,6 +405,12 @@
         > .ghost-stepper-list:has(> :nth-child(5))
         > .ghost-stepper-item
     ) {
+      --_ghost-stepper-line-start: calc(
+        var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-inset)
+      );
+      --_ghost-stepper-trigger-padding: var(--_ghost-stepper-inset);
+
+      column-gap: 0;
       grid-template-areas: 'trigger separator';
     }
   }
@@ -364,7 +423,6 @@
         > .ghost-stepper-list:has(> :nth-child(5))
         > .ghost-stepper-item:not(:last-child)
     ) {
-      column-gap: var(--ghost-space-gap-xs);
       grid-template-columns: auto minmax(var(--ghost-space-gap-xs), 1fr);
 
       & > :where(.ghost-stepper-separator) {
@@ -415,6 +473,12 @@
         > .ghost-stepper-list:has(> :nth-child(4))
         > .ghost-stepper-item
     ) {
+      --_ghost-stepper-line-start: calc(
+        var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-inset)
+      );
+      --_ghost-stepper-trigger-padding: var(--_ghost-stepper-inset);
+
+      column-gap: 0;
       grid-template-areas: 'trigger separator';
     }
   }
@@ -461,14 +525,20 @@
         > .ghost-stepper-list
         > .ghost-stepper-item
     ) {
+      --_ghost-stepper-line-start: calc(
+        var(--_ghost-stepper-line-gap) - var(--_ghost-stepper-inset)
+      );
+      --_ghost-stepper-trigger-padding: var(--_ghost-stepper-inset);
+
+      column-gap: 0;
       grid-template-areas: 'trigger separator';
     }
   }
 
   /*
    * In forced colors the indicator fills are discarded, so the current step
-   * is painted Highlight (opted out of adjustment) and disabled triggers use
-   * GrayText instead of opacity.
+   * is painted Highlight and a finished one CanvasText (opted out of
+   * adjustment). Disabled triggers use GrayText instead of opacity.
    */
   @media (forced-colors: active) {
     :where(
@@ -479,6 +549,17 @@
       background-color: Highlight;
       border-color: Highlight;
       color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-trigger[data-state='complete']:not([data-invalid])
+        > .ghost-stepper-indicator
+    ) {
+      background-color: CanvasText;
+      border-color: CanvasText;
+      color: Canvas;
       forced-color-adjust: none;
     }
 
@@ -511,6 +592,19 @@
     ) {
       color: GrayText;
       opacity: 1;
+    }
+
+    /* A finished step keeps its fill, so its check stays readable. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-stepper-trigger[data-state='complete']:not(
+          [data-invalid]
+        ):disabled
+        > .ghost-stepper-indicator
+    ) {
+      background-color: GrayText;
+      border-color: GrayText;
+      color: Canvas;
     }
   }
 }

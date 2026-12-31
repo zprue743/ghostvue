@@ -204,8 +204,8 @@ and a long label wraps beside the check. The check is painted: it adds no text, 
 
 ### List size and position {#list-size-and-position}
 
-The themed list opens under the trigger, lined up with its start edge (the right
-edge in RTL), and is at least as wide as the trigger. Set `placement` on
+The themed list opens 6px under the trigger, lined up with its start edge (the right
+edge in RTL), and is at least as wide as the trigger. Set `placement` or `offset` on
 `GhostSelectContent` to move it, for example `placement="bottom"` to center it.
 A list that does not fit below opens above when there is more room. A long list
 is capped to the room on its side and scrolls.

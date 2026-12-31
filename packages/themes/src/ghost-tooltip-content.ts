@@ -31,7 +31,7 @@ const GhostTooltipContentComponent = defineComponent({
       type: [Number, Object, Boolean] as PropType<
         GhostTooltipOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostTooltipFlipOptions>,

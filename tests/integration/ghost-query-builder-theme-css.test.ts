@@ -216,7 +216,8 @@ describe('@ghostvue/themes recipes/query-builder.css', () => {
     expect(css).not.toMatch(/--_ghost-(?:button|select|input|inline-alert)-/)
     expect(css).not.toMatch(/--ghost-(?:select|input|inline-alert)-/)
     // One rule sets the button recipe's input properties (the neutral
-    // outline look) on Add condition, Add group and both Removes.
+    // outline look) on Add condition, Add group and both Removes. A second
+    // one takes the border off the Removes (the ghost look).
     const quiet = rules.filter((rule) =>
       rule.declarations.some((line) => line.startsWith('--ghost-button-')),
     )
@@ -228,6 +229,15 @@ describe('@ghostvue/themes recipes/query-builder.css', () => {
         '--ghost-button-fill: none',
         '--ghost-button-shadow: none',
       ],
+      ['--ghost-button-border-color: transparent'],
+    ])
+    expect(
+      splitSelectorList(quiet[1]?.prelude ?? '').map((selector) =>
+        selector.replace(/\s+/g, ' '),
+      ),
+    ).toEqual([
+      "& :where([data-part='group'][data-depth]) > :where([data-part='group-header']) > :where([data-part='remove'])",
+      "& :where([data-part='rule'][data-depth]) > :where([data-part='remove'])",
     ])
     expect(
       splitSelectorList(quiet[0]?.prelude ?? '').map((selector) =>

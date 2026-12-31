@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 import {
   GhostTabs,
@@ -188,6 +188,76 @@ describe('themed GhostTabs', () => {
     } finally {
       warn.mockRestore()
     }
+  })
+
+  describe('long strip', () => {
+    function mountStrip(listProps: Record<string, unknown> = {}) {
+      const selected = ref('one')
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(GhostTabs, { modelValue: selected.value }, () =>
+              h(GhostTabsList, listProps, () => [
+                h(GhostTabsTrigger, { value: 'one' }, () => 'One'),
+                h(GhostTabsTrigger, { value: 'two' }, () => 'Two'),
+              ]),
+            ),
+        }),
+        { attachTo: document.body },
+      )
+      const list = wrapper.get('[role="tablist"]')
+      const [first, second] = wrapper.findAll('[role="tab"]')
+      if (!first || !second) throw new Error('missing tabs')
+      // A strip of 100px with two tabs of 80px.
+      const place = (element: Element, start: number, width: number) => {
+        element.getBoundingClientRect = () =>
+          new DOMRect(start - list.element.scrollLeft, 0, width, 36)
+      }
+      list.element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 36)
+      place(first.element, 0, 80)
+      place(second.element, 80, 80)
+      return { list, selected, wrapper }
+    }
+
+    it('stays out of the Tab order unless the consumer says otherwise', () => {
+      const strip = mountStrip()
+      expect(strip.list.attributes('tabindex')).toBe('-1')
+      strip.wrapper.unmount()
+      const own = mountStrip({ tabindex: 0 })
+      expect(own.list.attributes('tabindex')).toBe('0')
+      own.wrapper.unmount()
+    })
+
+    it('scrolls to a tab that is selected in code', async () => {
+      const { list, selected, wrapper } = mountStrip()
+      selected.value = 'two'
+      await vi.waitFor(() => {
+        expect(list.element.scrollLeft).toBe(60)
+      })
+      selected.value = 'one'
+      await vi.waitFor(() => {
+        expect(list.element.scrollLeft).toBe(0)
+      })
+      wrapper.unmount()
+    })
+
+    it('stops watching when it is unmounted', async () => {
+      const observe = vi.spyOn(MutationObserver.prototype, 'observe')
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+      const { list, wrapper } = mountStrip()
+      await nextTick()
+      const call = observe.mock.calls.findIndex(
+        ([target, options]) =>
+          target === list.element &&
+          options?.attributeFilter?.includes('aria-selected'),
+      )
+      expect(call).toBeGreaterThanOrEqual(0)
+      const observer = observe.mock.contexts[call]
+      expect(disconnect.mock.contexts).not.toContain(observer)
+      wrapper.unmount()
+      expect(disconnect.mock.contexts).toContain(observer)
+      vi.restoreAllMocks()
+    })
   })
 
   describe('variant', () => {

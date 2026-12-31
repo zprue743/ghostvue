@@ -149,7 +149,7 @@ function onReset(): void {
                 placeholder="Search people"
                 spellcheck="false"
               />
-              <GhostComboboxContent :offset="6">
+              <GhostComboboxContent>
                 <GhostComboboxOption
                   v-for="choice in reviewerOptions"
                   :key="choice.value"
@@ -187,7 +187,7 @@ function onReset(): void {
                 placeholder="Filter labels"
                 spellcheck="false"
               />
-              <GhostComboboxContent :offset="6">
+              <GhostComboboxContent>
                 <GhostComboboxOption
                   v-for="choice in labelOptions"
                   :key="choice.value"

@@ -22,6 +22,7 @@ manifests:
   - packages/themes/manifests/ghost-date-picker.manifest.json
   - packages/themes/manifests/ghost-date-picker-input.manifest.json
   - packages/themes/manifests/ghost-date-picker-trigger.manifest.json
+  - packages/themes/manifests/ghost-date-picker-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -222,7 +223,7 @@ interface GhostDatePickerError {
 
 #### `GhostDatePickerContent`
 
-- Exposes the existing supported floating placement/collision options and portal target (`placement` default `'bottom-start'`, `flip` and `shift` enabled by default).
+- Exposes the existing supported floating placement/collision options and portal target (`placement` default `'bottom-start'`, `flip` and `shift` enabled by default). `offset` defaults to `4`, and to `6` with the theme; see [Popup position](../standards/public-api.md#convention-popup-position).
 - Modal semantics (`role="dialog"`, `aria-modal="true"`) are fixed in v1 rather than exposing two interaction models.
 - Accepts native ARIA labeling (`aria-label` / `aria-labelledby`) and `closeLabel` (default `'Close date picker'`).
 - Includes an accessible Close control by default; default slot holds `GhostDatePickerCalendar` and optional help/error content.

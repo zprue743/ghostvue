@@ -33,7 +33,7 @@ function onCancel({ reason, draft }: GhostEditableCancelDetail): void {
         <GhostPopoverTrigger :as="GhostButton" variant="outline">
           View options
         </GhostPopoverTrigger>
-        <GhostPopoverContent aria-label="View options" :offset="8">
+        <GhostPopoverContent aria-label="View options">
           <GhostEditable v-model="view" label="View name" />
         </GhostPopoverContent>
       </GhostPopover>

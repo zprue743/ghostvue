@@ -46,7 +46,7 @@ const message = shallowRef('No change yet.')
               <GhostDropdownMenuTrigger :as="GhostButton" variant="outline">
                 Page actions
               </GhostDropdownMenuTrigger>
-              <GhostDropdownMenuContent placement="bottom-start" :offset="4">
+              <GhostDropdownMenuContent>
                 <GhostDropdownMenuItem @select="message = 'Preview opened.'">
                   Preview
                 </GhostDropdownMenuItem>

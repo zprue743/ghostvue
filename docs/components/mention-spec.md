@@ -20,6 +20,7 @@ manifests:
   - packages/vue/manifests/ghost-mention-option.manifest.json
   - packages/vue/manifests/ghost-mention-empty.manifest.json
   - packages/themes/manifests/ghost-mention.manifest.json
+  - packages/themes/manifests/ghost-mention-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -165,7 +166,8 @@ through to the field, for example `rows`, `name`, `submit-on-enter` and
 
 The content takes the positioning and portal props of
 [GhostComboboxContent](/specs/combobox#ghostcomboboxcontent), with `placement`
-`bottom-start`.
+`bottom-start`. With the theme, `offset` defaults to `6`; see [Popup
+position](../standards/public-api.md#convention-popup-position).
 
 | Option prop  | Type      | Default                 | Contract                                                                                               |
 | ------------ | --------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |

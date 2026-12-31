@@ -26,7 +26,7 @@ const pageSize = ref('25')
           </svg>
         </GhostComboboxTrigger>
       </div>
-      <GhostComboboxContent :offset="6">
+      <GhostComboboxContent>
         <GhostComboboxOption value="10" text-value="10 rows">
           10 rows
         </GhostComboboxOption>

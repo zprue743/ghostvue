@@ -19,13 +19,13 @@ const GhostTreeSelectContentComponent = defineComponent({
   props: {
     placement: {
       type: String as PropType<GhostPopoverPlacement>,
-      default: 'bottom',
+      default: 'bottom-start',
     },
     offset: {
       type: [Number, Object, Boolean] as PropType<
         GhostPopoverOffsetOptions | boolean | undefined
       >,
-      default: undefined,
+      default: 6,
     },
     flip: {
       type: [Boolean, Object] as PropType<boolean | GhostPopoverFlipOptions>,

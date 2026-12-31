@@ -11,6 +11,11 @@
  * lines up with buttons and inputs of the same size. The list sets the
  * --_ghost-tabs-* properties and its triggers inherit them; they are
  * per-instance wiring, not public API. Panels do not change with size.
+ *
+ * A hairline runs along the edge of the list that faces the panel, and the
+ * active tab has a thicker marker on it. Both are painted inside the height of
+ * the triggers, so the strip stays as tall as its triggers
+ * (docs/components/tabs-spec.md, "Baseline and marker").
  */
 @layer ghostvue-theme {
   :where(
@@ -18,11 +23,29 @@
     .ghost-themed-scope .ghost-tabs-list,
     .ghost-tabs-list[data-themed]
   ) {
+    /* A background stays at the visible edge while the tabs scroll. */
+    background: linear-gradient(
+        var(--ghost-border-default),
+        var(--ghost-border-default)
+      )
+      0 100% / 100% var(--ghost-border-hairline-width) no-repeat;
     display: flex;
-    flex-wrap: wrap;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
     gap: var(--ghost-space-gap-xs);
+    /*
+     * One row that scrolls sideways. A scrollbar would make the strip taller
+     * than its triggers. The scroll padding keeps a piece of the next tab in
+     * view instead, which shows that there is more and can be pressed.
+     * GhostTabsList sets the mask, a fade over the ends that hide tabs. The
+     * maximum holds in a parent that does not stretch the list.
+     */
+    mask: var(--_ghost-tabs-mask, none);
+    max-inline-size: 100%;
+    overflow: auto hidden;
+    scroll-padding-inline: var(--_ghost-tabs-fade);
+    scrollbar-width: none;
+    --_ghost-tabs-fade: calc(2 * var(--ghost-space-gap-lg));
     --_ghost-tabs-trigger-min: var(--ghost-control-size-md-min);
     --_ghost-tabs-trigger-font: var(--ghost-control-size-md-font);
     --_ghost-tabs-trigger-padding-block: var(
@@ -31,6 +54,12 @@
     --_ghost-tabs-trigger-padding-inline: var(
       --ghost-control-size-md-padding-inline
     );
+
+    /* Tabs, or what an app wraps around them. A label wider than the strip wraps. */
+    & > * {
+      flex: none;
+      max-inline-size: 100%;
+    }
   }
 
   :where(
@@ -66,8 +95,18 @@
     .ghost-themed-scope .ghost-tabs-list[aria-orientation='vertical'],
     .ghost-tabs-list[data-themed][aria-orientation='vertical']
   ) {
-    flex-direction: column;
     align-items: stretch;
+    background: none;
+    border-inline-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    flex-direction: column;
+    mask: none;
+    overflow: visible;
+
+    /* Room for the tabs to reach over the line. */
+    & > * {
+      max-inline-size: none;
+    }
   }
 
   :where(
@@ -76,8 +115,10 @@
     .ghost-tabs-trigger[data-themed]
   ) {
     background-color: transparent;
-    border: var(--ghost-border-hairline-width) solid transparent;
-    border-radius: var(--ghost-radius-md);
+    border: 0;
+    border-start-start-radius: var(--ghost-radius-md);
+    border-start-end-radius: var(--ghost-radius-md);
+    box-sizing: border-box;
     color: var(--ghost-text-muted);
     cursor: pointer;
     font: inherit;
@@ -86,6 +127,11 @@
       --_ghost-tabs-trigger-font,
       var(--ghost-control-size-md-font)
     );
+    /*
+     * Medium on every tab, not only on the active one: a weight that changes
+     * with the selection would change widths and move the other tabs.
+     */
+    font-weight: var(--ghost-type-weight-medium);
     /*
      * The action label line height, as on GhostButton: with the normal line
      * height, label plus padding outgrew `lg` and spacious `md` triggers.
@@ -103,6 +149,8 @@
       --_ghost-tabs-trigger-padding-inline,
       var(--ghost-control-size-md-padding-inline)
     );
+    /* Holds the marker. */
+    position: relative;
 
     @media (prefers-reduced-motion: no-preference) {
       transition: background-color var(--ghost-motion-duration-fast)
@@ -115,15 +163,49 @@
     .ghost-themed-scope .ghost-tabs-trigger[data-state='active'],
     .ghost-tabs-trigger[data-themed][data-state='active']
   ) {
-    background-color: var(--ghost-elevation-2-bg);
-    border-color: var(--ghost-elevation-2-border);
-    box-shadow: var(--ghost-elevation-2-shadow);
     color: var(--ghost-surface-fg);
   }
 
   /*
-   * Hover tints only the background of an enabled, unselected tab: the border
-   * stays transparent and padding is unchanged, so hover never moves the strip.
+   * The marker, over the hairline. A border and not a background, so that it
+   * is still there in forced colors.
+   */
+  :where(
+    .ghost-theme .ghost-tabs-trigger[data-state='active'],
+    .ghost-themed-scope .ghost-tabs-trigger[data-state='active'],
+    .ghost-tabs-trigger[data-themed][data-state='active']
+  )::after {
+    border: 0 solid var(--_ghost-accent-primary, var(--ghost-action-primary-bg));
+    border-block-end-width: var(--ghost-focus-ring-width);
+    content: '';
+    inset-block-end: 0;
+    inset-inline: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  /* Vertical: labels start at one edge, hairline and marker face the panel. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-tabs-list,
+      .ghost-tabs-list[data-themed]
+    ):where([aria-orientation='vertical'])
+    :where(.ghost-tabs-trigger) {
+    border-start-end-radius: 0;
+    border-end-start-radius: var(--ghost-radius-md);
+    /* Over the hairline, which is the border of the list. */
+    margin-inline-end: calc(-1 * var(--ghost-border-hairline-width));
+    text-align: start;
+
+    &::after {
+      border-block-end-width: 0;
+      border-inline-end-width: var(--ghost-focus-ring-width);
+      inset-block: 0;
+    }
+  }
+
+  /*
+   * Hover tints only the background of an enabled, unselected tab, so it
+   * never moves the strip.
    */
   :where(
     .ghost-theme .ghost-tabs-trigger[data-state='inactive']:hover,
@@ -154,7 +236,11 @@
     .ghost-tabs-trigger[data-themed]:focus-visible
   ) {
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-    outline-offset: var(--ghost-focus-ring-offset);
+    /*
+     * Inside the tab, as the list clips what is outside, and next to the
+     * marker, not on it: they can have the same color.
+     */
+    outline-offset: calc(-2 * var(--ghost-focus-ring-width));
   }
 
   :where(
@@ -191,8 +277,8 @@
   }
 
   /*
-   * The active panel is a tab stop (APG panel entry), so it draws the same
-   * outline ring as the triggers instead of the user agent default.
+   * The active panel is a tab stop (APG panel entry), so it draws an outline
+   * ring like the triggers instead of the user agent default.
    */
   :where(
     .ghost-theme .ghost-tabs-content:focus-visible,
@@ -204,6 +290,28 @@
   }
 
   @media (forced-colors: active) {
+    /* Gradients are dropped in forced colors, and the hairline is one. */
+    :where(
+      .ghost-theme .ghost-tabs-list,
+      .ghost-themed-scope .ghost-tabs-list,
+      .ghost-tabs-list[data-themed]
+    ) {
+      forced-color-adjust: none;
+
+      & > * {
+        forced-color-adjust: auto;
+      }
+    }
+
+    /* The hover tint is gone too. */
+    :where(
+      .ghost-theme .ghost-tabs-trigger[data-state='inactive']:hover,
+      .ghost-themed-scope .ghost-tabs-trigger[data-state='inactive']:hover,
+      .ghost-tabs-trigger[data-themed][data-state='inactive']:hover
+    ):where(:not(:disabled, [aria-disabled='true'])) {
+      text-decoration: underline;
+    }
+
     :where(
       .ghost-theme .ghost-tabs-trigger[data-state='active'],
       .ghost-themed-scope .ghost-tabs-trigger[data-state='active'],
@@ -214,9 +322,16 @@
        * active tab out of forced-color adjustment (the tree does the same).
        */
       background-color: Highlight;
-      border-color: Highlight;
       color: HighlightText;
       forced-color-adjust: none;
+
+      /* The ring is Highlight too, and here it lies on the fill. */
+      outline-color: HighlightText;
+
+      /* Part of the fill. Its token would be a line of another color. */
+      &::after {
+        border-color: Highlight;
+      }
     }
   }
 

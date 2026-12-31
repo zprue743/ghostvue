@@ -286,7 +286,7 @@ function resendInvite(member: Member): void {
                   <circle cx="13" cy="8" r="1.5" fill="currentColor" />
                 </svg>
               </GhostDropdownMenuTrigger>
-              <GhostDropdownMenuContent :offset="4" placement="bottom-end">
+              <GhostDropdownMenuContent placement="bottom-end">
                 <GhostDropdownMenuItem
                   :disabled="member.status !== 'invited'"
                   @select="resendInvite(member)"

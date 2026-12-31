@@ -22,11 +22,7 @@ import {
         >
           @ghostvue/themes
         </GhostHoverCardTrigger>
-        <GhostHoverCardContent
-          class="package-preview"
-          placement="bottom-start"
-          :offset="8"
-        >
+        <GhostHoverCardContent class="package-preview" placement="bottom-start">
           <div class="package-preview__header">
             <span class="package-preview__avatar" aria-hidden="true">GV</span>
             <div class="package-preview__identity">

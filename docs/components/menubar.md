@@ -54,6 +54,11 @@ child, or switches to the previous top-level menu from root content. Forward
 is Right in LTR and Left in RTL. Escape returns one level at a time, and Tab
 or Shift+Tab leaves the entire menubar from any depth.
 
+### Position {#position}
+
+The themed menu opens 6px from its trigger, lined up with its start edge (the right
+edge in RTL). Set `placement` or `offset` on `GhostMenubarContent` to move it.
+
 ## Advanced: headless composition
 
 Teams that bring their own design system can import the same parts from
