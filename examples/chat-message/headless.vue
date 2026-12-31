@@ -88,7 +88,7 @@ const messages = [
   grid-template-areas:
     'avatar header'
     'avatar bubble'
-    'avatar footer';
+    '. footer';
   grid-template-columns: auto minmax(0, 1fr);
   justify-items: start;
   row-gap: 0.25rem;
@@ -98,13 +98,13 @@ const messages = [
   grid-template-areas:
     'header avatar'
     'bubble avatar'
-    'footer avatar';
+    'footer .';
   grid-template-columns: minmax(0, 1fr) auto;
   justify-items: end;
 }
 
 .chat-headless :deep(.ghost-chat-message > [data-part='avatar']) {
-  align-self: end;
+  align-self: start;
   grid-area: avatar;
   margin-inline-end: 0.5rem;
 }
@@ -112,6 +112,7 @@ const messages = [
 .chat-headless :deep(.ghost-chat-message > [data-part='header']) {
   color: var(--ghost-text-muted, GrayText);
   display: flex;
+  flex-wrap: wrap;
   font-size: 0.875rem;
   gap: 0.375rem;
   grid-area: header;
@@ -122,9 +123,10 @@ const messages = [
   /* Transparent until forced colors repaint it, so bubbles stay outlined. */
   border: 1px solid transparent;
   border-radius: 0.75rem;
+  box-sizing: border-box;
   grid-area: bubble;
   line-height: 1.5;
-  max-inline-size: min(80%, 32rem);
+  max-inline-size: min(90%, 40rem);
   overflow-wrap: anywhere;
   padding: 0.375rem 0.75rem;
 }
@@ -144,7 +146,7 @@ const messages = [
 .chat-headless :deep([data-part='typing']) {
   align-items: center;
   block-size: 1lh;
-  display: inline-flex;
+  display: flex;
   gap: 0.25em;
 }
 
@@ -204,6 +206,11 @@ const messages = [
 @media (forced-colors: active) {
   .chat-headless :deep(.ghost-chat-message > [data-part='bubble']) {
     border-color: CanvasText;
+  }
+
+  .chat-headless :deep([data-part='typing-dot']) {
+    background-color: CanvasText;
+    forced-color-adjust: none;
   }
 }
 </style>

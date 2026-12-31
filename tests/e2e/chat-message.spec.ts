@@ -444,38 +444,42 @@ test.describe('GhostChatMessage themed recipe', () => {
     }
   })
 
-  test('reserves one line for typing and keeps dots visible in forced colors', async ({
-    page,
-    playgroundUrl,
-  }) => {
-    const preview = await waitForExamplePreview(
+  for (const example of [
+    'chat-message/typing',
+    'chat-message/headless',
+  ] as const) {
+    test(`${example} reserves one line for typing and keeps dots visible in forced colors`, async ({
       page,
       playgroundUrl,
-      'chat-message/typing',
-    )
-    const bubble = preview.locator(
-      '[data-status="typing"] > [data-part="bubble"]',
-    )
-    const dot = bubble.locator('[data-part="typing-dot"]').first()
-    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
-    await expect(dot).toHaveCSS('animation-name', 'none')
-    const colors = await dot.evaluate((el) => {
-      const canvas = document.createElement('span')
-      canvas.style.backgroundColor = 'Canvas'
-      el.appendChild(canvas)
-      const background = getComputedStyle(canvas).backgroundColor
-      canvas.remove()
-      return { dot: getComputedStyle(el).backgroundColor, background }
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, example)
+      const bubble = preview.locator(
+        '[data-status="typing"] > [data-part="bubble"]',
+      )
+      const dot = bubble.locator('[data-part="typing-dot"]').first()
+      await page.emulateMedia({
+        forcedColors: 'active',
+        reducedMotion: 'reduce',
+      })
+      await expect(dot).toHaveCSS('animation-name', 'none')
+      const colors = await dot.evaluate((el) => {
+        const canvas = document.createElement('span')
+        canvas.style.backgroundColor = 'Canvas'
+        el.appendChild(canvas)
+        const background = getComputedStyle(canvas).backgroundColor
+        canvas.remove()
+        return { dot: getComputedStyle(el).backgroundColor, background }
+      })
+      expect(colors.dot).not.toBe(colors.background)
+      expect(colors.dot).not.toBe('rgba(0, 0, 0, 0)')
+      const heights = await bubble.evaluate((el) => {
+        const before = el.getBoundingClientRect().height
+        el.textContent = 'First'
+        return [before, el.getBoundingClientRect().height]
+      })
+      expect(heights[0]).toBe(heights[1])
     })
-    expect(colors.dot).not.toBe(colors.background)
-    expect(colors.dot).not.toBe('rgba(0, 0, 0, 0)')
-    const heights = await bubble.evaluate((el) => {
-      const before = el.getBoundingClientRect().height
-      el.textContent = 'First'
-      return [before, el.getBoundingClientRect().height]
-    })
-    expect(heights[0]).toBe(heights[1])
-  })
+  }
 
   test('colors bubbles per side, outlines them in forced colors, and stops the dots under reduced motion', async ({
     page,
