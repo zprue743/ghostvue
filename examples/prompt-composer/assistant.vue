@@ -236,7 +236,6 @@ onBeforeUnmount(() => {
   <section
     aria-label="Tideline assistant"
     style="
-      container-type: inline-size;
       display: grid;
       gap: var(--ghost-space-gap-md);
       grid-template-columns: minmax(0, 1fr);
@@ -416,13 +415,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+section {
+  container: tideline-assistant / inline-size;
+}
+
 /* Keep the draft and its controls still while approval opens above them. */
 section > .ghost-scroll-area {
   /* Fit the question, its author, and the complete disclosure together. */
   block-size: 22.5rem;
 }
 
-@container (inline-size < 28rem) {
+@container tideline-assistant (inline-size < 28rem) {
   section > .ghost-scroll-area {
     block-size: 27rem;
   }
@@ -451,7 +454,7 @@ form > div:first-child :deep(button) {
   white-space: normal;
 }
 
-@container (inline-size < 18rem) {
+@container tideline-assistant (inline-size < 18rem) {
   /* The initial question takes two lines here. Reserve both when it clears. */
   form :deep(.ghost-prompt-composer-input) {
     min-block-size: max(var(--ghost-control-touch-min), 4rem);
@@ -467,14 +470,14 @@ form > div:first-child :deep(button) {
   }
 }
 
-@container (inline-size < 16rem) {
+@container tideline-assistant (inline-size < 16rem) {
   /* Allow another line for the tool name and its wrapped input. */
   section > .ghost-scroll-area {
     block-size: 30rem;
   }
 }
 
-@container (inline-size < 13rem) {
+@container tideline-assistant (inline-size < 13rem) {
   /* At large text sizes the hint and the actions each need their own row. */
   form > div {
     flex-wrap: wrap;
@@ -488,7 +491,7 @@ form > div:first-child :deep(button) {
   }
 }
 
-@container (inline-size < 11rem) {
+@container tideline-assistant (inline-size < 11rem) {
   li :deep(.ghost-chat-message) {
     grid-template-areas: 'avatar' 'header' 'bubble' 'footer';
     grid-template-columns: minmax(0, 1fr);

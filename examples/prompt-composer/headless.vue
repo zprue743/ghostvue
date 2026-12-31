@@ -30,11 +30,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 <template>
   <div
     class="composer-plain"
-    style="
-      container-type: inline-size;
-      max-inline-size: 32rem;
-      overflow-wrap: anywhere;
-    "
+    style="max-inline-size: 32rem; overflow-wrap: anywhere"
   >
     <GhostPromptComposer
       v-slot="{ entries }"
@@ -104,6 +100,10 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 </template>
 
 <style scoped>
+.composer-plain {
+  container: composer-plain / inline-size;
+}
+
 form {
   border: 1px solid currentcolor;
   border-radius: 0.75rem;
@@ -113,13 +113,13 @@ form {
   padding: 0.5rem;
 }
 
-@container (inline-size >= 13rem) {
+@container composer-plain (inline-size >= 13rem) {
   form :deep([data-part='item']) {
     padding-inline-start: 0.625rem;
   }
 }
 
-@container (inline-size < 13rem) {
+@container composer-plain (inline-size < 13rem) {
   form :deep([data-part='item']) {
     flex-wrap: wrap;
   }

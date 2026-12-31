@@ -83,7 +83,6 @@ function send(draft: GhostPromptComposerDraft): void {
   <div
     class="composer-files"
     style="
-      container-type: inline-size;
       display: grid;
       gap: var(--ghost-space-gap-md);
       max-inline-size: 36rem;
@@ -202,6 +201,10 @@ function send(draft: GhostPromptComposerDraft): void {
 </template>
 
 <style scoped>
+.composer-files {
+  container: composer-files / inline-size;
+}
+
 .composer-files__sent,
 .composer-files__errors {
   display: grid;
@@ -238,7 +241,7 @@ function send(draft: GhostPromptComposerDraft): void {
   text-align: end;
 }
 
-@container (inline-size < 24rem) {
+@container composer-files (inline-size < 24rem) {
   .composer-files__waiting:not(:empty) {
     flex-basis: 100%;
     order: 1;

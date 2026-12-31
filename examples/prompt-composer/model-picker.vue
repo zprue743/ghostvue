@@ -56,7 +56,6 @@ onBeforeUnmount(stop)
   <div
     class="composer-model"
     style="
-      container-type: inline-size;
       display: grid;
       gap: var(--ghost-space-gap-sm);
       max-inline-size: 36rem;
@@ -138,6 +137,10 @@ onBeforeUnmount(stop)
 </template>
 
 <style scoped>
+.composer-model {
+  container: composer-model / inline-size;
+}
+
 .composer-model__tools {
   align-items: center;
   display: flex;
@@ -150,7 +153,7 @@ onBeforeUnmount(stop)
 }
 
 /* At narrow widths keep Send at the end of a stable second row. */
-@container (inline-size < 31rem) {
+@container composer-model (inline-size < 31rem) {
   .composer-model__tools {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -167,7 +170,7 @@ onBeforeUnmount(stop)
 }
 
 /* When text is enlarged, leave a full line for the count and wrap actions. */
-@container (inline-size < 13rem) {
+@container composer-model (inline-size < 13rem) {
   .composer-model__tools {
     grid-template-columns: minmax(0, 1fr);
   }

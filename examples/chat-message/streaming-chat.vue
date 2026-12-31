@@ -236,7 +236,6 @@ function jumpToLatest(event: MouseEvent): void {
   <section
     class="chat"
     style="
-      container-type: inline-size;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows:
@@ -432,6 +431,10 @@ function jumpToLatest(event: MouseEvent): void {
 </template>
 
 <style scoped>
+.chat {
+  container: support-chat / inline-size;
+}
+
 .chat__messages {
   padding: var(--ghost-space-inset-sm);
 }
@@ -442,7 +445,7 @@ function jumpToLatest(event: MouseEvent): void {
 
 /* A side-by-side avatar and a fixed Send column would each leave a
    one-letter text column at large magnification. */
-@container (inline-size < 11rem) {
+@container support-chat (inline-size < 11rem) {
   .chat__messages {
     padding: var(--ghost-space-inset-2xs);
   }
