@@ -669,7 +669,7 @@ const laneIdPrefix = useId()
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .chevron[data-open] {
+[data-dir='rtl'] .chevron[data-open='false'] {
   rotate: 90deg;
 }
 

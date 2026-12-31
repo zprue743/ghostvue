@@ -166,7 +166,7 @@ async function showFile(path: string) {
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .project__mark[data-open] {
+[data-dir='rtl'] .project__mark[data-open='false'] {
   rotate: 90deg;
 }
 

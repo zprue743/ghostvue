@@ -95,7 +95,7 @@ const selected = ref('February/14')
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .backups__mark[data-open] {
+[data-dir='rtl'] .backups__mark[data-open='false'] {
   rotate: 90deg;
 }
 

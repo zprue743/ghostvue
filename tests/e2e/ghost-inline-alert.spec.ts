@@ -558,3 +558,35 @@ for (const dir of ['ltr', 'rtl'] as const) {
     }
   })
 }
+
+for (const variant of ['soft', 'outline', 'ghost'] as const) {
+  test(`--ghost-inline-alert-foreground colors the text of a danger ${variant} alert`, async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(`${playground.url}/examples.html?id=inline-alert/themed`)
+      const alert = page.locator('.ghost-inline-alert[data-tone="danger"]')
+      await expect(alert).toBeVisible()
+      const colors = await alert.evaluate((element, value) => {
+        element.setAttribute('data-variant', value)
+        const read = () =>
+          ['title', 'message'].map((part) => {
+            const text = element.querySelector(`[data-part="${part}"]`)
+            if (!text) throw new Error(`Expected a ${part}`)
+            return getComputedStyle(text).color
+          })
+        const own = read()
+        ;(element as HTMLElement).style.setProperty(
+          '--ghost-inline-alert-foreground',
+          'rgb(1, 2, 3)',
+        )
+        return { own, set: read() }
+      }, variant)
+      expect(colors.set).toEqual(['rgb(1, 2, 3)', 'rgb(1, 2, 3)'])
+      expect(colors.own).not.toContain('rgb(1, 2, 3)')
+    } finally {
+      await playground.close()
+    }
+  })
+}

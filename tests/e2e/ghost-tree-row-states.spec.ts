@@ -99,7 +99,60 @@ test('a chevron inside a chosen row has no fill and no bar of its own', async ({
   // Its own hover still shows on top of the hovered row.
   await chevron.hover()
   expect((await lookOf(chevron)).fill).not.toBe('rgba(0, 0, 0, 0)')
+
+  // Nor with an element of the app around it.
+  await chevron.evaluate((element) => {
+    const wrapper = document.createElement('span')
+    element.replaceWith(wrapper)
+    wrapper.append(element)
+  })
+  expect((await lookOf(chevron)).bar).toBeNull()
 })
+
+for (const example of [
+  'checkboxes',
+  'deferred-children',
+  'filter',
+  'lazy-children',
+  'long-list',
+  'move',
+  'roadmap-milestones',
+  'themed',
+] as const) {
+  test(`tree/${example}: chevrons point to the inline end, and down when open`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      `tree/${example}`,
+    )
+    const tree = preview.getByRole('tree').first()
+    await expect(tree).toBeVisible()
+    for (const [dir, closed] of [
+      ['ltr', '-90deg'],
+      ['rtl', '90deg'],
+    ] as const) {
+      const wrong = await tree.evaluate(
+        (root, [direction, closedTurn]) => {
+          root.setAttribute('data-dir', direction)
+          const [first] = root.querySelectorAll('[data-open]')
+          if (!first) throw new Error('Expected a chevron')
+          // Not every example starts with both states.
+          return ['true', 'false'].filter((open) => {
+            first.setAttribute('data-open', open)
+            const turn = getComputedStyle(first).rotate
+            return turn !== (open === 'true' ? '0deg' : closedTurn)
+          })
+        },
+        [dir, closed],
+      )
+      expect(wrong, dir).toEqual([])
+    }
+  })
+}
 
 test('checkbox rows keep their box and get no bar', async ({
   page,

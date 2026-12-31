@@ -169,7 +169,7 @@ watch(expanded, loadOpenFolders)
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .remote-files__mark[data-open] {
+[data-dir='rtl'] .remote-files__mark[data-open='false'] {
   rotate: 90deg;
 }
 

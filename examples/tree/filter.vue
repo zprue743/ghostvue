@@ -193,7 +193,7 @@ const status = computed(() => {
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .settings-pages__mark[data-open] {
+[data-dir='rtl'] .settings-pages__mark[data-open='false'] {
   rotate: 90deg;
 }
 

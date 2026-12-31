@@ -131,11 +131,14 @@
     background-color: transparent;
   }
 
-  /* One bar for each item, also when it has two triggers side by side. */
+  /*
+   * One bar for each item: only its first direct trigger has it, not one
+   * beside or anywhere inside the row.
+   */
   :where(
       :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-trigger,
       .ghost-tree-trigger[data-themed]
-    ):where(.ghost-tree-trigger > *, .ghost-tree-trigger + *)::before {
+    ):where(:not(.ghost-tree-item > *), .ghost-tree-trigger + *)::before {
     content: none;
   }
 

@@ -63,18 +63,33 @@
       .ghost-scroll-spy[data-themed]
     )
     :where(.ghost-scroll-spy-link[data-state='active'])::before {
+    --_ghost-scroll-spy-mark: var(--ghost-focus-ring-width);
+
     background-color: var(
       --_ghost-accent-primary,
       var(--ghost-action-primary-bg)
     );
     content: '';
-    inline-size: var(--ghost-focus-ring-width);
+    inline-size: var(--_ghost-scroll-spy-mark);
     inset-block: 0;
     /* Over the root's inline padding and its line. */
     inset-inline-start: calc(
       -1 * (var(--ghost-space-gap-md) + var(--ghost-border-hairline-width))
     );
     position: absolute;
+  }
+
+  /* Links in a row have no line beside them, so each has its mark below. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-scroll-spy[data-orientation='horizontal'],
+      .ghost-scroll-spy[data-themed][data-orientation='horizontal']
+    )
+    :where(.ghost-scroll-spy-link[data-state='active'])::before {
+    block-size: var(--_ghost-scroll-spy-mark);
+    inline-size: auto;
+    inset-block: auto 0;
+    inset-inline: 0;
   }
 
   :where(.ghost-theme) .ghost-scroll-spy-link:focus-visible,
@@ -98,9 +113,10 @@
         .ghost-scroll-spy[data-themed]
       )
       :where(.ghost-scroll-spy-link[data-state='active'])::before {
-      background-color: Highlight;
       /* Text and line have one color here, so the mark needs to be heavier. */
-      inline-size: calc(var(--ghost-focus-ring-width) * 2);
+      --_ghost-scroll-spy-mark: calc(var(--ghost-focus-ring-width) * 2);
+
+      background-color: Highlight;
     }
 
     :where(.ghost-theme) .ghost-scroll-spy-link:focus-visible,

@@ -153,8 +153,8 @@
 
   /*
    * A `ghost` button has no visible box, so its label lines up with the text
-   * above when it starts the row. The hover fill stays
-   * inside the alert. In forced colors the button has a border.
+   * above when it starts the row. The hover fill stays inside the alert. In
+   * forced colors the button has a border.
    */
   @media (forced-colors: none) {
     :where(
@@ -267,7 +267,7 @@
      * Toned text, as in the success and warning alerts. The share is that of
      * soft buttons and badges, which keeps 4.5:1 on the soft fill.
      */
-    --_ghost-inline-alert-color: var(
+    --_ghost-inline-alert-title-color: var(
       --ghost-inline-alert-foreground,
       color-mix(
         in oklab,
@@ -276,8 +276,8 @@
         var(--ghost-surface-fg)
       )
     );
-    --_ghost-inline-alert-title-color: var(--_ghost-inline-alert-color);
-    --_ghost-inline-alert-message-color: var(--_ghost-inline-alert-color);
+    --_ghost-inline-alert-color: var(--_ghost-inline-alert-title-color);
+    --_ghost-inline-alert-message-color: var(--_ghost-inline-alert-title-color);
   }
 
   /* Status tones use the status fg/bg pair as GhostBadge does; solid swaps it. */

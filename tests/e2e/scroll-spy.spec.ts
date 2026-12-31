@@ -224,3 +224,39 @@ for (const forcedColors of ['none', 'active'] as const) {
     },
   )
 }
+
+playgroundTest(
+  'in a horizontal rail the mark is below its own link',
+  async ({ page, playgroundUrl }) => {
+    for (const forcedColors of ['none', 'active'] as const) {
+      await page.emulateMedia({ forcedColors, reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'scroll-spy/themed',
+      )
+      const link = preview.locator('.ghost-scroll-spy-link[aria-current]')
+      await expect(link).toHaveCount(1)
+      const mark = await link.evaluate((element) => {
+        element
+          .closest('.ghost-scroll-spy')
+          ?.setAttribute('data-orientation', 'horizontal')
+        const { left, right, bottom, height, width } = getComputedStyle(
+          element,
+          '::before',
+        )
+        const { width: linkWidth } = element.getBoundingClientRect()
+        return {
+          edges: [left, right, bottom],
+          thin: Number.parseFloat(height) < 5,
+          full: Math.abs(Number.parseFloat(width) - linkWidth) < 1,
+        }
+      })
+      expect(mark).toEqual({
+        edges: ['0px', '0px', '0px'],
+        thin: true,
+        full: true,
+      })
+    }
+  },
+)

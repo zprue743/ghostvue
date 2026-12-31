@@ -219,7 +219,7 @@ function load(value: string) {
   rotate: -90deg;
 }
 
-[data-dir='rtl'] .role-permissions__mark[data-open] {
+[data-dir='rtl'] .role-permissions__mark[data-open='false'] {
   rotate: 90deg;
 }
 
