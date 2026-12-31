@@ -208,7 +208,7 @@ function send(draft: GhostPromptComposerDraft): void {
 /* Keep the filename and the outcome together, leaving room for both actions. */
 .composer-files__drop div {
   display: grid;
-  flex: 1 1 6rem;
+  flex: 1 1 min-content;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }

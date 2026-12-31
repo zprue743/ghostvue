@@ -99,6 +99,16 @@ test.describe('GhostPromptComposer', () => {
           Number.parseFloat(style.borderInlineStartWidth)
         return style.direction === 'rtl' ? box.right - inset : box.left + inset
       })
+      const shortName = await boxOf(
+        preview.getByText('traffic.txt', { exact: true }),
+      )
+      const remove = await boxOf(
+        preview.getByRole('button', { name: 'Remove traffic.txt' }),
+      )
+      expect(shortName.y + shortName.height / 2).toBeCloseTo(
+        remove.y + remove.height / 2,
+        0,
+      )
       const box = await boxOf(attach)
       expect(start).toBeCloseTo(dir === 'rtl' ? box.x + box.width : box.x, 0)
       for (const control of [
