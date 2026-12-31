@@ -116,6 +116,25 @@ test.describe('GhostReasoning', () => {
     },
   )
 
+  test('reserves space for the chevron before the first step in a narrow column @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root, button } = await ask(page, playgroundUrl)
+    // The label alone fits on one line here. Its chevron would force a wrap.
+    await root.evaluate((el) => {
+      el.style.inlineSize = '9.5rem'
+    })
+    const height = await root
+      .locator('[data-part="label"]')
+      .evaluate((el) => el.getBoundingClientRect().height)
+    await page.clock.runFor(STEP_MS)
+    await expect(button).toBeVisible()
+    expect(
+      await button.evaluate((el) => el.getBoundingClientRect().height),
+    ).toBe(height)
+  })
+
   test('keeps the reader closed state while more summaries arrive', async ({
     page,
     playgroundUrl,

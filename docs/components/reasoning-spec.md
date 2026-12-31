@@ -262,8 +262,9 @@ Stable hooks: the class `ghost-reasoning`, `data-part` (`root`, `trigger`,
 
 The themed recipe uses muted text one step smaller than the reply, a start-side
 rule beside the content, a CSS-drawn chevron, and `GhostCollapsible`'s open and
-close transition. The label reserves the trigger's touch height on every
-pointer. A point above the rule is solid while streaming and hollow on
+close transition. The label reserves the trigger's touch height and the space
+for its chevron. A narrow label wraps the same way before and after the first
+step arrives. A point above the rule is solid while streaming and hollow on
 completion. While streaming, the label pulses. The pulse and the
 transition are off under `prefers-reduced-motion: reduce`, and the label text
 carries the state by itself. Tokens only, logical properties only.

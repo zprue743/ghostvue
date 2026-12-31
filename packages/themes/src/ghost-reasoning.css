@@ -37,6 +37,15 @@
     padding: var(--ghost-space-inset-xs) 0;
   }
 
+  /* Match the space the chevron and its gap will take. Otherwise the first
+   * step can wrap a label that just fit before it became a button. */
+  :where(
+    .ghost-reasoning:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+      > [data-part='label']
+  ) {
+    padding-inline-end: calc(1em + var(--ghost-space-gap-sm));
+  }
+
   /* A solid point during the stream, a quiet ring at rest. Both sit
    * directly over the rule, including when the text runs right to left. */
   :where(
