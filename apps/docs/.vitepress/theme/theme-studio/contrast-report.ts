@@ -124,17 +124,44 @@ function describeProblem(
     title: subjectName(subject),
     mode: hardest.mode,
     needed: hardest.needed,
-    cases: failing.map(({ part, color, background, ratio, apca }) => ({
-      name: partName(part),
-      color,
-      background,
-      ratio,
-      apca,
-    })),
+    cases: casesOf(failing),
     advice: adviceFor(subject, hardest, causes),
     settings: settingsOf(causes),
     preview: previewPart(subject, hardest.part),
   }
+}
+
+/**
+ * One case for each look. A button looks the same on all surfaces that have the
+ * same color, such as the page and the raised ones in most light modes.
+ */
+function casesOf(failing: readonly MeasuredPair[]): ContrastCase[] {
+  const alike = new Map<string, { state: string; pairs: MeasuredPair[] }>()
+  for (const pair of failing) {
+    const { state } = placeOf(pair.part)
+    const look = [state, pair.color, pair.background].join()
+    const same = alike.get(look)
+    if (same) same.pairs.push(pair)
+    else alike.set(look, { state, pairs: [pair] })
+  }
+  return [...alike.values()].flatMap(({ state, pairs }) => {
+    const [first] = pairs
+    if (!first) return []
+    const { color, background, ratio, apca } = first
+    const surfaces = pairs.map(({ part }) => placeOf(part).surface)
+    const name = surfaces.every((surface) => surface === undefined)
+      ? partName(state)
+      : `${partName(state)} (${surfaces
+          .map((surface) => partName(surface ?? 'surface.bg'))
+          .join(', ')})`
+    return [{ name, color, background, ratio, apca }]
+  })
+}
+
+/** Splits `pressed over elevation.4.bg`. Without a surface, it is on the page. */
+function placeOf(part: string): { state: string; surface?: string } {
+  const [state = part, surface] = part.split(' over ')
+  return surface === undefined ? { state } : { state, surface }
 }
 
 function adviceFor(
@@ -265,7 +292,9 @@ function causesOf(
 
   const composed = ['solid', 'soft', 'plain', 'menu'].includes(kind)
   const behind = composed
-    ? [kind === 'menu' ? 'elevation.3.bg' : 'surface.bg']
+    ? kind === 'menu'
+      ? ['elevation.3.bg']
+      : failing.map(({ part }) => placeOf(part).surface ?? 'surface.bg')
     : failing.map(({ part }) => part)
   const backgrounds =
     kind === 'solid'
@@ -320,7 +349,7 @@ function previewPart(subject: string, part: string): PreviewPart | undefined {
     case 'soft':
     case 'plain': {
       const variant = kind === 'plain' ? 'outline' : kind
-      const state = visualStates[part]
+      const state = visualStates[placeOf(part).state]
       return {
         specimen: 'Button',
         text: `${variant} ${tone === 'primary' ? 'accent' : tone}`,

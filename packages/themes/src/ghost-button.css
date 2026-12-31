@@ -45,6 +45,7 @@
       var(--ghost-action-highlight)
     );
     --_ghost-button-layer: 0;
+    --_ghost-button-disabled-box: initial;
     --_ghost-button-min-size: var(--ghost-control-size-md-min);
     --_ghost-button-padding-block: var(--ghost-control-size-md-padding-block);
     --_ghost-button-padding-inline: var(--ghost-control-size-md-padding-inline);
@@ -235,6 +236,8 @@
   ) {
     --_ghost-button-background: transparent;
     --_ghost-button-border-color: transparent;
+    /* A gray box would make a disabled button stand out from the others. */
+    --_ghost-button-disabled-box: transparent;
     --_ghost-button-color: var(
       --_ghost-inline-alert-button-color,
       var(--_ghost-button-accent, var(--_ghost-button-tone-color))
@@ -446,8 +449,14 @@
         [aria-disabled='true']:not([data-state='loading'], [aria-busy='true'])
       )
   ) {
-    --_ghost-button-background: var(--ghost-action-disabled-bg);
-    --_ghost-button-border-color: var(--ghost-action-disabled-border);
+    --_ghost-button-background: var(
+      --_ghost-button-disabled-box,
+      var(--ghost-action-disabled-bg)
+    );
+    --_ghost-button-border-color: var(
+      --_ghost-button-disabled-box,
+      var(--ghost-action-disabled-border)
+    );
     --_ghost-button-color: var(--ghost-action-disabled-fg);
     --_ghost-button-fill: none;
     --_ghost-button-layer: 0;

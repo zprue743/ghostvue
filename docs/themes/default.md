@@ -663,8 +663,9 @@ of those tints brings the background closer to the text. Outline and ghost
 button text is the plain tone at rest and gets the same mix on hover, press,
 selected and drag. `pnpm contrast` checks all of this text at rest and in every
 state on the four shipped palettes and three brand colors, `#0f766e`, `#767676`
-and `#e11d48`. `defineTheme` checks token pairs only, so measure this text
-yourself when your brand color is lighter than those.
+and `#e11d48`. `defineTheme` checks token pairs, and the text of outline and
+ghost buttons at rest. For the other states with your own brand color, look at the
+contrast report of [Theme Studio](./studio.md).
 
 Hover and press also move a solid fill toward the color of its label. A label
 that just passes 4.5:1 at rest therefore falls below it in those states: white on

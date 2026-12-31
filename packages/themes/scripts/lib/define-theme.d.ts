@@ -1,5 +1,5 @@
 import type { CompiledToken, TokenManifest } from './compile-tokens.js'
-import type { ContrastPair } from './contrast.js'
+import type { ButtonAccent, ContrastPair } from './contrast.js'
 
 /** OKLCH hue in `[0, 360]` (`360` ≡ `0`), or a parseable sRGB/OKLCH/HSL CSS color. */
 export type ColorSeed = number | string
@@ -323,6 +323,7 @@ export function applyContrastAdjustments(
   tokens: CompiledToken[],
   pairs?: readonly ContrastPair[],
   names?: ReadonlySet<string>,
+  accents?: readonly ButtonAccent[],
 ): CompiledToken[]
 
 export function defineTheme(input: DefineThemeInput): DefinedTheme

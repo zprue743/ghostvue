@@ -146,7 +146,7 @@ describe('recipes and exact button fills', () => {
           "background-color < --_ghost-switch-track (1)",
           "--_ghost-switch-track < --ghost-action-primary-bg (1)",
           "--_ghost-switch-track < --ghost-action-neutral-bg (1)",
-          "--_ghost-switch-track < --ghost-action-danger-bg (1)",
+          "--_ghost-switch-track < --ghost-action-danger-bg (2)",
         ],
         "tag": [
           "--_ghost-tag-tone < --ghost-action-neutral-bg (1)",
