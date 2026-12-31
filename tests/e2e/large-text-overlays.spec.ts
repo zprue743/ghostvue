@@ -144,7 +144,17 @@ for (const height of [667, 480]) {
     await expectBothEnds(page, panel, title, done)
 
     // With the keyboard: every control, then both ends from the panel itself.
-    // The segmented control is disabled while access is restricted.
+    // The segmented control is disabled while access is restricted. It scrolls
+    // at this text size, so it is a Tab stop itself and the arrow keys scroll it.
+    const role = panel.locator('.ghost-segmented-control')
+    await page.keyboard.press('Tab')
+    await expect(role).toBeFocused()
+    await expectShown(role)
+    const label = role.getByRole('button').last()
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight')
+      await expect(label).toBeInViewport({ ratio: 0.99, timeout: 100 })
+    }).toPass({ timeout: 10_000, intervals: [50] })
     for (const name of ['Editors can invite others', 'Viewers can download']) {
       await page.keyboard.press('Tab')
       const control = panel.getByRole('switch', { name })

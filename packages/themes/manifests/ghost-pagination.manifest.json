@@ -4,7 +4,7 @@
   "name": "GhostPagination",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed pagination wrapper around @ghostvue/vue GhostPagination. Adds size styling via data-size.",
+  "description": "Themed pagination wrapper around @ghostvue/vue GhostPagination. Adds size styling via data-size, draws the arrows in CSS, and hides the pages beside the current one when the row does not fit its container.",
   "summary": "Styled pagination controls in several sizes.",
   "relations": {
     "family": "pagination",
@@ -55,19 +55,19 @@
       "name": "first",
       "receivesBindings": false,
       "props": [],
-      "description": "Forwarded first slot."
+      "description": "Replaces the drawn arrow of the first page control. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
     },
     {
       "name": "last",
       "receivesBindings": false,
       "props": [],
-      "description": "Forwarded last slot."
+      "description": "Replaces the drawn arrow of the last page control. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
     },
     {
       "name": "next",
       "receivesBindings": false,
       "props": [],
-      "description": "Forwarded next slot."
+      "description": "Replaces the drawn arrow of the next page control. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
     },
     {
       "name": "page",
@@ -90,7 +90,7 @@
       "name": "previous",
       "receivesBindings": false,
       "props": [],
-      "description": "Forwarded previous slot."
+      "description": "Replaces the drawn arrow of the previous page control. The control keeps its `aria-label`, so give an icon `aria-hidden=\"true\"`."
     }
   ],
   "exposed": [
@@ -121,7 +121,12 @@
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Size of the drawn arrows."
+      }
+    ]
   },
   "accessibility": {
     "role": "navigation",

@@ -111,8 +111,10 @@ from.
 
 ## Icons {#icons}
 
-The `first`, `previous`, `next` and `last` slots replace the `«`, `‹`, `›` and
-`»` glyphs. The control keeps its accessible name, so hide the icon:
+The themed pager draws its arrows in CSS, in the color of the text and the size
+of `--ghost-action-icon-size`. The headless one renders `«`, `‹`, `›` and `»`. The
+`first`, `previous`, `next` and `last` slots replace either. The control keeps
+its accessible name, so hide the icon:
 
 ```vue
 <GhostPagination v-model="page" :page-count="12">
@@ -122,8 +124,20 @@ The `first`, `previous`, `next` and `last` slots replace the `«`, `‹`, `›` 
 ```
 
 If a slot holds text, the name must contain it: write
-`previous-label="Previous page"` for "Previous". The default glyphs mirror in
+`previous-label="Previous page"` for "Previous". The default arrows mirror in
 right-to-left text. Flip your own icons yourself.
+
+## Narrow containers {#narrow-containers}
+
+When the row of the themed pager does not fit its container, five controls stay:
+first, previous, the current page, next and last. The other pages and the
+ellipses are hidden, also from the keyboard and from screen readers, and come
+back when there is room. With `show-edges="false"` the numbers of the first and
+the last page stay instead. A page that has focus stays until focus moves on.
+
+The width of the container counts, not the width of the window, so a pager in a
+narrow card makes room on a wide screen too. Five controls that still don't fit
+wrap onto a second row.
 
 ## Ellipsis
 

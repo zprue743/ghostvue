@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { compileThemeTokens } from './lib/token-files.js'
 import {
   chartScaleOrderFailures,
+  evaluateButtonTextContrast,
   evaluateContrast,
   evaluateMenuDangerContrast,
   evaluatePlainContrast,
@@ -35,6 +36,21 @@ const catalogs = [
   })),
 ]
 
+/**
+ * The fill of the current page in a pagination. The other pages have no fill, so
+ * its neighbor is the surface that the pagination is on.
+ */
+function evaluateCurrentPage(tokens) {
+  return evaluateButtonTextContrast(tokens)
+    .filter(({ fg }) => fg === 'action.primary.bg')
+    .map((row) => ({
+      ...row,
+      reason: 'current page of a pagination',
+      minimum: WCAG_AA_GRAPHICS,
+      passesWcagAa: row.wcag >= WCAG_AA_GRAPHICS,
+    }))
+}
+
 /*
  * The filled circle of a finished GhostStepper step, on the page and in cards.
  * Its check is `status.success.bg` on `status.success.fg`, a text pair already.
@@ -62,6 +78,7 @@ for (const catalog of catalogs) {
     ...evaluatePlainContrast(catalog.tokens),
     ...evaluateRaisedPlainContrast(catalog.tokens),
     ...evaluateMenuDangerContrast(catalog.tokens),
+    ...evaluateCurrentPage(catalog.tokens),
     ...(catalog.solid === false ? [] : evaluateSolidContrast(catalog.tokens)),
   ]
   const failures = results.filter((result) => !result.passesWcagAa)
