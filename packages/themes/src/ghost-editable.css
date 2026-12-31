@@ -1,7 +1,7 @@
 /*
  * Themed GhostEditable. The text inherits its font, so the control fits inside a
- * heading. The field uses the GhostInput tokens. Private --_ghost-editable-*
- * properties are per-instance wiring, not a public API.
+ * heading. The field keeps that font and has the frame of GhostInput. Private
+ * --_ghost-editable-* properties are per-instance wiring, not a public API.
  */
 @layer ghostvue-theme {
   :where(.ghost-editable[data-themed]) {
@@ -117,24 +117,43 @@
     box-shadow: 0 var(--ghost-focus-ring-width) 0 var(--ghost-border-danger);
   }
 
+  /*
+   * As tall as its padding and one line of text need. The part that is taller
+   * than the text on the page hangs over evenly, so opening the field moves
+   * nothing. `1lh` is the line of the element that uses the property.
+   */
   :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
+    --_ghost-editable-height: max(
+      var(--_ghost-editable-min),
+      1lh + 2 *
+        (var(--_ghost-editable-block) + var(--ghost-border-hairline-width))
+    );
+    --_ghost-editable-overhang: calc(
+      (max(var(--_ghost-editable-min), 1lh) - var(--_ghost-editable-height)) / 2
+    );
+
     appearance: none;
+    block-size: var(--_ghost-editable-height);
     background: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-strong);
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-text-default);
     flex: 1 1 8rem;
-    font-family: var(--ghost-type-family-sans);
-    font-size: var(--_ghost-editable-font);
-    font-weight: var(--ghost-type-weight-regular);
-    letter-spacing: var(--ghost-type-letter-normal);
-    line-height: var(--ghost-action-label-line);
-    margin: 0;
-    min-block-size: var(--_ghost-editable-min);
+    font: inherit;
+    /* A percentage lets hosts shrink it: large text is wider than a phone. */
+    inline-size: 100%;
+    letter-spacing: inherit;
+    margin: var(--_ghost-editable-overhang) 0;
     min-inline-size: 0;
     padding-block: var(--_ghost-editable-block);
     padding-inline: var(--_ghost-editable-inline);
+  }
+
+  /* The message below keeps its distance. */
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='input']:has(~ [data-part='error'])) {
+    margin-block-end: 0;
   }
 
   :where(.ghost-editable[data-themed])
@@ -210,7 +229,7 @@
 
     /* iOS zooms the page into a field with smaller text. */
     :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
-      font-size: max(16px, var(--_ghost-editable-font));
+      font-size: max(16px, 1em);
     }
   }
 

@@ -14,6 +14,9 @@
  * hands the dropzone its look through inherited `--_ghost-file-upload-off-*`
  * properties. Every root resets them, so a nested upload follows itself.
  *
+ * `data-tone` on an item is the app's: it colors the edge, and the text of a
+ * `data-part="item-status"` inside. The app also says the status in words.
+ *
  * The trigger is one medium control tall and the remove button one small
  * control tall, matching GhostButton at those sizes. Both tokens floor to
  * 44px on coarse pointers, which is where the touch target comes from. Focus uses
@@ -116,11 +119,21 @@
     cursor: inherit;
   }
 
-  /* Trigger: neutral action button. */
+  /*
+   * Trigger: a neutral outline button, so it never outweighs the page's own
+   * primary button. Its width is `fit-content`, because `auto` stretches in a
+   * grid and in a flex column.
+   */
   :where(.ghost-file-upload-trigger[data-themed]) {
-    --_ghost-file-upload-trigger-bg: var(--ghost-action-neutral-bg);
-    --_ghost-file-upload-trigger-border: var(--ghost-action-neutral-border);
-    --_ghost-file-upload-trigger-fg: var(--ghost-action-neutral-fg);
+    --_ghost-file-upload-trigger-bg: transparent;
+    --_ghost-file-upload-trigger-border: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-border)
+    );
+    --_ghost-file-upload-trigger-fg: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-bg)
+    );
 
     align-items: center;
     appearance: none;
@@ -136,6 +149,7 @@
     font-size: var(--ghost-control-size-md-font);
     font-weight: var(--ghost-type-weight-medium);
     gap: var(--ghost-space-gap-xs);
+    inline-size: fit-content;
     justify-content: center;
     line-height: var(--ghost-type-line-normal);
     margin: 0;
@@ -146,11 +160,19 @@
   }
 
   :where(.ghost-file-upload-trigger[data-themed]:hover:not(:disabled)) {
-    --_ghost-file-upload-trigger-bg: var(--ghost-action-neutral-bg-hover);
+    --_ghost-file-upload-trigger-bg: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-layer-hover)),
+      transparent
+    );
   }
 
   :where(.ghost-file-upload-trigger[data-themed]:active:not(:disabled)) {
-    --_ghost-file-upload-trigger-bg: var(--ghost-action-neutral-bg-active);
+    --_ghost-file-upload-trigger-bg: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-layer-press)),
+      transparent
+    );
   }
 
   :where(.ghost-file-upload-trigger[data-themed][data-state='invalid']) {
@@ -193,6 +215,41 @@
     overflow-wrap: anywhere;
     padding-block: var(--ghost-space-inset-xs);
     padding-inline: var(--ghost-space-inset-sm) var(--ghost-space-inset-xs);
+  }
+
+  :where(
+    .ghost-file-upload-list[data-themed]
+      > [data-part='item'][data-tone='success']
+  ) {
+    --_ghost-file-upload-status: var(--ghost-status-success-fg);
+
+    border-color: var(--ghost-border-success);
+  }
+
+  :where(
+    .ghost-file-upload-list[data-themed]
+      > [data-part='item'][data-tone='warning']
+  ) {
+    --_ghost-file-upload-status: var(--ghost-status-warning-fg);
+
+    border-color: var(--ghost-border-warning);
+  }
+
+  :where(
+    .ghost-file-upload-list[data-themed]
+      > [data-part='item'][data-tone='danger']
+  ) {
+    --_ghost-file-upload-status: var(--ghost-status-danger-fg);
+
+    border-color: var(--ghost-border-danger);
+  }
+
+  :where(
+    .ghost-file-upload-list[data-themed]
+      > [data-part='item'][data-tone]
+      [data-part='item-status']
+  ) {
+    color: var(--_ghost-file-upload-status, inherit);
   }
 
   /* Remove button: quiet action pushed to the item's inline end. */

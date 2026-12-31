@@ -71,7 +71,8 @@ Compose the parts inside `GhostFileUpload` and render one
 
 ### Button only
 
-The dropzone is optional. With `:max-files="1"` the picker allows one file, and
+The dropzone is optional. The themed trigger is as wide as its text. To fill the
+row, set `inline-size: 100%` on it. With `:max-files="1"` the picker allows one file, and
 a second file is rejected with `too-many-files` until the first is removed. The
 trigger stays enabled at capacity; use the slot's `remaining` to disable or hide
 it, or to say how many slots are left, as the
@@ -231,6 +232,25 @@ app. One file can be canceled or tried again, and the others go on.
 - **Focus.** Cancel and Retry are one button, so the focus stays when it changes.
   When the file is done, the button goes away and **Remove** gets the focus, but
   only if the button had it.
+
+### Show the state of each file {#item-tone}
+
+The component does not know how an upload went, so you set `data-tone` on the
+themed `GhostFileUploadItem`: `success`, `warning` or `danger`. It colors the edge
+of the item, and the text of the part with `data-part="item-status"`:
+
+```vue
+<GhostFileUploadItem :file="file" data-tone="danger">
+  <span>{{ file.name }}</span>
+  <span data-part="item-status">Failed. Check your connection.</span>
+</GhostFileUploadItem>
+```
+
+Color must not be the only sign, so always say the state in words. The example
+adds an icon too. Leave the attribute out while a file waits, uploads or was
+canceled.
+
+### Send with progress {#send-with-progress}
 
 The `send` function in the example stands in for your request. `fetch` does not
 report upload progress, so use `XMLHttpRequest`:

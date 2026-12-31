@@ -46,6 +46,8 @@ const GhostCollapsibleTriggerComponent = defineComponent({
         {
           ...attrs,
           ref: inner,
+          // Private: tells the recipe that this trigger may have its mark.
+          'data-disclosure': '',
           as: props.as,
           disabled: props.disabled,
         },

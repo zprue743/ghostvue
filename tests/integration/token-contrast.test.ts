@@ -21,6 +21,7 @@ import {
   extractGradientStopColors,
   PLAIN_STATE_TEXT_TONE_SHARE,
   SOFT_TEXT_TONE_SHARE,
+  UPLOAD_TONE_PAIRS,
 } from '../../packages/themes/scripts/lib/contrast.js'
 import {
   applyContrastAdjustments,
@@ -529,6 +530,29 @@ describe('semantic contrast gate', () => {
           .filter(({ fg }) => fg === pair.fg)
           .map(({ passesWcagAa }) => passesWcagAa),
       ).toEqual([false, false])
+    }
+  })
+
+  it('holds the tones of an upload item to text and edge contrast in every shipped palette and mode', async () => {
+    expect(
+      UPLOAD_TONE_PAIRS.map(
+        ({ fg, bg, minimum }) => `${fg} on ${bg} ${String(minimum)}`,
+      ),
+    ).toEqual([
+      'status.success.fg on surface.bg 4.5',
+      'border.success on surface.bg 3',
+      'status.warning.fg on surface.bg 4.5',
+      'border.warning on surface.bg 3',
+      'status.danger.fg on surface.bg 4.5',
+      'border.danger on surface.bg 3',
+    ])
+    for (const tokens of [
+      (await compileThemeTokens(tokensDir)).tokens,
+      ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).tokens),
+    ]) {
+      const rows = evaluateContrast(tokens, UPLOAD_TONE_PAIRS)
+      expect(rows).toHaveLength(12)
+      expect(rows.filter(({ passesWcagAa }) => !passesWcagAa)).toEqual([])
     }
   })
 

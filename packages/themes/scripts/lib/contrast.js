@@ -130,6 +130,28 @@ export function contrastPairs(tokens) {
 }
 
 /**
+ * The colors of a file upload item with a `data-tone`: its status text and its
+ * edge, both on the item's own fill. Not in `contrastPairs`, because that list
+ * also decides which overrides `defineTheme` refuses.
+ */
+export const UPLOAD_TONE_PAIRS = ['success', 'warning', 'danger'].flatMap(
+  (tone) => [
+    {
+      fg: `status.${tone}.fg`,
+      bg: 'surface.bg',
+      reason: 'upload status text',
+      minimum: WCAG_AA_NORMAL_TEXT,
+    },
+    {
+      fg: `border.${tone}`,
+      bg: 'surface.bg',
+      reason: 'upload item edge',
+      minimum: WCAG_AA_GRAPHICS,
+    },
+  ],
+)
+
+/**
  * Text on recessed fills. Generated palettes keep these readable by
  * construction, but an override can move either side on its own, so the
  * generator checks them for a theme with overrides. `surface.fg` on
