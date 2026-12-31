@@ -3,7 +3,7 @@
 `GhostChatMessage` is one message in a conversation: who sent it, which side
 it sits on, its content, and whether it is still arriving. Import it from
 `@ghostvue/themes` for chat bubbles. A whole chat view is composed from it,
-[`GhostScrollArea`](./scroll-area.md#stick-to-bottom) with `stickToBottom`,
+the [scroll area](./scroll-area.md#stick-to-bottom) with `stickToBottom`,
 and [`GhostTextarea`](./textarea.md#submit-on-enter) with `submitOnEnter`, as
 the next example shows. To style messages yourself, see
 [Advanced: headless composition](#advanced-headless-composition).
@@ -20,9 +20,10 @@ Check **Simulate a dropped connection** to see a failed reply.
 
 The example puts the pieces together like this:
 
-- **Log.** A themed `GhostScrollArea` with `stick-to-bottom`, a `label`, and
-  `v-model:stuck="following"` wraps an `<ol role="list">` with one `<li>` per
-  message, keyed by message id. The explicit `role="list"` keeps list
+- **Log.** [`useGhostScrollArea`](./scroll-area.md#advanced-headless-composition)
+  binds the same scrolling behavior as `GhostScrollArea` directly to a named
+  region. Inside it, an `<ol role="list">` has one `<li>` per message, keyed
+  by message id. The explicit `role="list"` keeps list
   semantics in WebKit after the bullets are removed. The log is a flex child
   with `min-block-size: 0; flex: 1`, so the composer growing shrinks the log
   instead of the page.
@@ -30,11 +31,16 @@ The example puts the pieces together like this:
   `typing-label` with the author's name. The reply is one message that goes
   `typing → streaming → complete` on the same component instance, so it keeps
   its place and DOM identity.
+- **Long conversations.** Keep a reactive reference to the reply for each
+  request. Its slot reads the text and steps, so each chunk updates just
+  that reply. The list uses `v-memo` for rows whose props and slots have
+  stayed the same. If you add editable authors or other changing row props,
+  include those in the memo too.
 - **Progress summaries.** A [`GhostReasoning`](./reasoning.md) before the reply
   text. The first summary switches the message from `typing` to `streaming`, and
   the summaries close when the reply text starts.
 - **Jump to latest.** A button shown while `following` is `false`. Clicking it
-  sets `following` to `true`, which scrolls to the bottom instantly. When it
+  calls `scrollToBottom()`, which resumes following instantly. When it
   was activated from the keyboard (the button matches `:focus-visible`), focus
   moves to the composer first; a click or tap leaves focus alone so a phone's
   keyboard does not open.

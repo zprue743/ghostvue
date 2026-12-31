@@ -110,6 +110,7 @@ test.describe('GhostChatMessage streaming chat', () => {
     await expect(jump).toBeHidden()
     await expect(status).toHaveText('')
     const initialCount = await articles.count()
+    await expect(log).toHaveAccessibleName('Conversation')
     // Articles are named by their header; avatars are hidden from AT.
     await expect(
       preview.getByRole('article', { name: /^Assistant/ }).first(),
@@ -155,6 +156,9 @@ test.describe('GhostChatMessage streaming chat', () => {
     const reasoning = reply.getByRole('button', { name: /^Reasoning/ })
     await page.clock.runFor(FIRST_STEP_MS)
     await expect(reasoning).toHaveText('Reasoning in progress')
+    await expect(log).toHaveRole('region')
+    await expect(log).toHaveAccessibleName('Conversation')
+    await expect(log).not.toHaveAttribute('tabindex')
     await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
     await expect(reply.getByRole('listitem')).toHaveCount(1)
     await page.clock.runFor(STEP_MS * 2)

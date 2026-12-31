@@ -1,0 +1,50 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { ComponentPublicInstance } from 'vue'
+
+import StreamingChat from '../../examples/chat-message/streaming-chat.vue'
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+it('updates the arriving reply without rendering any earlier article again', async () => {
+  vi.useFakeTimers()
+  const history = new Set<Element>()
+  const updated: Element[] = []
+  const wrapper = mount(StreamingChat, {
+    global: {
+      mixins: [
+        {
+          // DOM equality alone misses a render that produced the same text.
+          updated(this: ComponentPublicInstance) {
+            const root: unknown = this.$el
+            if (root instanceof Element && history.has(root)) updated.push(root)
+          },
+        },
+      ],
+    },
+  })
+
+  try {
+    const articles = () => wrapper.findAll('article')
+    for (const article of articles()) history.add(article.element)
+    expect(history.size).toBeGreaterThan(0)
+    await wrapper.get('textarea').setValue('Check the connection')
+    await wrapper.get('form').trigger('submit')
+    await vi.advanceTimersByTimeAsync(3500)
+    const reply = articles().at(-1)
+    expect(reply?.attributes('data-status')).toBe('streaming')
+    expect(reply?.text()).toContain('Thanks for the details')
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(reply?.attributes('data-status')).toBe('complete')
+    expect(reply?.text()).toContain('Reply here if the export still fails')
+    expect(articles()).toHaveLength(history.size + 2)
+    for (const article of articles().slice(0, history.size)) {
+      expect(history.has(article.element)).toBe(true)
+    }
+    expect(updated).toHaveLength(0)
+  } finally {
+    wrapper.unmount()
+  }
+})

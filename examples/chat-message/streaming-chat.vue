@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
+import { onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
 
-import { GhostVisuallyHidden } from '@ghostvue/vue'
+import { GhostVisuallyHidden, useGhostScrollArea } from '@ghostvue/vue'
 import {
   GhostAvatar,
   GhostButton,
@@ -9,7 +9,6 @@ import {
   GhostCheckbox,
   GhostInlineAlert,
   GhostReasoning,
-  GhostScrollArea,
   GhostTextarea,
   type GhostChatMessageStatus,
   type GhostTextareaExposed,
@@ -72,7 +71,13 @@ const messages = ref<ChatMessage[]>([
 
 const draft = ref('')
 const sending = ref(false)
-const following = ref(true)
+// Binding the log directly keeps v-memo in the list's own render, including SSR.
+const log = useTemplateRef<HTMLElement>('log')
+const {
+  rootProps,
+  stuck: following,
+  scrollToBottom,
+} = useGhostScrollArea({ stickToBottom: true }, log)
 const unread = ref(0)
 const announcement = ref('')
 const dropNextReply = ref(false)
@@ -92,6 +97,7 @@ function later(callback: () => void, delay: number): void {
 onBeforeUnmount(() => {
   for (const timer of timers) clearTimeout(timer)
   timers.clear()
+  clearTimeout(clearAnnouncement)
 })
 
 function message(
@@ -136,13 +142,12 @@ let clearAnnouncement: ReturnType<typeof setTimeout> | undefined
  */
 function announce(text: string): void {
   announcement.value = ''
-  if (clearAnnouncement) clearTimeout(clearAnnouncement)
-  later(() => {
+  clearTimeout(clearAnnouncement)
+  clearAnnouncement = setTimeout(() => {
     announcement.value = text
     clearAnnouncement = setTimeout(() => {
       announcement.value = ''
     }, 5000)
-    timers.add(clearAnnouncement)
   }, 100)
 }
 
@@ -164,10 +169,11 @@ function send(): void {
 
 function startReply(): void {
   sending.value = false
-  const reply: ChatMessage = {
+  // Each stream holds its own reactive reply, even if a later one finishes first.
+  const reply = reactive<ChatMessage>({
     ...message(ASSISTANT, false, '', 'typing'),
     at: nowIso(),
-  }
+  })
   messages.value.push(reply)
   announce(`${ASSISTANT} is replying`)
 
@@ -176,45 +182,37 @@ function startReply(): void {
   dropNextReply.value = false
   let index = 0
 
-  const findReply = (): ChatMessage | undefined =>
-    messages.value.find((entry) => entry.id === reply.id)
-
   const streamNext = (): void => {
-    const current = findReply()
-    if (!current) return
-
     if (drop && index === 12) {
-      current.status = 'complete'
-      current.failed = true
+      reply.status = 'complete'
+      reply.failed = true
       // Replaces this message's arrival announcement.
       announce('Reply failed')
       return
     }
 
     if (index >= words.length) {
-      current.status = 'complete'
-      announce(`${ASSISTANT} replied: ${preview(current.text)}`)
+      reply.status = 'complete'
+      announce(`${ASSISTANT} replied: ${preview(reply.text)}`)
       if (!following.value) unread.value += 1
       return
     }
 
-    current.text =
-      index === 0 ? (words[0] ?? '') : `${current.text} ${words[index] ?? ''}`
+    reply.text =
+      index === 0 ? (words[0] ?? '') : `${reply.text} ${words[index] ?? ''}`
     index += 1
     later(streamNext, CHUNK_MS)
   }
 
   const showStep = (step: number): void => {
-    const current = findReply()
-    if (!current) return
     const text = STEPS[step]
     if (text === undefined) {
       streamNext()
       return
     }
     // The first summary ends typing: a typing message hides its content.
-    current.status = 'streaming'
-    current.steps.push(text)
+    reply.status = 'streaming'
+    reply.steps.push(text)
     later(() => {
       showStep(step + 1)
     }, STEP_MS)
@@ -232,8 +230,8 @@ function jumpToLatest(event: MouseEvent): void {
   if (button instanceof HTMLElement && button.matches(':focus-visible')) {
     composer.value?.focus()
   }
-  // Setting the model scrolls to the bottom instantly and resumes following.
-  following.value = true
+  // An explicit jump resumes following.
+  scrollToBottom()
   unread.value = 0
 }
 </script>
@@ -242,14 +240,24 @@ function jumpToLatest(event: MouseEvent): void {
   <section class="chat" :aria-labelledby="headingId">
     <h2 :id="headingId" class="chat__title">Support chat</h2>
     <div class="chat__log-frame">
-      <GhostScrollArea
-        v-model:stuck="following"
-        stick-to-bottom
-        label="Conversation"
+      <!-- Keep the region named even when the first disclosure takes over
+           the tab stop. Changing its role can restyle the entire history. -->
+      <div
+        ref="log"
         class="chat__log"
+        data-themed
+        v-bind="rootProps"
+        role="region"
+        aria-label="Conversation"
       >
         <ol class="chat__messages" role="list">
-          <li v-for="entry in messages" :key="entry.id">
+          <!-- Rows are append-only. The slot tracks text and steps itself.
+               Only these two fields change the row's props or slots. -->
+          <li
+            v-for="entry in messages"
+            :key="entry.id"
+            v-memo="[entry.status, entry.failed]"
+          >
             <GhostChatMessage
               :side="entry.mine ? 'end' : 'start'"
               :status="entry.status"
@@ -290,7 +298,7 @@ function jumpToLatest(event: MouseEvent): void {
             </GhostChatMessage>
           </li>
         </ol>
-      </GhostScrollArea>
+      </div>
       <GhostButton
         v-if="!following"
         class="chat__jump"

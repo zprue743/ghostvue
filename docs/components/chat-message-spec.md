@@ -380,6 +380,9 @@ ScrollArea's.
 ## Composition
 
 - `GhostScrollArea` with `stickToBottom` and `v-model:stuck` is the log.
+  The executable example binds `useGhostScrollArea` directly to the same
+  named region so Vue can memoize the list outside a component slot.
+  The region keeps its name when a disclosure becomes the tab stop.
 - `GhostTextarea` with `submitOnEnter`, `autoResize`, and `maxRows` inside a
   `<form>` or `GhostForm` is the composer.
 - `GhostAvatar` goes in the `avatar` slot; `GhostButton` for "Jump to latest",
