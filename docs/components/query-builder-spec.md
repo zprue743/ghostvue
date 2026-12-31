@@ -61,7 +61,7 @@ unresolvedQuestions: []
 > collapsing, and adapters. See the
 > [Duplicate and move amendment](#query-item-actions-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** labels once per group, two rows on a phone, a quieter Remove. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** labels once per group, two rows on a phone, a quieter Remove. See
 > [A lighter builder](#lighter-builder-amendment).
 
 ## Purpose and user problems
@@ -2544,7 +2544,8 @@ the messages and the styling hooks above.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
+> [PR #1463](https://github.com/zprue743/ghostvue/pull/1463).
 > Where the text above differs, this section replaces it.
 
 "Field", "Operator" and "Value" stand above every condition. At 375px a condition is 266px tall, and six
