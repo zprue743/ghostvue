@@ -42,6 +42,11 @@ that is the region from
 
 <GhostExample id="tool-call/statuses" />
 
+Calls share a compact layout so you can scan a sequence of tools. The theme
+frames the request that needs a decision. Open any row with details to inspect
+or copy the full input. Long commands wrap so you can see the end before you
+approve. Long results scroll inside their own code block.
+
 | `status`            | Use it when                                                 |
 | ------------------- | ----------------------------------------------------------- |
 | `pending`           | The call is proposed or queued. Its input may still arrive. |

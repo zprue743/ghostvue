@@ -1,7 +1,10 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/tool-call.css": 1000,
+    "@ghostvue/themes/recipes/tool-call.css": 1300,
     "@ghostvue/themes:GhostToolCall": 11300,
     "@ghostvue/vue:GhostToolCall": 10800
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes/default.css": 232
   }
 }

@@ -95,8 +95,8 @@ const GhostToolCallComponent = defineComponent({
 })
 
 /**
- * Themed tool call: one bordered surface with the status as a soft badge, a
- * solid Approve and an outline Reject. Same API as the headless component.
+ * A compact disclosure with a status badge. Approval requests have their own
+ * surface, a solid Approve and an outline Reject. Same API as the headless component.
  *
  * Wrapped in a block `div.ghost-themed-scope` like `GhostCodeBlock`, so its
  * code blocks and buttons get their recipes; `class` and other attributes land

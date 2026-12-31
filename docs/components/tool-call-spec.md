@@ -345,8 +345,11 @@ Stable hooks: the class `ghost-tool-call`, the `data-part` values above plus
 `input` and `output` around the two code blocks, `data-status`, `data-state`,
 and `data-decision` (`approve` or `reject`) on the approval group once settled.
 
-The themed recipe draws one bordered surface with the status as a soft badge:
-neutral for pending, rejected and cancelled, accent for running, warning for
+The themed recipe separates calls with a fine rule. Only a call waiting for
+approval gets a bordered surface. Input and result each have a quiet fill,
+without nested borders. Long names and status labels wrap independently.
+The status is a soft badge, neutral for pending, rejected and cancelled,
+accent for running, warning for
 awaiting approval, success for complete, danger for failed. Approve is the solid
 button and Reject the outline one, both in `accent` and `neutral`, so neither
 looks like an error. While running, the badge pulses, except under
@@ -363,8 +366,8 @@ the server markup, with working buttons after hydration. Ids come from
 ### Mobile and touch
 
 Buttons meet `--ghost-control-touch-min` on coarse pointers, and Approve and
-Reject keep a gap between them. Long payload lines scroll inside the code block,
-not the page.
+Reject keep a gap between them. Long input lines wrap. Long result lines scroll
+inside the code block, keeping the page within the viewport.
 
 ## Performance
 

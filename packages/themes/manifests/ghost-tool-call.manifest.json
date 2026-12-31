@@ -4,7 +4,7 @@
   "name": "GhostToolCall",
   "package": "@ghostvue/themes",
   "status": "beta",
-  "description": "Themed tool call: one bordered surface with the status as a soft badge, a solid Approve and an outline Reject. The input wraps, so the end of a long command stays visible, and the badge pulses while the tool runs, except under reduced motion. Adds a block div with ghost-themed-scope around the root. Behavior matches @ghostvue/vue GhostToolCall.",
+  "description": "Themed tool calls use compact rows with a status badge. Approval requests have a bordered surface with a solid Approve and an outline Reject. The input wraps, so the end of a long command stays visible, and the badge pulses while the tool runs, except under reduced motion. Adds a block div with ghost-themed-scope around the root. Behavior matches @ghostvue/vue GhostToolCall.",
   "summary": "Styled tool call with its status, input, result and approval.",
   "relations": {
     "family": "tool-call",
@@ -283,15 +283,15 @@
     "cssProperties": [
       {
         "name": "--ghost-surface-bg",
-        "description": "Surface of the call."
+        "description": "Surface while awaiting approval."
       },
       {
         "name": "--ghost-border-default",
-        "description": "Border of the surface."
+        "description": "Row separator and approval border."
       },
       {
         "name": "--ghost-radius-md",
-        "description": "Corners of the surface."
+        "description": "Corners of the trigger and status."
       },
       {
         "name": "--ghost-border-strong",

@@ -39,6 +39,58 @@ async function expectNoViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('GhostToolCall', () => {
+  test('keeps tool headers readable beside the avatar and fits decisions on touch screens', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    await preview.getByRole('textbox').press('Enter')
+    const request = preview.locator(
+      '.ghost-tool-call[data-status="awaiting-approval"]',
+    )
+    await expect(approveIn(request)).toBeVisible()
+    const input = request.locator('[data-part="input"] [data-part="viewport"]')
+    await expect(input).toContainText('since 14:08 UTC')
+    const name = details(request).locator('[data-part="name"]')
+    const status = details(request).locator('[data-part="status"]')
+    for (const direction of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir
+      }, direction)
+      // All three words may stack, but each must fit on a single line.
+      const lines = await name.evaluate(
+        (el) =>
+          el.getBoundingClientRect().height /
+          Number.parseFloat(getComputedStyle(el).lineHeight),
+      )
+      expect(lines).toBeLessThan(3.1)
+      for (const control of [
+        details(request),
+        approveIn(request),
+        rejectIn(request),
+      ]) {
+        const box = await control.boundingBox()
+        expect(box?.width).toBeGreaterThanOrEqual(44)
+        expect(box?.height).toBeGreaterThanOrEqual(44)
+      }
+      expect(
+        await input.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBe(0)
+    }
+    // Translation can expand a normally short status or make it one long word.
+    await status.evaluate((el) => {
+      el.textContent = 'RequiresConfirmationBeforeRunning'
+    })
+    expect(
+      await request.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0)
+  })
+
   test(
     'asks without taking focus, decides once per request, and keeps focus on the call',
     { tag: '@cross-browser' },
