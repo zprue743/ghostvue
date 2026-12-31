@@ -138,6 +138,27 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
     }
   })
 
+  for (const density of ['compact', 'comfortable', 'spacious'] as const) {
+    test(`the baseline of a milestone stays in its ${density} row`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'gantt/working-days',
+        { density },
+      )
+      const launch = row(preview.getByRole('treegrid'), 'Launch')
+      const cell = await boxOf(launch.locator('[data-part="timeline"]'))
+      // The box around the turned square, so with its corners.
+      const baseline = await boxOf(launch.locator('[data-part="baseline"]'))
+      expect(baseline.y + baseline.height).toBeLessThanOrEqual(
+        cell.y + cell.height,
+      )
+    })
+  }
+
   for (const mode of ['light', 'dark'] as const) {
     test(`axe passes in ${mode}`, async ({ page, playgroundUrl }) => {
       await page.emulateMedia({ colorScheme: mode })

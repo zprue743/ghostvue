@@ -683,19 +683,14 @@ ${hideDays}`
 }
 
 /*
- * Twelve rows scroll on screen (the recipe's header and default row height).
+ * Twelve rows scroll on screen. Like the header, they fit two lines of text.
  * The cap is scoped to screen: in print the treegrid no longer scrolls, so a
  * cap there would cut every row past it.
  */
 @media screen {
   .gantt-print-demo__chart > [data-part='treegrid'] {
     max-block-size: calc(
-      2.25rem + 2 * var(--ghost-space-inset-xs) + 12 *
-        (
-          var(--ghost-control-size-sm-min) + 2.25rem + 2 *
-            var(--ghost-space-gap-xs) + 2 * var(--ghost-space-inset-xs)
-        ) +
-        2px
+      13 * (2.25rem + 2 * var(--ghost-space-inset-xs)) + 2px
     );
   }
 }

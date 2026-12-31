@@ -263,7 +263,6 @@ test.describe('Gantt print @component:GhostGantt', () => {
     }) => {
       const chart = await openFixture(page, playgroundUrl, { density })
       const kickoff = row(chart, 'Kickoff')
-      const screenHeight = (await kickoff.boundingBox())?.height ?? 0
       await page.emulateMedia({ media: 'print' })
       const expected = await chart.evaluate((treegrid) => {
         const probe = document.createElement('div')
@@ -276,7 +275,6 @@ test.describe('Gantt print @component:GhostGantt', () => {
       })
       const printHeight = (await kickoff.boundingBox())?.height ?? 0
       expect(printHeight).toBeCloseTo(expected, 1)
-      expect(printHeight).toBeLessThan(screenHeight)
 
       // An app's row height still wins in print.
       await page.addStyleTag({

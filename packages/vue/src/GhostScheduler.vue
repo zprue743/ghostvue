@@ -1764,6 +1764,14 @@ defineExpose<SchedulerExposed>({
             <template #message>{{ scheduler.editor.value.error }}</template>
           </GhostInlineAlert>
           <GhostButton
+            type="button"
+            data-scheduler-part="cancel"
+            data-tone="neutral"
+            @mousedown="onActionMousedown"
+            @click="scheduler.dismissEditor()"
+            >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
+          >
+          <GhostButton
             type="submit"
             :loading="pendingOpen"
             :aria-describedby="saveDescribedBy"
@@ -1771,14 +1779,6 @@ defineExpose<SchedulerExposed>({
             @mousedown="onActionMousedown"
             @click="onSaveClick"
             >{{ pendingOpen ? text.pending : text.save }}</GhostButton
-          >
-          <GhostButton
-            type="button"
-            data-scheduler-part="cancel"
-            data-tone="neutral"
-            @mousedown="onActionMousedown"
-            @click="scheduler.dismissEditor()"
-            >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
           >
         </form>
         <GhostVisuallyHidden

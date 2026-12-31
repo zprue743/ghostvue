@@ -174,26 +174,43 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     // recipe only sets the button recipe's input properties on the per-row
     // Edit dates, which the print block hides (checked below), and on the
     // editor's Cancel (the neutral outline look). Save keeps the solid primary look.
+    // The other rules for Edit dates only place it and show it.
     const screen = rules.filter(
       (rule) => !rule.ancestors.includes('@media print'),
     )
-    const quiet = screen.filter((rule) =>
+    const buttons = screen.filter((rule) =>
       /edit-button|'cancel'/.test(rule.prelude),
     )
-    const outline = [
-      '--ghost-button-background: transparent',
+    const quiet = buttons.filter((rule) =>
+      rule.declarations.some((line) => line.startsWith('--ghost-button-')),
+    )
+    for (const rule of buttons) {
+      if (quiet.includes(rule)) continue
+      expect(rule.ancestors.join(), rule.prelude).toContain('(pointer: coarse)')
+      for (const line of rule.declarations) {
+        expect(line, rule.prelude).toMatch(
+          /^(?:block-size|inset-block|inset-inline-end|margin-block|opacity|position): /,
+        )
+      }
+    }
+    const outline = (background: string) => [
+      `--ghost-button-background: ${background}`,
       '--ghost-button-border-color: var( --_ghost-accent-neutral, var(--ghost-action-neutral-border) )',
       '--ghost-button-foreground: var( --_ghost-accent-neutral, var(--ghost-action-neutral-bg) )',
       '--ghost-button-fill: none',
       '--ghost-button-shadow: none',
     ]
-    expect(quiet.map((rule) => rule.declarations)).toEqual([outline, outline])
+    expect(quiet.map((rule) => rule.declarations)).toEqual([
+      // Filled like its row, because it can cover the dates.
+      outline('var(--_ghost-gantt-fill)'),
+      outline('transparent'),
+    ])
     expect(quiet.map((rule) => rule.prelude.replace(/\s+/g, ' '))).toEqual([
       "& > :where([data-part='treegrid']) > :where([data-part='row']) > :where([data-part='dates']) > :where([data-part='edit-button'])",
       "& > :where([data-part='editor-form']) > :where([data-part='cancel'])",
     ])
     for (const rule of screen) {
-      if (quiet.includes(rule)) continue
+      if (buttons.includes(rule)) continue
       expect(rule.prelude).not.toMatch(
         /ghost-button|ghost-dialog|edit-button|\bbutton\b|\binput\b/,
       )
