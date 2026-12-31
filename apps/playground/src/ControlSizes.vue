@@ -10,6 +10,7 @@ import {
   GhostDatePickerInput,
   GhostDatePickerTrigger,
   GhostInput,
+  GhostNumberInput,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSelect,
@@ -33,8 +34,8 @@ import {
  * Browser fixture for the shared control size scale. Each density row holds
  * one toolbar per size with a GhostButton, a GhostInput and the controls that
  * take `size` (segmented control, toggle group, tab list, select trigger,
- * combobox input and trigger, date and time picker, tags input), so one spec compares every control with the
- * input beside it.
+ * combobox input and trigger, date and time picker, tags input), so one spec
+ * compares every control with the input beside it. A number input is there too.
  * Toolbars align to the start, never stretch, so each control keeps its own
  * height. The last section holds the vertical and unequal-label cases.
  */
@@ -159,6 +160,11 @@ const longTag = 'platform'.repeat(9)
         />
         <GhostTimePickerContent />
       </GhostTimePicker>
+      <GhostNumberInput
+        :size="size"
+        :default-value="12"
+        :aria-label="`Seats ${density} ${size}`"
+      />
       <!-- Class reaches the root of a tags input, other attributes its entry. -->
       <GhostTagsInput
         v-for="(tags, name) in tagsInputs"

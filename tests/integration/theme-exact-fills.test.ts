@@ -150,10 +150,6 @@ describe('recipes and exact button fills', () => {
           "--_ghost-tag-background < --_ghost-tag-tone (1)",
           "--_ghost-tag-border < --_ghost-tag-line (1)",
         ],
-        "tags-input": [
-          "background < --ghost-action-neutral-bg (1)",
-          "background < --ghost-action-neutral-bg-hover (1)",
-        ],
         "toast": [
           "--_ghost-toast-tone-color < --ghost-action-neutral-bg (1)",
           "--_ghost-toast-tone-border < --ghost-action-neutral-border (1)",

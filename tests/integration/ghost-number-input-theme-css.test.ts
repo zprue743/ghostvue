@@ -67,14 +67,13 @@ describe('GhostNumberInput theme CSS', () => {
 
   it('draws a real outline focus ring and supports forced-colors mode', async () => {
     const css = stripComments(await readFile(cssPath, 'utf8'))
-    expect(css).not.toContain('outline: none;')
+    // The frame has the ring of the input, a button its own.
+    expect(css).toMatch(/:has\(> \.ghost-number-input__input:focus-visible\)/)
     expect(css).toContain(
       'outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);',
     )
     expect(css).toContain('@media (forced-colors: active)')
-    expect(css).toContain(
-      'outline: var(--ghost-focus-ring-width) solid Highlight;',
-    )
+    expect(css).toContain('outline-color: Highlight;')
     expect(css).toContain('box-shadow: none;')
   })
 })

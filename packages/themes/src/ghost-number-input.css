@@ -1,5 +1,7 @@
 /*
- * Themed GhostNumberInput layout and control chrome aligned with ghost-input.
+ * Themed GhostNumberInput: one frame that looks like a GhostInput of the same
+ * size, around the number and its two buttons. Private
+ * --_ghost-number-input-* properties are per-instance wiring, not a public API.
  */
 @layer ghostvue-theme {
   /*
@@ -33,7 +35,6 @@
     .ghost-theme .ghost-number-input,
     .ghost-themed-scope .ghost-number-input
   ) {
-    --_ghost-number-input-gap: var(--ghost-space-gap-sm);
     --_ghost-number-input-min-size: var(--ghost-control-size-md-min);
     --_ghost-number-input-padding-block: var(
       --ghost-control-size-md-padding-block
@@ -42,11 +43,26 @@
       --ghost-control-size-md-padding-inline
     );
     --_ghost-number-input-font-size: var(--ghost-control-size-md-font);
+    --_ghost-number-input-background: var(--ghost-surface-bg);
+    --_ghost-number-input-border-color: var(--ghost-control-border);
+    --_ghost-number-input-color: var(--ghost-text-default);
 
     align-items: stretch;
+    background-color: var(--_ghost-number-input-background);
+    border: var(--ghost-border-hairline-width) solid
+      var(--_ghost-number-input-border-color);
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: var(--_ghost-number-input-color);
     display: inline-flex;
-    gap: var(--_ghost-number-input-gap);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--_ghost-number-input-font-size);
+    font-weight: var(--ghost-type-weight-regular);
+    letter-spacing: var(--ghost-type-letter-normal);
+    line-height: var(--ghost-action-label-line);
     max-inline-size: 100%;
+    min-block-size: var(--_ghost-number-input-min-size);
   }
 
   :where(
@@ -89,35 +105,61 @@
     .ghost-theme .ghost-number-input > .ghost-number-input__input,
     .ghost-themed-scope .ghost-number-input > .ghost-number-input__input
   ) {
-    --_ghost-number-input-background: var(--ghost-surface-bg);
-    --_ghost-number-input-border-color: var(--ghost-control-border);
-    --_ghost-number-input-color: var(--ghost-text-default);
-
     appearance: none;
-    background-color: var(--_ghost-number-input-background);
-    border: var(--ghost-border-hairline-width) solid
-      var(--_ghost-number-input-border-color);
-    border-radius: var(--ghost-action-radius);
+    background-color: transparent;
+    border: 0 solid var(--_ghost-number-input-border-color);
+    border-radius: 0;
     box-sizing: border-box;
-    color: var(--_ghost-number-input-color);
+    color: inherit;
+    cursor: inherit;
     flex: 1 1 auto;
-    font-family: var(--ghost-type-family-sans);
-    font-size: var(--_ghost-number-input-font-size);
-    font-weight: var(--ghost-type-weight-regular);
-    letter-spacing: var(--ghost-type-letter-normal);
-    line-height: var(--ghost-type-line-normal);
+    font: inherit;
+    font-feature-settings: inherit;
+    letter-spacing: inherit;
     margin: 0;
-    min-block-size: var(--_ghost-number-input-min-size);
     min-inline-size: 4ch;
+    outline: none;
     padding-block: var(--_ghost-number-input-padding-block);
     padding-inline: var(--_ghost-number-input-padding-inline);
     text-align: end;
     /*
      * Replaces the native 20-character default, which made every number input
-     * wider than most tables and toolbars can afford. Eight digits fit; the
-     * input still grows when its flex container gives it more room.
+     * wider than most tables and toolbars can afford. Eight digits fit, with some
+     * room for a currency sign or a unit; the input still grows when its flex
+     * container gives it more room.
      */
-    inline-size: calc(8ch + 2 * var(--_ghost-number-input-padding-inline));
+    inline-size: calc(
+      8ch + 2 * var(--_ghost-number-input-padding-inline) + 2 *
+        var(--ghost-space-gap-sm) + 2 * var(--ghost-border-hairline-width)
+    );
+  }
+
+  /*
+   * A line between two parts, in any order: your own markup may start or end
+   * with the input, which then has the frame there.
+   */
+  :where(
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__input:has(+ .ghost-number-input__button),
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__input:has(+ .ghost-number-input__button)
+  ) {
+    border-inline-end-width: var(--ghost-border-hairline-width);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__input,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__input
+  ) {
+    border-inline-start-width: var(--ghost-border-hairline-width);
   }
 
   /* A pseudo-element is not allowed inside :where(), so it follows the list. */
@@ -133,25 +175,147 @@
     opacity: 1;
   }
 
+  /*
+   * Covers the lines around it, so the target is the full control size, 44px on
+   * touch screens. The fill stays inside the lines.
+   */
   :where(
     .ghost-theme .ghost-number-input > .ghost-number-input__button,
     .ghost-themed-scope .ghost-number-input > .ghost-number-input__button
   ) {
     align-items: center;
     appearance: none;
-    background: var(--ghost-surface-muted-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
-    border-radius: var(--ghost-action-radius);
-    color: var(--ghost-text-default);
+    background: transparent padding-box;
+    border: var(--ghost-border-hairline-width) solid transparent;
+    border-radius: 0;
+    box-sizing: border-box;
+    color: inherit;
     cursor: pointer;
     display: inline-flex;
-    font-family: var(--ghost-type-family-sans);
-    font-size: var(--_ghost-number-input-font-size);
+    flex: none;
+    font: inherit;
     justify-content: center;
-    margin: 0;
-    min-block-size: var(--_ghost-number-input-min-size);
+    margin: calc(-1 * var(--ghost-border-hairline-width));
     min-inline-size: var(--_ghost-number-input-min-size);
-    padding-inline: var(--ghost-space-inset-xs);
+    padding: 0 var(--ghost-space-inset-xs);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__button,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button
+      + .ghost-number-input__button
+  ) {
+    border-inline-start-color: var(--_ghost-number-input-border-color);
+  }
+
+  /*
+   * A browser can draw a thinner hairline of the frame wider than it is. The
+   * target still has to reach its outer edge.
+   */
+  @media (pointer: coarse) {
+    :where(
+      .ghost-theme .ghost-number-input > .ghost-number-input__button,
+      .ghost-themed-scope .ghost-number-input > .ghost-number-input__button
+    ) {
+      margin-block: calc(-2 * var(--ghost-border-hairline-width));
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-number-input > .ghost-number-input__button:first-child,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button:first-child
+  ) {
+    border-start-start-radius: var(--ghost-action-radius);
+    border-end-start-radius: var(--ghost-action-radius);
+  }
+
+  :where(
+    .ghost-theme .ghost-number-input > .ghost-number-input__button:last-of-type,
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button:last-of-type
+  ) {
+    border-start-end-radius: var(--ghost-action-radius);
+    border-end-end-radius: var(--ghost-action-radius);
+  }
+
+  /*
+   * The minus and plus of the headless part are text. Where no slot replaces
+   * them, the themed wrapper lists the button in `data-signs`, because CSS
+   * cannot tell that text from a word in the slot. The drawn sign then takes the
+   * middle of the button and pushes the text out of it.
+   */
+  :where(
+    .ghost-number-input-frame[data-signs~='decrement']
+      > .ghost-number-input
+      > [data-part='decrement'],
+    .ghost-number-input-frame[data-signs~='increment']
+      > .ghost-number-input
+      > [data-part='increment']
+  ) {
+    justify-content: flex-start;
+    overflow: clip;
+    padding: 0;
+  }
+
+  :where(
+    .ghost-number-input-frame[data-signs~='decrement']
+      > .ghost-number-input
+      > [data-part='decrement'],
+    .ghost-number-input-frame[data-signs~='increment']
+      > .ghost-number-input
+      > [data-part='increment']
+  )::before {
+    background: currentColor;
+    block-size: var(--ghost-action-icon-size);
+    clip-path: polygon(
+      45% 18%,
+      55% 18%,
+      55% 45%,
+      82% 45%,
+      82% 55%,
+      55% 55%,
+      55% 82%,
+      45% 82%,
+      45% 55%,
+      18% 55%,
+      18% 45%,
+      45% 45%
+    );
+    content: '';
+    flex: none;
+    inline-size: var(--ghost-action-icon-size);
+    margin-inline: calc(50% - var(--ghost-action-icon-size) / 2) 100%;
+  }
+
+  :where(
+    .ghost-number-input-frame[data-signs~='decrement']
+      > .ghost-number-input
+      > [data-part='decrement']
+  )::before {
+    clip-path: inset(45% 18%);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-number-input
+      > .ghost-number-input__button:hover:not(:disabled),
+    .ghost-themed-scope
+      .ghost-number-input
+      > .ghost-number-input__button:hover:not(:disabled)
+  ) {
+    background-color: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-mix-soft)),
+      transparent
+    );
   }
 
   :where(
@@ -161,9 +325,10 @@
       > .ghost-number-input__button:disabled
   ) {
     cursor: not-allowed;
-    opacity: 0.5;
+    opacity: var(--ghost-action-disabled-opacity);
   }
 
+  /* Inside the frame, where the input beside it cannot cover the ring. */
   :where(
     .ghost-theme
       .ghost-number-input
@@ -172,38 +337,39 @@
       .ghost-number-input
       > .ghost-number-input__button:focus-visible
   ) {
-    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
-      var(--ghost-focus-ring-contrast);
     outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-    outline-offset: var(--ghost-focus-ring-offset);
+    outline-offset: calc(
+      -1 * var(--ghost-focus-ring-width) - var(--ghost-border-hairline-width)
+    );
   }
 
   :where(
-    .ghost-theme .ghost-number-input > .ghost-number-input__input:focus-visible,
-    .ghost-themed-scope
-      .ghost-number-input
-      > .ghost-number-input__input:focus-visible
+    .ghost-theme .ghost-number-input:hover,
+    .ghost-themed-scope .ghost-number-input:hover
   ) {
-    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
-      var(--ghost-focus-ring-contrast);
-    outline: var(--ghost-focus-ring-width) solid
-      var(--_ghost-number-input-focus-color, var(--ghost-focus-ring-color));
-    outline-offset: var(--ghost-focus-ring-offset);
+    --_ghost-number-input-border-color: var(--ghost-border-strong);
   }
 
   :where(
     .ghost-theme
-      .ghost-number-input[data-state='invalid']
-      > .ghost-number-input__input,
+      .ghost-number-input:has(> .ghost-number-input__input[readonly]),
     .ghost-themed-scope
-      .ghost-number-input[data-state='invalid']
-      > .ghost-number-input__input,
+      .ghost-number-input:has(> .ghost-number-input__input[readonly])
+  ) {
+    --_ghost-number-input-background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(
     .ghost-theme
-      .ghost-number-input
-      > .ghost-number-input__input[aria-invalid='true'],
+      .ghost-number-input:is(
+        [data-state='invalid'],
+        :has(> .ghost-number-input__input[aria-invalid='true'])
+      ),
     .ghost-themed-scope
-      .ghost-number-input
-      > .ghost-number-input__input[aria-invalid='true']
+      .ghost-number-input:is(
+        [data-state='invalid'],
+        :has(> .ghost-number-input__input[aria-invalid='true'])
+      )
   ) {
     --_ghost-number-input-border-color: var(--ghost-border-danger);
     --_ghost-number-input-focus-color: var(--ghost-border-danger);
@@ -211,10 +377,9 @@
 
   /* After the error color: as on GhostInput, a disabled field does not show it. */
   :where(
-    .ghost-theme .ghost-number-input > .ghost-number-input__input:disabled,
+    .ghost-theme .ghost-number-input:has(> .ghost-number-input__input:disabled),
     .ghost-themed-scope
-      .ghost-number-input
-      > .ghost-number-input__input:disabled
+      .ghost-number-input:has(> .ghost-number-input__input:disabled)
   ) {
     --_ghost-number-input-background: var(--ghost-action-disabled-bg);
     --_ghost-number-input-border-color: var(--ghost-action-disabled-border);
@@ -223,17 +388,32 @@
     cursor: not-allowed;
   }
 
+  /* Only the input rings the frame. A focused button keeps its own ring. */
+  :where(
+    .ghost-theme
+      .ghost-number-input:has(> .ghost-number-input__input:focus-visible),
+    .ghost-themed-scope
+      .ghost-number-input:has(> .ghost-number-input__input:focus-visible)
+  ) {
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid
+      var(--_ghost-number-input-focus-color, var(--ghost-focus-ring-color));
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
   /*
    * Forced colors strip box-shadow focus rings and repaint control chrome, so
    * preserve system colors, Highlight outlines, and GrayText disabled state.
    */
   @media (forced-colors: active) {
     :where(
-      .ghost-theme .ghost-number-input > .ghost-number-input__input,
-      .ghost-themed-scope .ghost-number-input > .ghost-number-input__input
+      .ghost-theme .ghost-number-input,
+      .ghost-themed-scope .ghost-number-input
     ) {
+      --_ghost-number-input-border-color: FieldText;
+
       background-color: Field;
-      border-color: FieldText;
       color: FieldText;
     }
 
@@ -241,24 +421,61 @@
       .ghost-theme .ghost-number-input > .ghost-number-input__button,
       .ghost-themed-scope .ghost-number-input > .ghost-number-input__button
     ) {
-      background-color: ButtonFace;
-      border-color: ButtonText;
+      /* This mode would show the transparent border. */
+      border-width: 0;
       color: ButtonText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-number-input
+        > .ghost-number-input__button
+        + .ghost-number-input__button,
+      .ghost-themed-scope
+        .ghost-number-input
+        > .ghost-number-input__button
+        + .ghost-number-input__button
+    ) {
+      border-inline-start-width: var(--ghost-border-hairline-width);
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-number-input:has(> .ghost-number-input__input:disabled),
+      .ghost-themed-scope
+        .ghost-number-input:has(> .ghost-number-input__input:disabled)
+    ) {
+      --_ghost-number-input-border-color: GrayText;
+
+      color: GrayText;
     }
 
     :where(
       .ghost-theme .ghost-number-input > .ghost-number-input__button:disabled,
       .ghost-themed-scope
         .ghost-number-input
-        > .ghost-number-input__button:disabled,
-      .ghost-theme .ghost-number-input > .ghost-number-input__input:disabled,
-      .ghost-themed-scope
-        .ghost-number-input
-        > .ghost-number-input__input:disabled
+        > .ghost-number-input__button:disabled
     ) {
-      border-color: GrayText;
       color: GrayText;
       opacity: 1;
+    }
+
+    :where(
+      .ghost-number-input-frame
+        > .ghost-number-input
+        > .ghost-number-input__button
+    )::before {
+      forced-color-adjust: none;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-number-input:has(> .ghost-number-input__input:focus-visible),
+      .ghost-themed-scope
+        .ghost-number-input:has(> .ghost-number-input__input:focus-visible)
+    ) {
+      box-shadow: none;
+      outline-color: Highlight;
     }
 
     :where(
@@ -267,16 +484,9 @@
         > .ghost-number-input__button:focus-visible,
       .ghost-themed-scope
         .ghost-number-input
-        > .ghost-number-input__button:focus-visible,
-      .ghost-theme
-        .ghost-number-input
-        > .ghost-number-input__input:focus-visible,
-      .ghost-themed-scope
-        .ghost-number-input
-        > .ghost-number-input__input:focus-visible
+        > .ghost-number-input__button:focus-visible
     ) {
-      box-shadow: none;
-      outline: var(--ghost-focus-ring-width) solid Highlight;
+      outline-color: Highlight;
     }
   }
 }
