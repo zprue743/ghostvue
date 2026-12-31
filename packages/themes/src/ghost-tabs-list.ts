@@ -20,6 +20,10 @@ export type GhostTabsListSize = 'sm' | 'md' | 'lg'
  * at the start, after a change of the active tab and when the list or a tab
  * gets another size. `scrollIntoView` would scroll the page too, so this moves
  * the list alone.
+ *
+ * Also fades the strip out where more tabs follow. A scroll-driven animation
+ * would do that without a script, but it never finishes: X-Ray would draw in
+ * every frame, and a test that waits for the animations of a page would hang.
  */
 function followActiveTab(list: HTMLElement): () => void {
   let active: Element | null = null
@@ -48,12 +52,33 @@ function followActiveTab(list: HTMLElement): () => void {
     else if (after > 0) list.scrollLeft += Math.min(after, before)
   }
 
+  function fade(): void {
+    const hidden = list.scrollWidth - list.clientWidth
+    const start = Math.abs(list.scrollLeft)
+    const [left, right] =
+      getComputedStyle(list).direction === 'rtl'
+        ? [hidden - start, start]
+        : [start, hidden - start]
+    // As wide as what is hidden, so that it grows with the first pixels.
+    const width = (pixels: number) =>
+      `min(${String(Math.max(pixels, 0))}px, var(--_ghost-tabs-fade))`
+    // Browsers round both widths to whole pixels.
+    if (hidden > 1) {
+      list.style.setProperty(
+        '--_ghost-tabs-mask',
+        `linear-gradient(90deg, transparent, black ${width(left)} calc(100% - ${width(right)}), transparent)`,
+      )
+    } else list.style.removeProperty('--_ghost-tabs-mask')
+  }
+
   function keep(): void {
     if (follow && !isVisible()) reveal()
+    fade()
   }
 
   function onScroll(): void {
     follow = isVisible()
+    fade()
   }
 
   // A tab that gets a count or another language moves the ones after it.
@@ -71,6 +96,7 @@ function followActiveTab(list: HTMLElement): () => void {
     active = next
     follow = true
     reveal()
+    fade()
   }
 
   update()

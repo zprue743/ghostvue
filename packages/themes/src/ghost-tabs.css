@@ -36,9 +36,11 @@
     /*
      * One row that scrolls sideways. A scrollbar would make the strip taller
      * than its triggers. The scroll padding keeps a piece of the next tab in
-     * view instead, which shows that there is more and can be pressed. The
+     * view instead, which shows that there is more and can be pressed.
+     * GhostTabsList sets the mask, a fade over the ends that hide tabs. The
      * maximum holds in a parent that does not stretch the list.
      */
+    mask: var(--_ghost-tabs-mask, none);
     max-inline-size: 100%;
     overflow: auto hidden;
     scroll-padding-inline: var(--_ghost-tabs-fade);
@@ -98,6 +100,7 @@
     border-inline-end: var(--ghost-border-hairline-width) solid
       var(--ghost-border-default);
     flex-direction: column;
+    mask: none;
     overflow: visible;
 
     /* Room for the tabs to reach over the line. */
@@ -254,62 +257,6 @@
     font-family: var(--ghost-type-family-sans);
     margin-block-start: var(--ghost-space-gap-sm);
     padding: var(--ghost-space-inset-md);
-  }
-
-  /*
-   * A strip that is too long fades out where more tabs follow. The mask is one
-   * fade wider than the strip and slides by that much from the first tab to
-   * the last. A strip that fits has no scroll progress and so no mask.
-   */
-  @keyframes ghost-tabs-fade {
-    from {
-      mask: var(--_ghost-tabs-mask) 100% 0 /
-        calc(100% + var(--_ghost-tabs-fade)) 100% no-repeat;
-    }
-
-    to {
-      mask: var(--_ghost-tabs-mask) 0 0 / calc(100% + var(--_ghost-tabs-fade))
-        100% no-repeat;
-    }
-  }
-
-  /*
-   * Not with reduced motion: the usual reset there sets a duration on every
-   * animation, and that breaks one that follows a scroll position.
-   */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-      :where(
-        .ghost-theme .ghost-tabs-list,
-        .ghost-themed-scope .ghost-tabs-list,
-        .ghost-tabs-list[data-themed]
-      ) {
-        --_ghost-tabs-mask: linear-gradient(
-          90deg,
-          transparent,
-          black var(--_ghost-tabs-fade) calc(100% - var(--_ghost-tabs-fade)),
-          transparent
-        );
-
-        animation: ghost-tabs-fade linear both
-          var(--_ghost-tabs-fade-direction, normal);
-        animation-timeline: scroll(self inline);
-
-        /* It scrolls down, if at all. */
-        &:where([aria-orientation='vertical']) {
-          animation: none;
-        }
-      }
-
-      /* The nearest `dir` decides, as in ghost-carousel.css. */
-      :where([dir='ltr' i]) {
-        --_ghost-tabs-fade-direction: normal;
-      }
-
-      :where([dir='rtl' i]) {
-        --_ghost-tabs-fade-direction: reverse;
-      }
-    }
   }
 
   /*

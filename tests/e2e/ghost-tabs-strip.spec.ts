@@ -257,41 +257,66 @@ test.describe('Themed tab strip @component:GhostTabs', () => {
   )
 
   for (const dir of ['ltr', 'rtl'] as const) {
-    test(`${dir}: a long strip fades out where more tabs follow`, async ({
-      page,
-      playgroundUrl,
-    }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' })
-      await page.setViewportSize({ width: 375, height: 700 })
-      const strip = await openStrip(page, playgroundUrl, dir)
-      const mask = (list: Locator) =>
-        list.evaluate((element) => {
-          const { maskImage, maskPosition } = getComputedStyle(element)
-          // Browsers round the scroll offset to whole pixels.
-          return maskImage === 'none'
-            ? 'none'
-            : `${String(Math.round(parseFloat(maskPosition)))}%`
+    test(
+      `${dir}: a long strip fades out where more tabs follow`,
+      { tag: '@cross-browser' },
+      async ({ page, playgroundUrl }) => {
+        await page.setViewportSize({ width: 375, height: 700 })
+        const strip = await openStrip(page, playgroundUrl, dir)
+        /** The widths of the fade, from left to right, or `none`. */
+        const fade = (list: Locator) =>
+          list.evaluate((element) => {
+            const { maskImage } = getComputedStyle(element)
+            if (maskImage === 'none') return 'none'
+            const full = parseFloat(getComputedStyle(element).scrollPaddingLeft)
+            // `32px` or `calc(100% - 32px)`, and `100%` without a fade.
+            const stops = maskImage.matchAll(
+              /rgb\(0, 0, 0\) (?:calc\()?(?:100%(?: - )?)?(?:([\d.]+)px)?/g,
+            )
+            return Array.from(stops, ([, width = '0']) =>
+              // Browsers round the scroll offset to whole pixels.
+              Number(width) <= 1
+                ? 'no'
+                : Number(width) < full
+                  ? 'part'
+                  : 'full',
+            ).join(' ')
+          })
+        await strip.getByRole('tab', { name: 'October' }).focus()
+        await page.keyboard.press('Home')
+        await expect
+          .poll(() => fade(strip))
+          .toBe(dir === 'ltr' ? 'no full' : 'full no')
+        await strip.evaluate(
+          (element, toEnd) => {
+            element.scrollLeft = toEnd * 100
+          },
+          dir === 'ltr' ? 1 : -1,
+        )
+        await expect.poll(() => fade(strip)).toBe('full full')
+        await page.keyboard.press('End')
+        await expect
+          .poll(() => fade(strip))
+          .toBe(dir === 'ltr' ? 'full no' : 'no full')
+
+        // An animation that follows the scroll position would never finish.
+        expect(
+          await strip.evaluate((element) => element.getAnimations().length),
+        ).toBe(0)
+
+        // A vertical list that scrolls down, and a strip without hidden tabs.
+        const vertical = page.getByTestId('vertical')
+        await vertical.evaluate((element: HTMLElement) => {
+          element.style.blockSize = '5rem'
+          element.style.overflowY = 'auto'
         })
-      // 0% hides the left end of the mask, which is the end that fades.
-      await strip.getByRole('tab', { name: 'October' }).focus()
-      await page.keyboard.press('Home')
-      await expect.poll(() => mask(strip)).toBe(dir === 'ltr' ? '100%' : '0%')
-      await page.keyboard.press('End')
-      await expect.poll(() => mask(strip)).toBe(dir === 'ltr' ? '0%' : '100%')
-
-      // A strip that fits, and a vertical one that scrolls down.
-      await page.setViewportSize({ width: 700, height: 700 })
-      expect(await mask(page.getByTestId('horizontal'))).toBe('none')
-      const vertical = page.getByTestId('vertical')
-      await vertical.evaluate((element: HTMLElement) => {
-        element.style.blockSize = '5rem'
-        element.style.overflowY = 'auto'
-      })
-      expect(await mask(vertical)).toBe('none')
-
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      expect(await mask(strip)).toBe('none')
-    })
+        expect(await fade(vertical)).toBe('none')
+        await strip.evaluate((element: HTMLElement) => {
+          element.style.flexWrap = 'wrap'
+        })
+        await expect.poll(() => fade(strip)).toBe('none')
+      },
+    )
   }
 
   test('the strip passes axe', async ({ page, playgroundUrl }) => {

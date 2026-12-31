@@ -1515,8 +1515,6 @@ test.describe('docs landing page', () => {
         const fades = new Set([
           'ghost-landing-block-in',
           'ghost-landing-block-out',
-          // Follows the tabs of a strip, not the page.
-          'ghost-tabs-fade',
         ])
         const animations = document
           .getAnimations()
