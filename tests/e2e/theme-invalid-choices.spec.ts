@@ -271,13 +271,13 @@ for (const scheme of schemes) {
             await control.evaluate(
               (element, look) => {
                 element.setAttribute('aria-invalid', 'false')
-                element.dataset.tone = look.tone
+                element.setAttribute('data-tone', look.tone)
+                element.setAttribute('data-state', look.state)
                 if (element instanceof HTMLInputElement) {
                   element.checked = look.state === 'checked'
-                  if (look.state === 'checked')
-                    element.dataset.state = 'checked'
-                  else delete element.dataset.state
-                } else element.dataset.state = look.state
+                  // An unchecked checkbox has no state attribute.
+                  if (!element.checked) element.removeAttribute('data-state')
+                }
                 element.style.setProperty(
                   '--ghost-border-hairline-width',
                   look.hairline,
