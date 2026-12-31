@@ -241,9 +241,8 @@ The components on this page also set `[aria-pressed]`; you can select on them to
 
 Themed segments always share the control equally, because the sliding indicator
 is positioned as an equal fraction of the track. By default the control is an
-inline grid that sizes to its widest label. When space is limited, label text
-wraps within its segment. To stretch the control across a container, set
-`display: grid` (or a width) on the root:
+inline grid that sizes to its widest label. To stretch the control across a
+container, set `display: grid` (or a width) on the root:
 
 ```css
 .view-switcher {
@@ -261,6 +260,17 @@ Vertical controls keep equal rows on the default grid, even when a narrow width
 makes a label wrap. A vertical `display: flex` override keeps equal rows only
 while every label fits on one line, because each flex row takes its own label's
 height. Keep the default grid for vertical labels that can wrap.
+
+#### Narrow containers {#narrow-containers}
+
+A label wraps between words, never inside one. When a word is wider than its
+segment, the segments first give up padding. If the longest word still does not
+fit, every segment becomes as wide as that word needs and the control scrolls
+sideways, not the page. The checked segment is in view from the start, and a
+segment that you focus or press scrolls into view.
+
+A control that scrolls is still one Tab stop. A disabled control has none, unless
+it scrolls: then the arrow keys move it, so that every label can be read.
 
 ## Accessibility
 

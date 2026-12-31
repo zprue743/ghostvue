@@ -1,4 +1,11 @@
-import { defineComponent, ref, type PropType, type SlotsType } from 'vue'
+import {
+  defineComponent,
+  h,
+  ref,
+  type PropType,
+  type SlotsType,
+  type VNode,
+} from 'vue'
 
 import {
   GhostPagination as GhostUnstyledPagination,
@@ -8,9 +15,15 @@ import {
 
 import { useThemedScopeWrapper } from './themed-scope-wrapper'
 import type { GhostThemedComponent } from './themed-component'
+import { useOneRow } from './use-one-row'
 
 /** Control sizing. Omitting it selects `md`. */
 export type GhostPaginationSize = 'sm' | 'md' | 'lg'
+
+/** The recipe draws the arrow, by the control that the mark is in. */
+function renderMark(): VNode {
+  return h('span', { class: 'ghost-pagination__mark', 'aria-hidden': 'true' })
+}
 
 const GhostPaginationComponent = defineComponent({
   name: 'GhostPagination',
@@ -97,6 +110,11 @@ const GhostPaginationComponent = defineComponent({
       },
     } satisfies GhostPaginationExposed)
 
+    useOneRow(
+      () => inner.value?.element ?? null,
+      () => props.size,
+    )
+
     return () =>
       themedScope(
         GhostUnstyledPagination,
@@ -125,7 +143,13 @@ const GhostPaginationComponent = defineComponent({
             emit('update:modelValue', page)
           },
         },
-        slots,
+        {
+          first: renderMark,
+          previous: renderMark,
+          next: renderMark,
+          last: renderMark,
+          ...slots,
+        },
       )
   },
 })

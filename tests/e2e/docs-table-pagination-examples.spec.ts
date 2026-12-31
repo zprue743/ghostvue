@@ -136,9 +136,10 @@ async function expectRowHeaders(root: Locator) {
 /**
  * Activate Page 4 from the keyboard, then Next page: each press moves
  * aria-current, swaps the invoice rows, and updates the range, while focus
- * stays on the pressed control.
+ * stays on the pressed control. A phone has no room for the page numbers, so
+ * Next page takes both steps there.
  */
-async function pageWithKeyboard(root: Locator) {
+async function pageWithKeyboard(root: Locator, phone: boolean) {
   const nav = root.getByRole('navigation', { name: 'Invoice pages' })
   const status = root.getByRole('status')
   const rowHeaders = root
@@ -151,15 +152,17 @@ async function pageWithKeyboard(root: Locator) {
   await expect(rowHeaders.first()).toContainText('INV-1211')
 
   const pageFour = nav.getByRole('button', { name: 'Page 4', exact: true })
-  await pageFour.focus()
-  await pageFour.press('Enter')
+  const next = nav.getByRole('button', { name: 'Next page' })
+  if (phone) await expect(pageFour).toBeHidden()
+  const pressed = phone ? next : pageFour
+  await pressed.focus()
+  await pressed.press('Enter')
   await expect(pageFour).toHaveAttribute('aria-current', 'page')
-  await expect(pageFour).toBeFocused()
+  await expect(pressed).toBeFocused()
   await expect(status).toHaveText('Showing 16–20 of 40 invoices')
   await expect(rowHeaders.first()).toContainText('INV-1216')
   await expect(rowHeaders.last()).toContainText('INV-1220')
 
-  const next = nav.getByRole('button', { name: 'Next page' })
   await next.focus()
   await next.press('Space')
   await expect(nav.locator('[aria-current="page"]')).toHaveText('5')
@@ -261,7 +264,7 @@ test.describe('docs Table and Pagination guides', () => {
           await openGuide(page, docs.url, 'pagination', mode)
           const pager = preview(page, PAGER_ID)
           await pager.scrollIntoViewIfNeeded()
-          await pageWithKeyboard(pager)
+          await pageWithKeyboard(pager, width < 600)
           await expectNoPageOverflow(page)
           const pagerAxe = await new AxeBuilder({ page })
             .include('.vp-doc [data-testid="ghost-example-preview"]')
@@ -320,7 +323,7 @@ test.describe('docs Table and Pagination guides', () => {
       await page.goto(
         `${playground.url}/examples.html?id=${encodeURIComponent(PAGER_ID)}`,
       )
-      await pageWithKeyboard(page.getByTestId('ghost-example-preview'))
+      await pageWithKeyboard(page.getByTestId('ghost-example-preview'), true)
       await expectNoPageOverflow(page)
     } finally {
       await playground.close()

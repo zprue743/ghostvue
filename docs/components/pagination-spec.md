@@ -49,7 +49,8 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-26 and implemented):** icon slots and opt-in page links are specified in the
 > [Icons and page links amendment](#icons-and-links-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** quiet pages, drawn arrows and one row on a phone. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented in
+> [PR #1466](https://github.com/zprue743/ghostvue/pull/1466)):** quiet pages, drawn arrows and one row on a phone. See
 > [Quieter pages and one phone row](#quiet-pages-amendment).
 
 ## Purpose and user problems
@@ -439,7 +440,8 @@ resolver code, and 40 B of theme CSS.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). It is not implemented yet.
+> [PR #1457](https://github.com/zprue743/ghostvue/pull/1457). Implemented in
+> [PR #1466](https://github.com/zprue743/ghostvue/pull/1466).
 > Where the text above differs, this section replaces it.
 
 Today each page is a filled box, so the current page has eight competitors. The arrows are small text characters,
