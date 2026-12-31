@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import '@ghostvue/themes/recipes/board.css'
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 
 import {
   GhostBadge,
   GhostButton,
-  GhostCard,
   GhostCheckbox,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
@@ -538,7 +538,7 @@ function teammateReordersSchedule(): void {
         :portal-to="portalHost ?? 'body'"
       >
         <template #card="{ card }">
-          <GhostCard
+          <div
             class="round-trip__card"
             :data-revealed="isRevealed(card) || undefined"
           >
@@ -583,7 +583,7 @@ function teammateReordersSchedule(): void {
             >
               {{ card.summary }}
             </p>
-          </GhostCard>
+          </div>
         </template>
       </GhostBoard>
       <p class="round-trip__hint" data-selected-count>
@@ -596,7 +596,8 @@ function teammateReordersSchedule(): void {
 
 <!--
   Unscoped: the board and the chart render their own parts, so those elements
-  never carry this file's scoped attribute.
+  never carry this file's scoped attribute. The board's columns, cards and
+  dialog come from the board recipe.
 -->
 <style>
 .round-trip {
@@ -642,61 +643,8 @@ function teammateReordersSchedule(): void {
   margin: 0;
 }
 
-.round-trip__board [data-part='region'] {
-  /* Contains the visually hidden text inside cards, so it scrolls with them. */
-  position: relative;
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  grid-auto-columns: minmax(13rem, 1fr);
-  grid-auto-flow: column;
-  overflow: auto;
-  padding: var(--ghost-space-inset-2xs);
-}
-
-.round-trip__board [data-part='column'] {
-  align-content: start;
-  background: var(--ghost-surface-muted-bg);
-  border: var(--ghost-border-hairline-width) solid var(--ghost-border-muted);
-  border-radius: var(--ghost-radius-lg);
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  padding: var(--ghost-space-inset-sm);
-}
-
-.round-trip__board [data-part='column-heading'] {
-  align-items: baseline;
-  color: var(--ghost-text-default);
-  display: flex;
-  font-size: var(--ghost-control-size-md-font);
-  gap: var(--ghost-space-gap-xs);
-  justify-content: space-between;
-  margin: 0;
-}
-
-.round-trip__board [data-part='column-count'],
-.round-trip__board [data-part='column-empty'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-  font-weight: normal;
-}
-
-.round-trip__board [data-part='cards'] {
-  display: grid;
-  gap: var(--ghost-space-gap-sm);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.round-trip__board [data-part='card'] {
-  border-radius: var(--ghost-radius-md);
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  justify-items: start;
-}
-
-.round-trip__board [data-part='card-content'] {
-  justify-self: stretch;
+.round-trip__board {
+  --ghost-board-column-min-width: 13rem;
 }
 
 .round-trip__card {
@@ -729,16 +677,6 @@ function teammateReordersSchedule(): void {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-control-size-sm-font);
   margin: 0;
-}
-
-.round-trip__board [data-part='move-status'] {
-  color: var(--ghost-text-muted);
-  font-size: var(--ghost-control-size-sm-font);
-}
-
-[data-board-part='dialog'] form {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
 }
 
 /*

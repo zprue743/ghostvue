@@ -67,7 +67,12 @@ function deploy() {
       </GhostCard>
 
       <!-- The whole card is one link, so it holds no buttons or nested links. -->
-      <GhostCard as="a" href="#deployment-guide" interactive="spotlight">
+      <GhostCard
+        as="a"
+        class="card-showcase__runbook"
+        href="#deployment-guide"
+        interactive="spotlight"
+      >
         <template #header>
           <div class="card-showcase__header">
             <span class="card-showcase__title">Deployment runbook</span>
@@ -99,6 +104,11 @@ function deploy() {
 .card-showcase {
   display: grid;
   gap: var(--ghost-space-stack-md);
+}
+
+/* A card that is a link would underline every line in it. */
+.card-showcase__runbook {
+  text-decoration: none;
 }
 
 .card-showcase__header {

@@ -255,6 +255,9 @@ const hasFilters = computed(() =>
           </GhostPopoverContent>
         </GhostPopover>
       </template>
+      <template #id="{ value }">
+        <span class="invoice-id">{{ value }}</span>
+      </template>
       <template #status="{ value }">
         <span :class="{ 'no-status': value === null }">
           {{ value ?? 'No status' }}
@@ -299,5 +302,10 @@ const hasFilters = computed(() =>
 
 .no-status {
   color: var(--ghost-text-muted);
+}
+
+/* An invoice number never breaks at its hyphen. */
+.invoice-id {
+  white-space: nowrap;
 }
 </style>
