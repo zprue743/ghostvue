@@ -23,6 +23,8 @@ const releaseFlags = {
   maintenance: ['--latest=false'],
 }
 
+const siblingBump = /^\s*- @ghostvue\/[\w-]+@[\w.-]+$/
+
 // GitHub refuses a release body over 125,000 characters.
 const maxNotesLength = 120_000
 
@@ -53,7 +55,7 @@ export function releaseNotes({ intro, packages, version, changelogUrl }) {
     const blocks = changelogBlocks(section).filter(
       ({ text }) =>
         !text.startsWith('- Updated dependencies') &&
-        !/^(?:\s*- @ghostvue\/\S+@\S+)+$/.test(text),
+        !text.split('\n').every((line) => siblingBump.test(line)),
     )
     for (const { heading, text } of blocks) {
       if (heading) continue
