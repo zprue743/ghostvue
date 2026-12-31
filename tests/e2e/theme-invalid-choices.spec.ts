@@ -39,7 +39,7 @@ function lookOf(control: Locator, kind: Control): Promise<Look> {
     const track = read(element.querySelector('[data-part="track"]'))
     const thumb = read(element.querySelector('[data-part="thumb"]'))
     // The edge is a shadow, and in forced colors a border.
-    const shadow = /^(rgba?\([^)]+\)) 0px 0px 0px ([\d.]+)px inset/.exec(
+    const shadow = /^(rgba?\([^)]+\)) 0px 0px 0px ([\d.]+)px inset(?:,|$)/.exec(
       track.boxShadow,
     )
     return {
@@ -117,7 +117,7 @@ for (const scheme of schemes) {
       for (let index = 0; index < count; index += 1) {
         const control = controls.nth(index)
         const look = await lookOf(control, kind)
-        expect(look.width).toBe(2)
+        expect(look.width).toBeGreaterThanOrEqual(2)
         expect(
           await contrastWithSurface(control, look.edge),
         ).toBeGreaterThanOrEqual(3)
@@ -207,20 +207,122 @@ for (const scheme of schemes) {
   })
 }
 
-test('choice cards show an error on the card and not in the box', async ({
-  page,
-  playgroundUrl,
-}) => {
-  const stage = await open(
+/** How many pixels of a control clearly differ in lightness, without color. */
+async function changedPixels(
+  control: Locator,
+  change: () => Promise<unknown>,
+): Promise<number> {
+  const picture = async () => (await control.screenshot()).toString('base64')
+  const before = await picture()
+  await change()
+  return control.evaluate(
+    async (_, pictures) => {
+      const [first = [], second = []] = await Promise.all(
+        pictures.map(async (data) => {
+          const image = new Image()
+          image.src = `data:image/png;base64,${data}`
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = image.width
+          canvas.height = image.height
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('A 2D canvas is required')
+          context.drawImage(image, 0, 0)
+          const { data: bytes } = context.getImageData(
+            0,
+            0,
+            image.width,
+            image.height,
+          )
+          const grays: number[] = []
+          for (let at = 0; at < bytes.length; at += 4) {
+            const [red = 0, green = 0, blue = 0] = bytes.slice(at, at + 3)
+            grays.push(0.2126 * red + 0.7152 * green + 0.0722 * blue)
+          }
+          return grays
+        }),
+      )
+      return first.filter(
+        (gray, index) => Math.abs(gray - (second[index] ?? gray)) > 40,
+      ).length
+    },
+    [before, await picture()],
+  )
+}
+
+/*
+ * A checked box and a switch that is on are filled, and the danger tone is red
+ * already. So the error has to change more than the hue.
+ */
+for (const scheme of schemes) {
+  test(`errors can be seen without color in ${scheme.name}`, async ({
     page,
     playgroundUrl,
-    'checkbox-group/room-extras',
-    schemes[0],
-  )
-  const box = stage.getByRole('checkbox').first()
-  const valid = await lookOf(box, 'checkbox')
-  await stage.locator('.ghost-checkbox-group').evaluate((element) => {
-    element.setAttribute('aria-invalid', 'true')
+  }) => {
+    for (const { id, kind } of [
+      { id: 'checkbox/themed', kind: 'checkbox' },
+      { id: 'switch/states', kind: 'switch' },
+    ] as const) {
+      const stage = await open(page, playgroundUrl, id, scheme)
+      const control = stage.getByRole(kind).and(page.locator(':enabled')).last()
+      for (const state of ['checked', 'unchecked'] as const) {
+        for (const tone of ['accent', 'neutral', 'danger']) {
+          for (const hairline of ['', '0.5px']) {
+            await control.evaluate(
+              (element, look) => {
+                element.setAttribute('aria-invalid', 'false')
+                element.dataset.tone = look.tone
+                if (element instanceof HTMLInputElement) {
+                  element.checked = look.state === 'checked'
+                  if (look.state === 'checked')
+                    element.dataset.state = 'checked'
+                  else delete element.dataset.state
+                } else element.dataset.state = look.state
+                element.style.setProperty(
+                  '--ghost-border-hairline-width',
+                  look.hairline,
+                )
+              },
+              { state, tone, hairline },
+            )
+            const changed = await changedPixels(control, () =>
+              control.evaluate((element) => {
+                element.setAttribute('aria-invalid', 'true')
+              }),
+            )
+            expect
+              .soft(changed, [id, state, tone, hairline].join(' '))
+              .toBeGreaterThan(20)
+          }
+        }
+      }
+    }
   })
-  expect(await lookOf(box, 'checkbox')).toEqual(valid)
-})
+
+  test(`choice cards show an error in every card in ${scheme.name}`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const { id, kind } of [
+      { id: 'checkbox-group/room-extras', kind: 'checkbox' },
+      { id: 'radio-group/room-chooser', kind: 'radio' },
+    ] as const) {
+      const stage = await open(page, playgroundUrl, id, scheme)
+      const controls = stage.getByRole(kind)
+      const looks = async () =>
+        Promise.all((await controls.all()).map((one) => lookOf(one, kind)))
+      const valid = await looks()
+      await stage
+        .locator('.ghost-radio-group, .ghost-checkbox-group')
+        .evaluate((element) => {
+          element.setAttribute('aria-invalid', 'true')
+        })
+      const invalid = await looks()
+      for (const [index, control] of (await controls.all()).entries()) {
+        if (await control.isDisabled())
+          expect(invalid[index]).toEqual(valid[index])
+        else expect(invalid[index]?.width).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+}

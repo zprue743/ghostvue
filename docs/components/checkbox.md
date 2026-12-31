@@ -89,11 +89,11 @@ through.
 
 <GhostExample id="checkbox/invalid" />
 
-With `aria-invalid="true"`, which `GhostFieldControl` sets for you, the themed box gets a
-thicker edge in the danger color, and a checked or mixed one is filled with it. In
-forced colors the thicker edge shows the error. A disabled checkbox does not show one,
-because nobody can correct it. Always write the error next to the box as well, in
-`GhostFieldError`: a checked box with `tone="danger"` is red without an error.
+With `aria-invalid="true"`, which `GhostFieldControl` sets for you, the themed box is hollow
+with a thicker edge in the danger color, also when it is checked or mixed. So it differs from a
+valid box without color, and from one with `tone="danger"`. In forced colors the thicker
+edge shows the error. A disabled checkbox does not show one, because nobody can
+correct it. Always write next to the box what is wrong, for example in `GhostFieldError`.
 
 ## Unlabeled and form use
 

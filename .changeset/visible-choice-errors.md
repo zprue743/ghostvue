@@ -2,4 +2,4 @@
 '@ghostvue/themes': minor
 ---
 
-A checkbox, checkbox group, radio group and switch with `aria-invalid="true"` now look invalid. The control gets a thicker edge in the danger color, and a checked box or a switch that is on is filled with it. In forced colors the thicker edge shows the error. Disabled controls don't show one. This works in `GhostField` and with the attribute alone.
+An invalid checkbox, checkbox group, radio group and switch now look invalid: a thicker edge in the danger color. A checked box is hollow, and a switch that is on has a light line inside the edge, so the error shows without color too. In forced colors the thicker edge shows it. Disabled controls don't show one. It works in `GhostField`, with `invalid` on a group, and with `aria-invalid="true"` on a checkbox or a switch.

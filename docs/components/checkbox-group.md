@@ -44,7 +44,7 @@ An external `form` attribute on the group root or on a member checkbox is consum
 
 Set `invalid` on `GhostCheckboxGroup` (or spread `GhostFieldControl` slot props onto the root) to expose `aria-invalid="true"` and `data-state="invalid"` on the group root and link error copy with `aria-describedby`. Member checkboxes do not receive `aria-invalid` from the group unless you pass it to an individual option.
 
-The themed checkboxes in the group show the error: each has a thicker edge in the danger color, except disabled ones. [Choice cards](/components/choice-card) show it on the edge of the card. In CSS of your own, start from `[aria-invalid='true']` on the group.
+The themed checkboxes in the group show the error: each is hollow with a thicker edge in the danger color, except disabled ones. This is also so in [choice cards](/components/choice-card#invalid). In CSS of your own, start from `[aria-invalid='true']` on the group.
 
 ## Choose at least one {#at-least-one}
 

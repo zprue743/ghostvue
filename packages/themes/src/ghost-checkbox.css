@@ -99,21 +99,26 @@
   }
 
   /*
-   * An error, on the box itself or on its group. The thicker edge shows it
-   * without color, and in forced colors. A choice card shows it on its own edge.
+   * An error, on the box itself or on its group. The box is hollow with a thicker
+   * edge, also when it is checked. So the error shows without color, and next to
+   * the red fill of the danger tone. A hairline can be thinner than a pixel, so the
+   * edge has a least width of about 2px, which grows with the text.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       :is(
         .ghost-checkbox[aria-invalid='true'],
         .ghost-checkbox-group[aria-invalid='true'] .ghost-checkbox
-      ):not(:disabled, .ghost-checkbox-card *)
+      ):not(:disabled)
   ) {
-    --_ghost-checkbox-tone-color: var(--ghost-action-danger-bg);
-    --_ghost-checkbox-tone-contrast: var(--ghost-action-danger-fg);
+    --_ghost-checkbox-tone-color: var(--ghost-surface-bg);
+    --_ghost-checkbox-tone-contrast: var(--ghost-border-danger);
     --_ghost-checkbox-tone-border: var(--ghost-border-danger);
-    --_ghost-checkbox-accent: initial;
-    --_ghost-checkbox-edge: calc(var(--ghost-border-hairline-width) * 2);
+    --_ghost-checkbox-accent: var(--ghost-border-danger);
+    --_ghost-checkbox-edge: max(
+      var(--ghost-type-size-md) / 7,
+      var(--ghost-border-hairline-width) * 2
+    );
   }
 
   :where(
@@ -280,7 +285,7 @@
         :is(
           .ghost-checkbox[aria-invalid='true'],
           .ghost-checkbox-group[aria-invalid='true'] .ghost-checkbox
-        ):not(.ghost-checkbox-card *)
+        )
     )::before {
       border-color: ButtonText;
     }

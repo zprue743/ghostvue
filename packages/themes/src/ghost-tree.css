@@ -357,6 +357,10 @@
         .ghost-tree-item[data-themed][aria-checked]
       )
       :where(.ghost-tree-trigger:not([data-checked])) {
+      /* This part of the row has no highlight. */
+      --ghost-text-muted: CanvasText;
+      --ghost-text-subtle: CanvasText;
+
       background-color: transparent;
       color: inherit;
     }

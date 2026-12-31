@@ -194,9 +194,10 @@
   }
 
   /*
-   * An error. On is filled with the danger color, and off is hollow with an edge
-   * in it, so the two never look alike. The edge is a shadow, because a border
-   * would shorten the way of the thumb.
+   * An error: a danger edge in the track. Off is hollow. On is filled, with a line
+   * of the page color inside the edge, so it differs from a valid switch without
+   * color, and from the danger tone. The edge is a shadow, because a border would
+   * shorten the way of the thumb. It has a least width for thin hairlines.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
@@ -205,8 +206,12 @@
   ) {
     --_ghost-switch-track: var(--ghost-surface-bg);
     --_ghost-switch-thumb: var(--ghost-border-danger);
-    --_ghost-switch-edge: inset 0 0 0
-      calc(var(--ghost-border-hairline-width) * 2) var(--ghost-border-danger);
+    --_ghost-switch-edge-width: max(
+      var(--ghost-type-size-md) / 7,
+      var(--ghost-border-hairline-width) * 2
+    );
+    --_ghost-switch-edge: inset 0 0 0 var(--_ghost-switch-edge-width)
+      var(--ghost-border-danger);
   }
 
   :where(
@@ -216,7 +221,11 @@
   ) {
     --_ghost-switch-track: var(--ghost-action-danger-bg);
     --_ghost-switch-thumb: var(--ghost-action-danger-fg);
-    --_ghost-switch-fill: var(--ghost-gradient-action-danger);
+    --_ghost-switch-fill: none;
+    --_ghost-switch-edge:
+      inset 0 0 0 var(--_ghost-switch-edge-width) var(--ghost-border-danger),
+      inset 0 0 0 calc(var(--_ghost-switch-edge-width) * 1.5)
+        var(--ghost-surface-bg);
   }
 
   :where(
@@ -365,7 +374,7 @@
         .ghost-switch[aria-invalid='true']:not(:disabled)
         > [data-part='track']
     ) {
-      --_ghost-switch-line: calc(var(--ghost-border-hairline-width) * 2);
+      --_ghost-switch-line: var(--_ghost-switch-edge-width);
     }
 
     :where(

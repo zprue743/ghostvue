@@ -1792,6 +1792,20 @@ describe('defineTheme overrides for every variable', () => {
       ).toEqual(['--_ghost-accent-primary'])
     })
 
+    it('says so when the second color is the one that is hard to read', () => {
+      const [failure] = overrideFailures({
+        'action.primary.bg': { light: '#1d4ed8', dark: '#dbeafe' },
+        'elevation.4.bg': { light: '#ffffff', dark: '#6b7280' },
+      })
+      expect(failure).toMatchObject({
+        token: 'action.primary.bg',
+        against: 'elevation.4.bg',
+      })
+      expect(failure?.message).toMatch(
+        /^#[\da-f]{6}, the button text for action\.primary\.bg #dbeafe, on elevation\.4\.bg #6b7280 \(dark\) is/,
+      )
+    })
+
     it('takes a label alone and changes nothing else', () => {
       const label = { light: '#fff7e6', dark: '#111111' }
       const plain = valuesOf(defineTheme(base))

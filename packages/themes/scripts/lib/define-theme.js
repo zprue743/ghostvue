@@ -1128,6 +1128,14 @@ function assertContrast(tokens, pairs, names, accents) {
   const rank = ({ fg, bg }) =>
     (names.has(fg) ? 0 : 3) +
     (names.has(bg) ? 0 : bg.startsWith('surface.') ? 1 : 2)
+  // Button text has a shade of its own where an exact fill is hard to read.
+  const subjectOf = ({ fg, fgValue, mode, reason }) => {
+    if (reason !== BUTTON_TEXT_REASON) return `${fg} ${fgValue}`
+    const fill = tokens.find(({ name }) => name === fg)?.value[mode]
+    return fill === fgValue
+      ? `${fg} ${fgValue} as button text`
+      : `${fgValue}, the button text for ${fg} ${fill},`
+  }
   const failures = rows
     .filter((row) => !row.passesWcagAa)
     .sort((left, right) => rank(left) - rank(right))
@@ -1152,7 +1160,7 @@ function assertContrast(tokens, pairs, names, accents) {
       background: row.bgValue,
       measured: row.wcag,
       needed: row.minimum,
-      message: `${row.fg} ${row.fgValue}${row.reason === BUTTON_TEXT_REASON ? ' as button text' : ''} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${row.minimum}:1`,
+      message: `${subjectOf(row)} on ${row.bg} ${row.bgValue} (${row.mode}) is ${row.wcag.toFixed(2)}:1, needs ${row.minimum}:1`,
     }))
   if (failures.length === 0) return
   throw new DefineThemeError(

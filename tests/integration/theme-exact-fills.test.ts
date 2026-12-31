@@ -99,7 +99,7 @@ describe('recipes and exact button fills', () => {
           "--_ghost-checkbox-tone-border < --ghost-action-primary-border (1)",
           "--_ghost-checkbox-tone-color < --ghost-action-neutral-bg (1)",
           "--_ghost-checkbox-tone-border < --ghost-action-neutral-border (1)",
-          "--_ghost-checkbox-tone-color < --ghost-action-danger-bg (2)",
+          "--_ghost-checkbox-tone-color < --ghost-action-danger-bg (1)",
           "--_ghost-checkbox-tone-border < --ghost-action-danger-border (1)",
           "--_ghost-checkbox-fill < --_ghost-checkbox-tone-color (2)",
         ],

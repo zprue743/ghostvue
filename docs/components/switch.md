@@ -81,8 +81,9 @@ native disabled wins.
 
 A switch has no `invalid` prop. Set `aria-invalid="true"`, or spread the slot
 props of `GhostFieldControl`, which do that for a field in error. Off, the track is
-hollow with an edge in the danger color. On, it is filled with that color. In forced
-colors the border is thicker. A disabled switch does not show an error. Write next to it
+hollow with an edge in the danger color. On, it is filled with that color and has a light
+line inside the edge, dark in dark mode, so it differs from a valid switch without color. In
+forced colors the border is thicker. A disabled switch does not show an error. Write next to it
 what is wrong, for example with `GhostFieldError`.
 
 ## Form participation

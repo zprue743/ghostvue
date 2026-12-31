@@ -82,16 +82,19 @@
 
   /*
    * The group has an error. The thicker ring shows it without color, and in
-   * forced colors. A choice card shows it on its own edge.
+   * forced colors. It has a least width for hairlines thinner than a pixel.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
       .ghost-radio-group[aria-invalid='true']
-      .ghost-radio-group-item:not(:disabled, .ghost-radio-card *)
+      .ghost-radio-group-item:not(:disabled)
   ) {
     --_ghost-radio-ring: var(--ghost-border-danger);
     --_ghost-radio-mark: var(--ghost-border-danger);
-    --_ghost-radio-edge: calc(var(--ghost-border-hairline-width) * 2);
+    --_ghost-radio-edge: max(
+      var(--ghost-type-size-md) / 7,
+      var(--ghost-border-hairline-width) * 2
+    );
   }
 
   :where(
