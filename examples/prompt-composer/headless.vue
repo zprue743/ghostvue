@@ -28,7 +28,10 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 </script>
 
 <template>
-  <div class="composer-plain">
+  <div
+    class="composer-plain"
+    style="max-inline-size: 32rem; overflow-wrap: anywhere"
+  >
     <GhostPromptComposer
       v-slot="{ entries }"
       v-model="draft"
@@ -57,7 +60,10 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           placeholder="Ask a question"
         />
       </GhostFileUploadDropzone>
-      <div class="composer-plain__tools">
+      <div
+        class="composer-plain__tools"
+        style="display: flex; flex-wrap: wrap; gap: 0.5rem"
+      >
         <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
         <GhostPromptComposerStop />
         <GhostPromptComposerSubmit />
@@ -70,12 +76,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
 </template>
 
 <style scoped>
-.composer-plain {
-  max-inline-size: 32rem;
-  overflow-wrap: anywhere;
-}
-
-.composer-plain__form {
+form {
   border: 1px solid currentcolor;
   border-radius: 0.75rem;
   display: grid;
@@ -84,17 +85,17 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   padding: 0.5rem;
 }
 
-.composer-plain__form[data-busy] {
+form[data-busy] {
   border-style: dashed;
 }
 
-.composer-plain__form :deep([data-part='list']) {
+form :deep([data-part='list']) {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.composer-plain__form :deep([data-part='item']) {
+form :deep([data-part='item']) {
   align-items: center;
   display: flex;
   gap: 0.5rem;
@@ -102,7 +103,7 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   padding-inline-start: 0.625rem;
 }
 
-.composer-plain__form :deep([data-part='input']) {
+form :deep([data-part='input']) {
   background: transparent;
   border: 0;
   box-sizing: border-box;
@@ -116,12 +117,12 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   resize: vertical;
 }
 
-.composer-plain__form :deep([data-part='input']::placeholder) {
+form :deep([data-part='input']::placeholder) {
   color: var(--ghost-text-muted, GrayText);
   opacity: 1;
 }
 
-.composer-plain__form :deep(button) {
+form :deep(button) {
   background: transparent;
   border: 1px solid currentcolor;
   border-radius: 0.375rem;
@@ -133,20 +134,14 @@ function send({ text, files }: GhostPromptComposerDraft): void {
   padding-inline: 0.625rem;
 }
 
-.composer-plain__form :deep([data-part='submit'][aria-disabled='true']) {
+form :deep([data-part='submit'][aria-disabled='true']) {
   border-style: dashed;
   color: var(--ghost-text-muted, GrayText);
 }
 
-.composer-plain__form :deep(:focus-visible) {
+form :deep(:focus-visible) {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
-}
-
-.composer-plain__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .composer-plain__tools > :first-child {

@@ -19,7 +19,10 @@ const messages: Partial<GhostCitationMessages> = {
 </script>
 
 <template>
-  <p class="citation-headless">
+  <p
+    class="citation-headless"
+    style="line-height: 1.8; margin: 0; max-inline-size: 30rem"
+  >
     High water is at 14:20 and the wind stays below 10 knots.
     <GhostCitation
       v-for="source in sources"
@@ -34,13 +37,7 @@ const messages: Partial<GhostCitationMessages> = {
 </template>
 
 <style scoped>
-.citation-headless {
-  line-height: 1.8;
-  margin: 0;
-  max-inline-size: 30rem;
-}
-
-.citation-headless__marker {
+a {
   border: 1px solid currentcolor;
   border-radius: 999px;
   color: inherit;
@@ -51,8 +48,7 @@ const messages: Partial<GhostCitationMessages> = {
   white-space: nowrap;
 }
 
-.citation-headless__marker:hover,
-.citation-headless__marker:focus-visible {
+a:is(:hover, :focus-visible) {
   outline: 2px solid currentcolor;
 }
 </style>

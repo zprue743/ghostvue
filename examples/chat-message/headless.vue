@@ -23,7 +23,19 @@ const messages = [
 </script>
 
 <template>
-  <ol class="chat-headless" role="list">
+  <ol
+    class="chat-headless"
+    style="
+      color: var(--ghost-text-default, CanvasText);
+      display: grid;
+      gap: 0.75rem;
+      list-style: none;
+      margin: 0;
+      max-inline-size: 36rem;
+      padding: 0;
+    "
+    role="list"
+  >
     <li v-for="message in messages" :key="message.id">
       <GhostChatMessage :side="message.mine ? 'end' : 'start'">
         <template v-if="!message.mine" #avatar>
@@ -67,26 +79,16 @@ const messages = [
 /*
  * Headless GhostChatMessage paints nothing. The parts are direct children of
  * the article and render inside the component, so they do not carry this
- * file's scope attribute; `:deep()` reaches them from the list, which does.
+ * file's scope attribute; `:deep()` reaches them from its list item.
  * Semantic tokens fall back to system colors so the copied source also works
  * without a theme.
  */
-.chat-headless {
-  color: var(--ghost-text-default, CanvasText);
-  display: grid;
-  gap: 0.75rem;
-  list-style: none;
-  margin: 0;
-  max-inline-size: 36rem;
-  padding: 0;
-}
-
-.chat-headless > li {
+li {
   margin: 0;
 }
 
 /* Place the parts with grid areas; the avatar column collapses without one. */
-.chat-headless :deep(.ghost-chat-message) {
+li :deep(> article) {
   display: grid;
   grid-template-areas:
     'avatar header'
@@ -97,7 +99,7 @@ const messages = [
   row-gap: 0.25rem;
 }
 
-.chat-headless :deep(.ghost-chat-message[data-side='end']) {
+li :deep(> [data-side='end']) {
   grid-template-areas:
     'header avatar'
     'bubble avatar'
@@ -106,13 +108,13 @@ const messages = [
   justify-items: end;
 }
 
-.chat-headless :deep(.ghost-chat-message > [data-part='avatar']) {
+li :deep(> article > [data-part='avatar']) {
   align-self: start;
   grid-area: avatar;
   margin-inline-end: 0.5rem;
 }
 
-.chat-headless :deep(.ghost-chat-message > [data-part='header']) {
+li :deep(> article > [data-part='header']) {
   color: var(--ghost-text-muted, GrayText);
   display: flex;
   flex-wrap: wrap;
@@ -121,7 +123,7 @@ const messages = [
   grid-area: header;
 }
 
-.chat-headless :deep(.ghost-chat-message > [data-part='bubble']) {
+li :deep(> article > [data-part='bubble']) {
   background: var(--ghost-surface-muted-bg, Canvas);
   /* Transparent until forced colors repaint it, so bubbles stay outlined. */
   border: 1px solid transparent;
@@ -134,26 +136,25 @@ const messages = [
   padding: 0.375rem 0.75rem;
 }
 
-.chat-headless
-  :deep(.ghost-chat-message[data-side='end'] > [data-part='bubble']) {
+li :deep(> [data-side='end'] > [data-part='bubble']) {
   background: var(--ghost-action-primary-bg, Highlight);
   color: var(--ghost-action-primary-fg, HighlightText);
 }
 
-.chat-headless :deep(.ghost-chat-message > [data-part='footer']) {
+li :deep(> article > [data-part='footer']) {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.875rem;
   grid-area: footer;
 }
 
-.chat-headless :deep([data-part='typing']) {
+li :deep([data-part='typing']) {
   align-items: center;
   block-size: 1lh;
   display: flex;
   gap: 0.25em;
 }
 
-.chat-headless :deep([data-part='typing-dot']) {
+li :deep([data-part='typing-dot']) {
   animation: chat-headless-typing 1.2s ease-in-out infinite;
   background: currentColor;
   block-size: 0.5em;
@@ -162,11 +163,11 @@ const messages = [
   opacity: 0.4;
 }
 
-.chat-headless :deep([data-part='typing-dot']:nth-child(2)) {
+li :deep([data-part='typing-dot']:nth-child(2)) {
   animation-delay: 0.2s;
 }
 
-.chat-headless :deep([data-part='typing-dot']:nth-child(3)) {
+li :deep([data-part='typing-dot']:nth-child(3)) {
   animation-delay: 0.4s;
 }
 
@@ -200,18 +201,18 @@ const messages = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-headless :deep([data-part='typing-dot']) {
+  li :deep([data-part='typing-dot']) {
     animation: none;
     opacity: 1;
   }
 }
 
 @media (forced-colors: active) {
-  .chat-headless :deep(.ghost-chat-message > [data-part='bubble']) {
+  li :deep(> article > [data-part='bubble']) {
     border-color: CanvasText;
   }
 
-  .chat-headless :deep([data-part='typing-dot']) {
+  li :deep([data-part='typing-dot']) {
     background-color: CanvasText;
     forced-color-adjust: none;
   }

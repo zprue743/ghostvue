@@ -56,7 +56,7 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   border-inline-start-style: dashed;
 }
 
-.tool-call-headless :deep(button) {
+:deep(button) {
   background: none;
   border: 1px solid currentcolor;
   border-radius: 0.375rem;
@@ -67,12 +67,12 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   padding-inline: 0.625rem;
 }
 
-.tool-call-headless :deep(:focus-visible) {
+:deep(:focus-visible) {
   outline: 2px solid currentcolor;
   outline-offset: 2px;
 }
 
-.tool-call-headless :deep([data-part='trigger']) {
+:deep([data-part='trigger']) {
   align-items: center;
   border: 0;
   display: grid;
@@ -84,23 +84,23 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   text-align: start;
 }
 
-.tool-call-headless :deep([data-part='status']) {
+:deep([data-part='status']) {
   font-size: 0.875rem;
   font-weight: 400;
   text-align: end;
 }
 
-.tool-call-headless :deep([data-part='header']) {
+:deep([data-part='header']) {
   justify-content: space-between;
 }
 
-.tool-call-headless :deep([data-part='viewport']) {
+:deep([data-part='viewport']) {
   margin-block: 0.5rem;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.tool-call-headless label {
+label {
   align-items: center;
   display: inline-flex;
   gap: 0.375rem;
@@ -110,13 +110,12 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
 
 /* Keep both decisions on the same row below the option on a small screen. */
 @media (max-width: 36rem) {
-  .tool-call-headless label {
+  label {
     flex-basis: 100%;
   }
 }
 
-.tool-call-headless :deep([data-part='header']),
-.tool-call-headless :deep([data-part='approval']) {
+:deep(:is([data-part='header'], [data-part='approval'])) {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
