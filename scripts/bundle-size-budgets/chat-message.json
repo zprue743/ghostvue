@@ -5,10 +5,9 @@
     "@ghostvue/vue:GhostChatMessage": 1500
   },
   "sharedGrowth": {
-    "@ghostvue/themes": 577,
-    "@ghostvue/themes/components": 577,
-    "@ghostvue/themes/default.css": 496,
-    "@ghostvue/vue": 1277,
-    "@ghostvue/vue/resolver": 4
+    "@ghostvue/themes": 17,
+    "@ghostvue/themes/components": 17,
+    "@ghostvue/themes/default.css": 244,
+    "@ghostvue/vue": 14
   }
 }
