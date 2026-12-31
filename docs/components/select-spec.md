@@ -98,7 +98,7 @@ behavior and the multiple-selection contract approved for implementation in
 > lists, with no new API. See
 > [Clearing, searching and long lists](#clearing-and-searching-amendment).
 
-> **Amendment (approved 2026-12-30 for 0.12.0, not implemented yet):** a label and a shorter list in the server's HTML. See
+> **Amendment (approved 2026-12-30 for 0.12.0, implemented):** a label and a shorter list in the server's HTML. See
 > [Labels and options before the first opening](#lazy-options-amendment).
 
 ## Purpose and user problems
@@ -153,17 +153,18 @@ Themed `@ghostvue/themes`:
 
 #### `GhostSelect` (root)
 
-| Prop           | Type                   | Default     | Contract                                                                                                                           |
-| -------------- | ---------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `string \| undefined`  | `undefined` | Controlled selected value. Once defined, a later `undefined` clears the selection (`allowControlledUndefined`).                    |
-| `defaultValue` | `string \| undefined`  | `undefined` | Initial value when uncontrolled; omitted means no selection. Form reset restores the current `defaultValue`.                       |
-| `name`         | `string`               | `undefined` | Visually hidden input `name` for native submit. When omitted, the control does not submit.                                         |
-| `disabled`     | `boolean`              | `false`     | Disables trigger and options; omits value from submit.                                                                             |
-| `required`     | `boolean`              | `false`     | Native `required` and constraint validation on the submit input when `name` is set (not `type=hidden`).                            |
-| `invalid`      | `boolean`              | `false`     | Sets `aria-invalid` on the trigger for Field integration.                                                                          |
-| `open`         | `boolean \| undefined` | `undefined` | Controlled listbox open state. Omit for uncontrolled.                                                                              |
-| `defaultOpen`  | `boolean`              | `false`     | Initial open state when `open` is omitted.                                                                                         |
-| `placeholder`  | `string`               | `undefined` | Placeholder text when nothing is selected (also exposed to assistive tech via trigger `aria-label` composition when no selection). |
+| Prop           | Type                                     | Default     | Contract                                                                                                                           |
+| -------------- | ---------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | `string \| undefined`                    | `undefined` | Controlled selected value. Once defined, a later `undefined` clears the selection (`allowControlledUndefined`).                    |
+| `defaultValue` | `string \| undefined`                    | `undefined` | Initial value when uncontrolled; omitted means no selection. Form reset restores the current `defaultValue`.                       |
+| `name`         | `string`                                 | `undefined` | Visually hidden input `name` for native submit. When omitted, the control does not submit.                                         |
+| `disabled`     | `boolean`                                | `false`     | Disables trigger and options; omits value from submit.                                                                             |
+| `required`     | `boolean`                                | `false`     | Native `required` and constraint validation on the submit input when `name` is set (not `type=hidden`).                            |
+| `invalid`      | `boolean`                                | `false`     | Sets `aria-invalid` on the trigger for Field integration.                                                                          |
+| `open`         | `boolean \| undefined`                   | `undefined` | Controlled listbox open state. Omit for uncontrolled.                                                                              |
+| `defaultOpen`  | `boolean`                                | `false`     | Initial open state when `open` is omitted.                                                                                         |
+| `placeholder`  | `string`                                 | `undefined` | Placeholder text when nothing is selected (also exposed to assistive tech via trigger `aria-label` composition when no selection). |
+| `getLabel`     | `(value: string) => string \| undefined` | `undefined` | Label of a chosen value while no mounted option has it. See [the contract](#lazy-options-contract).                                |
 
 `GhostFieldControl` slot props (`id`, `disabled`, `required`, `aria-describedby`,
 `aria-invalid`) spread onto `GhostSelectTrigger` (the single tab stop).
@@ -177,20 +178,21 @@ Themed `@ghostvue/themes`:
 
 #### `GhostSelectValue`
 
-| Prop | Type | Default | Contract                                                                                                                                                                                                                                        |
-| ---- | ---- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| —    | —    | —       | With a selection, renders the default slot; its fallback content is the registered `textValue` of the selected option, else the raw value. With no selection, renders the named `placeholder` slot; its fallback content is root `placeholder`. |
+| Prop | Type | Default | Contract                                                                                                                                                                                                                                                                                                |
+| ---- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —    | —    | —       | With a selection, renders the default slot; its fallback content is the registered `textValue` of the selected option, else what [`getLabel`](#lazy-options-contract) returns, else the raw value. With no selection, renders the named `placeholder` slot; its fallback content is root `placeholder`. |
 
 #### `GhostSelectContent`
 
-| Prop                          | Type                  | Default                | Contract                 |
-| ----------------------------- | --------------------- | ---------------------- | ------------------------ |
-| `as`                          | `string \| Component` | `'div'`                | Listbox host.            |
-| `placement`                   | `Placement`           | `'bottom'`             | Passed to `useFloating`. |
-| `offset`                      | same as Popover       | `undefined`            | Floating offset.         |
-| `flip` / `shift` / `strategy` | same as Popover       | defaults match Popover | Collision handling.      |
-| `portal`                      | `boolean`             | `true`                 | `GhostPortal` when open. |
-| `portalTo`                    | `GhostPortalTarget`   | `'body'`               | Teleport target.         |
+| Prop                          | Type                  | Default                | Contract                                                                                   |
+| ----------------------------- | --------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `as`                          | `string \| Component` | `'div'`                | Listbox host.                                                                              |
+| `placement`                   | `Placement`           | `'bottom'`             | Passed to `useFloating`.                                                                   |
+| `offset`                      | same as Popover       | `undefined`            | Floating offset.                                                                           |
+| `flip` / `shift` / `strategy` | same as Popover       | defaults match Popover | Collision handling.                                                                        |
+| `portal`                      | `boolean`             | `true`                 | `GhostPortal` when open.                                                                   |
+| `portalTo`                    | `GhostPortalTarget`   | `'body'`               | Teleport target.                                                                           |
+| `lazy`                        | `boolean`             | `false`                | Creates the options when the list first opens. See [the contract](#lazy-options-contract). |
 
 #### `GhostSelectOption`
 
@@ -249,7 +251,8 @@ the visible control rather than a filtered suggestion list.
 | Option       | `data-part="option"`, `data-state="checked" \| "disabled"`                                                                           |
 | Root (Field) | `data-state="invalid" \| "disabled"` when applicable                                                                                 |
 
-Content and its listbox stay mounted while closed so options keep registering
+Content and its listbox stay mounted while closed (with
+[`lazy`](#lazy-options-contract), the options from the first opening on) so options keep registering
 their labels, so the value text resolves without opening once options
 register on the client. Closed content renders
 inline (portal disabled) with `hidden` and `data-state="closed"`; the listbox
@@ -378,7 +381,8 @@ trigger's `::after`.
   select with value `a` and option label `Apple` renders `a` on the server.
   After hydration the mounted options register and the trigger text becomes
   `Apple` without an emit or a model change. Labels resolve without opening
-  once options register on the client.
+  once options register on the client. [`getLabel`](#lazy-options-contract)
+  gives the server the label too, and `lazy` leaves the options out.
 - `defaultOpen: true` may render listbox through deferred `GhostPortal` without
   touching `window`/`document` in setup; browser listeners attach in `onMounted`
   (`overlay-ssr.test.ts` pattern).
@@ -1975,7 +1979,7 @@ None. No product code changes. Accessibility, keys and forms stay as specified a
 > [!IMPORTANT]
 > **Approved 2026-12-30 for 0.12.0** by @zprue743 in
 > [PR #1437](https://github.com/zprue743/ghostvue/pull/1437).
-> It is not implemented yet.
+> Implemented.
 
 **User task.** Someone opens a page with a repository select and reads the chosen name from the first moment.
 
@@ -2041,7 +2045,8 @@ assistive technology, so nothing that it could read is lost.
 | Options stay mounted after closing                                                  | State in an option is lost       | Vue test                                                                    |
 | Without the props nothing changes                                                   | Another label wins               | Existing tests, unchanged                                                   |
 
-Not tried yet. The saving in HTML is measured in the build with the 128 options above.
+Measured in the build: the server's HTML of a themed select with 128 options and UUIDs as values is 25.1 KB, and
+0.8 KB with `lazy`, before compression.
 
 ### Compatibility {#lazy-options-compatibility}
 

@@ -77,9 +77,43 @@ When a choice is required, offer no such option. A button that sets the model to
 `undefined` brings the placeholder back, and `required` fails again until something is
 chosen. Move focus to the select if the button then goes away.
 
-Render options from data with `v-for`, and use the object's id as `value`. Server output,
-and a select whose options are still loading, show the raw value. Give
-`GhostSelectValue` a default slot with the label you already have to avoid that.
+Render options from data with `v-for`, and use the object's id as `value`.
+
+## Server rendering and long lists {#lazy}
+
+<GhostExample id="select/lazy-options" />
+
+An option tells the select its label only in the browser. Until then, the trigger shows the
+raw value, which can be a long id. Server output and a select whose options are still
+loading look like that. Pass `getLabel` to `GhostSelect` when your app already knows the
+names:
+
+```vue
+<GhostSelect v-model="repoId" :get-label="(id) => repos.get(id)?.name">
+  <GhostSelectTrigger><GhostSelectValue /></GhostSelectTrigger>
+  <GhostSelectContent lazy>
+    <GhostSelectOption v-for="repo in repos.values()" :key="repo.id" :value="repo.id">
+      {{ repo.name }}
+    </GhostSelectOption>
+  </GhostSelectContent>
+</GhostSelect>
+```
+
+`getLabel` gets one chosen value and returns its label, or `undefined` if it has none. A
+mounted option keeps its own text, so `getLabel` does not change the list or what typing
+finds. It has to be synchronous, and the label follows when reactive data that it reads
+changes.
+
+Every option of a closed list is in the page's HTML too. With `lazy` on
+`GhostSelectContent`, the options are created when the list first opens, and stay after
+that. Keys, focus, forms and the position of the list work the same. For a
+list of 128 repositories this saves about 24 KB of HTML before compression. Use it together with `getLabel`,
+or with a default slot in `GhostSelectValue` that shows the label. Without either, the
+trigger shows the raw value until the list opens, and development logs
+[GHOST300](../warnings.md#ghost300).
+
+A list that starts open has its options from the start. For hundreds of options, a
+[`GhostCombobox`](./combobox.md#very-long-lists) is easier to use.
 
 ## Multiple selection {#multiple-selection}
 
@@ -271,20 +305,21 @@ and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
 
 <!-- Source: packages/vue/manifests/ghost-select.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                              | Default | Description                                                                                                                                                            |
-| -------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultOpen`  | `boolean`                         | `false` | Initial open state.                                                                                                                                                    |
-| `defaultValue` | `readonly string[] \| string`     | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`. |
-| `disabled`     | `boolean`                         | `false` | Disables the control.                                                                                                                                                  |
-| `form`         | `string`                          | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                                                                                  |
-| `invalid`      | `boolean`                         | `false` | `aria-invalid` on the trigger.                                                                                                                                         |
-| `messages`     | `GhostSelectMessages`             | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).                                            |
-| `modelValue`   | `GhostSelectValueInput<Multiple>` | —       | Controlled value.                                                                                                                                                      |
-| `multiple`     | `boolean`                         | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                                                                    |
-| `name`         | `string`                          | —       | Submit input name.                                                                                                                                                     |
-| `open`         | `boolean`                         | —       | Controlled listbox open state.                                                                                                                                         |
-| `placeholder`  | `string`                          | —       | Shown when no value is selected.                                                                                                                                       |
-| `required`     | `boolean`                         | `false` | Required when `name` is set.                                                                                                                                           |
+| Prop           | Type                                       | Default | Description                                                                                                                                                                                           |
+| -------------- | ------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultOpen`  | `boolean`                                  | `false` | Initial open state.                                                                                                                                                                                   |
+| `defaultValue` | `readonly string[] \| string`              | —       | Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`.                                |
+| `disabled`     | `boolean`                                  | `false` | Disables the control.                                                                                                                                                                                 |
+| `form`         | `string`                                   | —       | Id of an external `<form>` that the hidden submit input(s) belong to.                                                                                                                                 |
+| `getLabel`     | `((value: string) => string \| undefined)` | —       | Label of a chosen value while no mounted option has it, such as on the server or before a `lazy` list first opens. Called once for each chosen value. Return `undefined` for a value you cannot name. |
+| `invalid`      | `boolean`                                  | `false` | `aria-invalid` on the trigger.                                                                                                                                                                        |
+| `messages`     | `GhostSelectMessages`                      | —       | Overridable internal strings (`required` validation message, default `'Select a value.'`; `listSeparator`, default `', '`).                                                                           |
+| `modelValue`   | `GhostSelectValueInput<Multiple>`          | —       | Controlled value.                                                                                                                                                                                     |
+| `multiple`     | `boolean`                                  | —       | Enables multiple-value selection in `string[]`. Read once at setup.                                                                                                                                   |
+| `name`         | `string`                                   | —       | Submit input name.                                                                                                                                                                                    |
+| `open`         | `boolean`                                  | —       | Controlled listbox open state.                                                                                                                                                                        |
+| `placeholder`  | `string`                                   | —       | Shown when no value is selected.                                                                                                                                                                      |
+| `required`     | `boolean`                                  | `false` | Required when `name` is set.                                                                                                                                                                          |
 
 | Slot      | Slot props | Description                        |
 | --------- | ---------- | ---------------------------------- |

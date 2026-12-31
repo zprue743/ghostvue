@@ -90,6 +90,12 @@ export interface GhostSelectProps<
   placeholder?: string | undefined
   /** Overridable internal strings (`required` message, `listSeparator`). */
   messages?: GhostSelectMessages | undefined
+  /**
+   * Label of a chosen value while no mounted option has it, such as on the
+   * server or before a `lazy` list first opens. Called once for each chosen
+   * value. Return `undefined` for a value you cannot name.
+   */
+  getLabel?: ((value: string) => string | undefined) | undefined
 }
 
 /** Scoped slot props passed to {@link GhostSelectValue}'s default slot. */
@@ -176,6 +182,11 @@ export interface GhostSelectContextBase {
    */
   openFocusFromEnd: Ref<boolean>
   labelVersion: Ref<number>
+  /**
+   * Whether a `lazy` list has not created its options yet. The content sets
+   * it in development only, for a warning.
+   */
+  optionsPending: Ref<boolean>
 }
 
 export interface GhostSelectSingleContext extends GhostSelectContextBase {
@@ -239,6 +250,8 @@ interface GhostSelectStateOptions<Multiple extends boolean> {
   form?: MaybeRefOrGetter<string | undefined>
   placeholder?: MaybeRefOrGetter<string | undefined>
   messages?: MaybeRefOrGetter<GhostSelectMessages | undefined>
+  /** Label of a chosen value while no registered option has it. */
+  getLabel?: ((value: string) => string | undefined) | undefined
   /** Called with the new value, or a new array of values in multiple mode. */
   onValueChange?: (value: GhostSelectModelValue<Multiple>) => void
   /** Called when the select opens or closes. */

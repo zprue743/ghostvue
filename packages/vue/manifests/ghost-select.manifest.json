@@ -62,6 +62,13 @@
       "deprecated": false
     },
     {
+      "name": "getLabel",
+      "type": "((value: string) => string | undefined)",
+      "required": false,
+      "description": "Label of a chosen value while no mounted option has it, such as on the\nserver or before a `lazy` list first opens. Called once for each chosen\nvalue. Return `undefined` for a value you cannot name.",
+      "deprecated": false
+    },
+    {
       "name": "invalid",
       "type": "boolean",
       "default": false,

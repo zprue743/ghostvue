@@ -1822,6 +1822,16 @@ GhostButton received {attributes}, but it always renders a native button, so it 
 
 Related: [./components/button.md#links](./components/button.md#links)
 
+<!-- Reserved range GHOST300–GHOST304: GhostSelect -->
+
+## GHOST300
+
+**Warning:** Raw value shown for a lazy GhostSelect list
+
+GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.
+
+Related: [./components/select.md#lazy](./components/select.md#lazy)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

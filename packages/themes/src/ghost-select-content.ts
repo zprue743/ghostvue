@@ -50,6 +50,7 @@ const GhostSelectContentComponent = defineComponent({
       type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
       default: undefined,
     },
+    lazy: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostSelectContentExposed | null>(null)

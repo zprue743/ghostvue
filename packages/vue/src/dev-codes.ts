@@ -1584,6 +1584,14 @@ export const ghostCodes = {
       'GhostButton received {attributes}, but it always renders a native button, so it is not a link and nothing navigates. For a link that looks like a button, use GhostLink with appearance="button" and pass as, href or to there.',
     relatedDocs: './components/button.md#links',
   },
+  // Reserved range GHOST300–GHOST304: GhostSelect
+  GHOST300: {
+    level: 'warn',
+    title: 'Raw value shown for a lazy GhostSelect list',
+    message:
+      'GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.',
+    relatedDocs: './components/select.md#lazy',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1715,6 +1723,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostInlineAlert', first: 'GHOST290', last: 'GHOST294' },
   // Link attributes on a button (docs/components/button.md#links).
   { component: 'GhostButton', first: 'GHOST295', last: 'GHOST299' },
+  // Labels before the options exist
+  // (docs/components/select-spec.md#lazy-options-amendment).
+  { component: 'GhostSelect', first: 'GHOST300', last: 'GHOST304' },
 ]
 
 /**

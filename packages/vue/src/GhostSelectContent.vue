@@ -8,11 +8,13 @@ import {
   useAttrs,
   useTemplateRef,
   watch,
+  watchEffect,
 } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { createOnce } from './create-once'
 import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import {
@@ -60,6 +62,12 @@ const props = withDefaults(
        * `GhostConfigProvider` decides, then `'body'`.
        */
       portalTo?: GhostPortalTarget | undefined
+      /**
+       * Creates the options when the list first opens, and then keeps them.
+       * Pass `getLabel` to `GhostSelect` too, so the trigger can name the
+       * chosen value before that.
+       */
+      lazy?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -71,6 +79,7 @@ const props = withDefaults(
     strategy: 'absolute',
     portal: true,
     portalTo: undefined,
+    lazy: false,
   },
 )
 
@@ -85,6 +94,16 @@ const hostRef = useTemplateRef('host')
 const listboxRef = useTemplateRef<HTMLElement | null>('listbox')
 
 const isOpen = computed(() => context.isOpen.value)
+
+const hasOptions = createOnce(
+  () => isOpen.value,
+  () => props.lazy,
+)
+if (process.env.NODE_ENV !== 'production') {
+  watchEffect(() => {
+    context.optionsPending.value = !hasOptions()
+  })
+}
 
 const presence = useMenuPresence({
   open: () => isOpen.value,
@@ -347,25 +366,14 @@ const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   // Closed content stays mounted, so an exit only delays `hidden`.
   const present = isPresent.value
-  const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (
-      key !== 'id' &&
-      key !== 'class' &&
-      key !== 'style' &&
-      key !== 'role' &&
-      key !== 'tabindex' &&
-      key !== 'hidden'
-    ) {
-      rest[key] = value
-    }
-  }
 
+  // Attributes of the app come first: the ones the list sets itself win.
   return {
-    ...rest,
+    ...attrs,
     ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
+    tabindex: undefined,
     // Library class first so consumer class bindings (string, array, object)
     // merge with it instead of being dropped.
     class: ['ghost-select-content', attrs.class],
@@ -430,7 +438,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       @keydown="onSurfaceKeydown"
     >
       <div ref="listbox" v-bind="listboxAttrs" @keydown="onListboxKeydown">
-        <slot />
+        <slot v-if="hasOptions()" />
       </div>
     </component>
   </GhostPortal>

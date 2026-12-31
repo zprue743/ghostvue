@@ -57,6 +57,7 @@ const props = withDefaults(defineProps<GhostSelectProps<Multiple, Seed>>(), {
   defaultOpen: false,
   placeholder: undefined,
   messages: undefined,
+  getLabel: undefined,
 })
 
 const emit = defineEmits<{
@@ -90,6 +91,10 @@ const selectState = useGhostSelect<Multiple>({
   form: () => props.form,
   placeholder: () => props.placeholder,
   messages: () => configMessages.value,
+  // Read when a label is needed, so a function passed later counts too.
+  get getLabel() {
+    return props.getLabel
+  },
   onValueChange: (value) => {
     // Sound narrowing: in scalar mode the only write of `undefined` is a native
     // form reset, which restores `defaultValue`. A string `Seed` means that
@@ -109,35 +114,14 @@ const selectState = useGhostSelect<Multiple>({
 
 const {
   multiple: isMultiple,
-  selectedValues,
   isOpen,
-  open: openListbox,
-  close,
   triggerId: defaultTriggerId,
   contentId: defaultContentId,
-  disabled: isDisabled,
-  required: isRequired,
-  invalid: isInvalid,
-  placeholder: resolvedPlaceholder,
-  messages: resolvedMessages,
-  optionOrder,
-  registerOption,
-  unregisterOption,
-  setOptionDisabled,
-  setOptionTextValue,
-  select,
-  isSelected,
-  isOptionDisabled,
-  getOptionText,
-  handleTypeahead,
-  focusOptionByValue,
-  focusFirstEnabledOption,
   formInputProps,
   formInputs,
   applyFormReset,
   syncFormValidity,
   handleFormInputInvalid,
-  labelVersion,
 } = selectState
 
 function setFormMirror(
@@ -190,19 +174,9 @@ const customTriggerId = shallowRef<string | null>(null)
 const customContentId = shallowRef<string | null>(null)
 const triggerRegistered = shallowRef(false)
 const contentElement = shallowRef<HTMLElement | null>(null)
-const openFocusFromEnd = shallowRef(false)
 
-const baseContext = {
-  openFocusFromEnd,
-  selectedValues,
-  isOpen,
-  open: openListbox,
-  close,
-  disabled: isDisabled,
-  required: isRequired,
-  invalid: isInvalid,
-  placeholder: resolvedPlaceholder,
-  messages: resolvedMessages,
+const parts = {
+  openFocusFromEnd: shallowRef(false),
   defaultTriggerId,
   defaultContentId,
   triggerId: computed(() => customTriggerId.value ?? defaultTriggerId.value),
@@ -211,6 +185,7 @@ const baseContext = {
   contentElement,
   triggerRegistered,
   openedAtMount,
+  optionsPending: shallowRef(false),
   setTriggerElement(element: HTMLElement | null) {
     triggerElement.value = element
   },
@@ -226,35 +201,13 @@ const baseContext = {
   setTriggerRegistered(registered: boolean) {
     triggerRegistered.value = registered
   },
-  registerOption,
-  unregisterOption,
-  setOptionDisabled,
-  setOptionTextValue,
-  select,
-  isSelected,
-  isOptionDisabled,
-  optionOrder,
-  getOptionText,
-  handleTypeahead,
-  focusOptionByValue,
-  focusFirstEnabledOption,
-  labelVersion,
 }
 
 provide(
   ghostSelectContextKey,
   'replaceSelection' in selectState
-    ? {
-        ...baseContext,
-        multiple: true,
-        selectedValue: selectState.selectedValue,
-        replaceSelection: selectState.replaceSelection,
-      }
-    : {
-        ...baseContext,
-        multiple: false,
-        selectedValue: selectState.selectedValue,
-      },
+    ? { ...selectState, ...parts, multiple: true }
+    : { ...selectState, ...parts, multiple: false },
 )
 
 defineExpose<GhostSelectExposed>({

@@ -32,6 +32,7 @@ const propOptions = {
   defaultOpen: Boolean,
   placeholder: String,
   messages: Object,
+  getLabel: Function,
 } satisfies Record<keyof GhostSelectProps<boolean>, unknown>
 
 const emits = {
