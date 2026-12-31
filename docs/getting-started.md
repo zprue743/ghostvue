@@ -11,8 +11,9 @@ in a few minutes. If you bring your own design system, skip to
 > [release notes](https://github.com/zprue743/ghostvue/releases) before upgrading.
 
 Coming from 0.11.0? Read [Upgrade to 0.12.0](./upgrade-to-0-12.md). From an older
-version, first read [Upgrade to 0.11.0](./upgrade-to-0-11.md) and the pages that
-it names.
+version, first go through [0.9.0](./upgrade-to-0-9.md),
+[0.10.0](./upgrade-to-0-10.md) and [0.11.0](./upgrade-to-0-11.md), from the first one
+after yours.
 
 Each installed package also includes its release notes, in
 `node_modules/@ghostvue/<package>/CHANGELOG.md`.

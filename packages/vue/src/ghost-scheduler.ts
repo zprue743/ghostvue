@@ -248,12 +248,16 @@ export interface SchedulerMessages {
     format: SchedulerFormat,
     resource?: SchedulerResource,
   ) => string
-  /** Name of the list of shaded intervals. "Shaded times" */
+  /**
+   * Name of the list of shaded intervals, of which the agenda has one for each
+   * day. "Shaded times"
+   */
   shadedIntervals: string
   /**
    * One entry of that list: the label, the resource of its `resourceId`, and
    * `SchedulerFormat.interval`. "Closed, Room B, Tuesday, June 8 at 6:00 PM to
-   * Wednesday, June 9 at 12:00 AM"
+   * Wednesday, June 9 at 12:00 AM". The agenda calls it for each day, with a
+   * `format` whose `interval` leaves out the date of that day's heading.
    */
   shadedInterval: (
     interval: SchedulerShadedInterval,

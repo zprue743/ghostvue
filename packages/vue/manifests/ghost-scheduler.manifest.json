@@ -346,7 +346,7 @@
     {
       "name": "scrollToTime",
       "kind": "method",
-      "type": "(instant: import('@internationalized/date').ZonedDateTime) => boolean",
+      "type": "(instant: ZonedDateTime) => boolean",
       "description": "Scrolls the scheduler, and nothing around it, so that the instant is at\nthe top: its position in the timeline, or its day in the agenda. Focus\ndoes not move. `false` when the instant is outside `range`, or while an\nevent is dragged. `true` otherwise, also when there is nothing to scroll."
     }
   ],
@@ -396,7 +396,7 @@
       },
       {
         "name": "shaded-list",
-        "description": "Named list of the shaded intervals that meet the range, in time order, after the zone label. Visible with the agenda and visually hidden with the timeline, whose bands show the same labels."
+        "description": "Named list of shaded intervals, in time order. In the agenda, each day that some of them meet has its own, between the heading and the events. In the other views there is one for the whole range after the zone label, visually hidden, because the bands show the same labels."
       },
       {
         "name": "head",
