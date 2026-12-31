@@ -470,31 +470,32 @@ test.describe('docs example previews', () => {
     await page.goto(`${docsUrl}/components/number-input.html`)
     const numberInput = previewOf('number-input/themed').getByRole('spinbutton')
     await expect(numberInput).toBeVisible()
-    const inputStyles = await numberInput.evaluate((el) => {
+    // One frame around the number and its buttons has the border and the ring.
+    const numberFrame = previewOf('number-input/themed').locator(
+      '.ghost-number-input',
+    )
+    const frameStyles = await numberFrame.evaluate((el) => {
       const computed = getComputedStyle(el)
       return {
         borderTopColor: computed.borderTopColor,
         borderTopWidth: computed.borderTopWidth,
-        paddingInlineStart: computed.paddingInlineStart,
       }
     })
-    expect(Number.parseFloat(inputStyles.borderTopWidth)).toBeGreaterThan(0)
-    expect(Number.parseFloat(inputStyles.paddingInlineStart)).toBeGreaterThan(0)
-    expect(isTransparentColor(inputStyles.borderTopColor)).toBe(false)
+    expect(Number.parseFloat(frameStyles.borderTopWidth)).toBeGreaterThan(0)
+    expect(isTransparentColor(frameStyles.borderTopColor)).toBe(false)
+    await expect(numberInput).not.toHaveCSS('padding-inline-start', '0px')
 
     // The themed focus treatment uses a solid outline ring with contrast offset.
     await numberInput.focus()
-    await expect(numberInput).toHaveCSS('outline-style', 'solid')
+    await expect(numberFrame).toHaveCSS('outline-style', 'solid')
 
     // Themed invalid state still overrides the default border color.
-    await previewOf('number-input/themed')
-      .locator('.ghost-number-input')
-      .evaluate((el) => {
-        el.setAttribute('data-state', 'invalid')
-      })
-    await expect(numberInput).not.toHaveCSS(
+    await numberFrame.evaluate((el) => {
+      el.setAttribute('data-state', 'invalid')
+    })
+    await expect(numberFrame).not.toHaveCSS(
       'border-top-color',
-      inputStyles.borderTopColor,
+      frameStyles.borderTopColor,
     )
 
     // Headless demos stay unthemed: native control chrome, no recipe.

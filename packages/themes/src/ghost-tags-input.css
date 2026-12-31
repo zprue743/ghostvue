@@ -7,6 +7,8 @@
   :where(.ghost-tags-input[data-themed]) {
     --_ghost-tags-input-min: var(--ghost-control-size-md-min);
     --_ghost-tags-input-font: var(--ghost-control-size-md-font);
+    --_ghost-tags-input-tag-font: var(--ghost-type-size-sm);
+    --_ghost-tags-input-tag-padding: var(--ghost-space-inset-sm);
     --_ghost-tags-input-tag: max(
       var(--ghost-track-target),
       var(--_ghost-tags-input-min) - 2 * var(--ghost-space-inset-2xs)
@@ -39,6 +41,8 @@
   :where(.ghost-tags-input[data-themed][data-size='sm']) {
     --_ghost-tags-input-min: var(--ghost-control-size-sm-min);
     --_ghost-tags-input-font: var(--ghost-control-size-sm-font);
+    --_ghost-tags-input-tag-font: var(--ghost-type-size-xs);
+    --_ghost-tags-input-tag-padding: var(--ghost-space-inset-xs);
   }
 
   :where(.ghost-tags-input[data-themed][data-size='lg']) {
@@ -67,36 +71,117 @@
     max-inline-size: 100%;
   }
 
+  /*
+   * The look of a soft, neutral GhostTag: `sm` in a small field, `md` in the
+   * others. Keep the two in step; a browser test compares them.
+   */
   :where(.ghost-tags-input[data-themed])
     > :where([data-part='list'])
     > :where([data-part='tag']) {
-    display: inline-flex;
+    --_ghost-tags-input-tone: var(
+      --_ghost-accent-neutral,
+      var(--ghost-action-neutral-bg)
+    );
+
     align-items: center;
-    gap: var(--ghost-space-gap-xs);
+    background: color-mix(
+      in oklab,
+      var(--_ghost-tags-input-tone) calc(100% * var(--ghost-state-mix-soft)),
+      var(--ghost-surface-bg)
+    );
+    border: var(--ghost-border-hairline-width) solid
+      color-mix(
+        in oklab,
+        var(--_ghost-tags-input-tone) calc(100% * var(--ghost-state-mix-border)),
+        var(--ghost-surface-bg)
+      );
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    color: color-mix(
+      in oklab,
+      var(--_ghost-tags-input-tone) 75%,
+      var(--ghost-surface-fg)
+    );
+    display: inline-flex;
+    font-family: var(--ghost-action-label-family);
+    font-size: var(--_ghost-tags-input-tag-font);
+    font-weight: var(--ghost-type-weight-medium);
+    letter-spacing: var(--ghost-action-label-letter);
+    line-height: var(--ghost-type-line-tight);
+    max-inline-size: 100%;
     min-block-size: var(--_ghost-tags-input-tag);
     min-inline-size: 0;
-    max-inline-size: 100%;
-    overflow-wrap: anywhere;
-    padding-inline: var(--ghost-space-inset-xs);
-    border-radius: var(--ghost-action-radius);
-    color: var(--ghost-action-neutral-fg);
-    background: var(--ghost-action-neutral-bg);
   }
 
   :where(.ghost-tags-input[data-themed])
     > :where([data-part='list'])
     > :where([data-part='tag'])
+    > :where(span) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding-inline: var(--_ghost-tags-input-tag-padding);
+  }
+
+  /*
+   * Covers the border of the tag, so the target is as tall as the tag. A
+   * browser can round a thinner hairline up to 1px, so the block margins are
+   * never less than that.
+   */
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
     > :where([data-part='remove']) {
+    align-items: center;
     background: transparent;
     border: 0;
-    border-radius: var(--ghost-action-radius);
+    border-radius: var(--ghost-radius-pill);
     color: inherit;
     cursor: pointer;
+    display: inline-flex;
     flex: none;
     font: inherit;
+    justify-content: center;
+    margin-block: min(-1px, -1 * var(--ghost-border-hairline-width));
+    margin-inline-end: calc(-1 * var(--ghost-border-hairline-width));
+    margin-inline-start: calc(
+      var(--ghost-space-gap-xs) - var(--_ghost-tags-input-tag-padding)
+    );
     min-block-size: var(--_ghost-tags-input-tag);
     min-inline-size: var(--_ghost-tags-input-tag);
     padding: 0;
+  }
+
+  /* The cross of GhostTag, in place of the character. */
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove'])
+    > :where(span) {
+    display: none;
+  }
+
+  :where(.ghost-tags-input[data-themed])
+    > :where([data-part='list'])
+    > :where([data-part='tag'])
+    > :where([data-part='remove'])::before {
+    background: currentColor;
+    block-size: 0.75em;
+    clip-path: polygon(
+      10% 0,
+      50% 40%,
+      90% 0,
+      100% 10%,
+      60% 50%,
+      100% 90%,
+      90% 100%,
+      50% 60%,
+      10% 100%,
+      0 90%,
+      40% 50%,
+      0 10%
+    );
+    content: '';
+    inline-size: 0.75em;
   }
 
   /* The touch target can make a field with tags taller than an input. */
@@ -114,7 +199,11 @@
     > :where([data-part='list'])
     > :where([data-part='tag'])
     > :where([data-part='remove']:hover:not(:disabled)) {
-    background: var(--ghost-action-neutral-bg-hover);
+    background: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-mix-soft)),
+      transparent
+    );
   }
 
   :where(.ghost-tags-input[data-themed])
@@ -122,6 +211,7 @@
     > :where([data-part='tag'])
     > :where([data-part='remove']:disabled) {
     cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
   }
 
   :where(.ghost-tags-input[data-themed]) > :where([data-part='input']) {
@@ -159,6 +249,36 @@
   }
 
   @media (forced-colors: active) {
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag']) {
+      background: Canvas;
+      border-color: CanvasText;
+      color: CanvasText;
+    }
+
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag'])
+      > :where([data-part='remove']) {
+      color: ButtonText;
+    }
+
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag'])
+      > :where([data-part='remove']:disabled) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    :where(.ghost-tags-input[data-themed])
+      > :where([data-part='list'])
+      > :where([data-part='tag'])
+      > :where([data-part='remove'])::before {
+      forced-color-adjust: none;
+    }
+
     :where(.ghost-tags-input[data-themed])
       > :where([data-part='input']:focus-visible),
     :where(.ghost-tags-input[data-themed])

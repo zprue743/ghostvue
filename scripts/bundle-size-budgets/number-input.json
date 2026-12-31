@@ -1,7 +1,12 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/number-input.css": 1100,
+    "@ghostvue/themes/recipes/number-input.css": 1600,
     "@ghostvue/themes:GhostNumberInput": 5800,
     "@ghostvue/vue:GhostNumberInput": 5300
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 40,
+    "@ghostvue/themes/components": 40,
+    "@ghostvue/themes/default.css": 310
   }
 }
