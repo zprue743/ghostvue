@@ -198,6 +198,7 @@ function reverse(): void {
                 v-for="header in headers"
                 :key="header.id"
                 v-bind="getHeaderCellProps(header.id)"
+                :data-column-id="header.id"
                 class="phone-list__heading"
                 role="columnheader"
               >
@@ -248,7 +249,10 @@ function reverse(): void {
                 >
                   {{ getBodyCellContext(row.rowId, header.id).getValue() }}
                 </GhostBadge>
-                <span v-else>
+                <span
+                  v-else
+                  :class="{ 'phone-list__amount': header.id === 'amount' }"
+                >
                   {{
                     display(
                       header.id,
@@ -372,6 +376,21 @@ function reverse(): void {
 
   .phone-list :deep(:where(.phone-list__label)) {
     display: none;
+  }
+
+  /* In the table, amounts end on one line, under their heading. */
+  .phone-list :deep(th[data-column-id='amount']) {
+    text-align: end;
+  }
+
+  .phone-list :deep(th[data-column-id='amount'] > button) {
+    justify-content: flex-end;
+  }
+
+  .phone-list__amount {
+    display: block;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
   }
 }
 </style>
