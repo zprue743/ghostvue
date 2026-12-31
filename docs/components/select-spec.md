@@ -2051,6 +2051,10 @@ Measured in the build: the server's HTML of a themed select with 128 options and
 The call count holds for each time the labels are worked out. A choice in multiple mode asks for every value again,
 and so does an update of the parent when `getLabel` is an inline function, which is new then.
 
+One change also reaches apps without the props: a disabled option has `aria-disabled` and `data-state` from its first
+render, so also in the server's HTML. It used to get them a tick after mounting, too late for a first opening without
+a trigger.
+
 ### Compatibility {#lazy-options-compatibility}
 
 Minor for `@ghostvue/vue` and `@ghostvue/themes`: two optional props. The reason against "Rendering only a window of a long
