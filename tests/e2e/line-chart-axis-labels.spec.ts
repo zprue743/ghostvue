@@ -78,6 +78,27 @@ test.describe('Line chart axis labels @component:GhostLineChart', () => {
     }
   }
 
+  test('new data in a hidden chart fits when the chart shows again', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl, 'months', 375, 'ltr')
+    await expect.poll(() => inset(page)).toBeGreaterThanOrEqual(TOLERANCE)
+    const hide = (hidden: boolean) =>
+      page.locator('#app').evaluate((app, value) => {
+        app.style.display = value ? 'none' : ''
+      }, hidden)
+    await hide(true)
+    await page.evaluate(() => {
+      window.location.hash = '3'
+    })
+    await expect(
+      page.locator('[data-part="axis-y"] > [data-part="tick"]').last(),
+    ).toHaveText('15')
+    await hide(false)
+    await expect.poll(() => inset(page)).toBeGreaterThanOrEqual(TOLERANCE)
+  })
+
   test('the plot settles at every width', async ({ page, playgroundUrl }) => {
     await open(page, playgroundUrl, 'weeks', 375, 'ltr')
     for (let width = 280; width <= 520; width += 12) {

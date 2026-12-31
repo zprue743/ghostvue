@@ -196,6 +196,7 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   initialSize: props.initialSize,
   defaultGeometry: LINE_CHART_GEOMETRY,
   readGeometry,
+  onMeasure: measureTicks,
   labelAxes: [['--ghost-line-chart-y-axis-width', '[data-part="axis-y"]']],
   labels: (): string => drawing.value.yTicks.map(({ text }) => text).join(),
   taken: (): number =>
@@ -409,8 +410,12 @@ function measureTicks(): void {
   drawing.value.xTicks.forEach(({ key }, i) => {
     const label = labels[i]
     // Not in a test DOM.
-    if (label && 'getComputedTextLength' in label)
-      widths.set(key, label.getComputedTextLength())
+    const width =
+      label && 'getComputedTextLength' in label
+        ? label.getComputedTextLength()
+        : 0
+    // A hidden chart has none. It is measured when it shows.
+    if (width > 0) widths.set(key, width)
   })
   if (String([...widths]) !== String([...tickWidths.value]))
     tickWidths.value = widths
