@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  nextTick,
   onBeforeUnmount,
   reactive,
   ref,
@@ -130,6 +131,11 @@ function send({ text }: GhostPromptComposerDraft): void {
   )
   nextId += 2
   current.value = reply
+  // Settle the new turn before a reader can move back to a previous source.
+  // Waiting for the first resize can overwrite that first scroll.
+  void nextTick(() => {
+    if (current.value === reply && following.value) scrollToBottom()
+  })
   announce('Tideline is replying')
   later(reply, 650, () => {
     reply.status = 'streaming'

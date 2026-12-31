@@ -296,6 +296,42 @@ test.describe('GhostPromptComposer', () => {
     await expect(field).toBeFocused()
   })
 
+  test('honors a reader moving back before the first frame of a new turn', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'prompt-composer/assistant',
+    )
+    const log = preview.getByRole('region', { name: 'Conversation' })
+    const source = log.getByRole('link', { name: /^\[1\] Deployment/ })
+    // Reproduce a reader moving to an older source in the same turn as
+    // the new messages arrive, before the log's first resize notification.
+    await source.evaluate((link) => {
+      const region = link.closest('[role="region"]')
+      const list = link.closest('ol')
+      if (!region || !list) throw new Error('Missing conversation')
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        queueMicrotask(() => {
+          link.focus()
+          region.scrollTop = 0
+        })
+      })
+      observer.observe(list, { childList: true })
+    })
+    await input(preview).press('Enter')
+    await expect(source).toBeFocused()
+    await expect(
+      preview.getByRole('button', { name: 'Jump to latest' }),
+    ).toBeVisible()
+    await expect(log).toHaveAttribute('data-stuck', 'false')
+    expect(await log.evaluate((el) => el.scrollTop)).toBe(0)
+  })
+
   test('keeps the draft still and leaves reading focus alone until Jump to latest', async ({
     page,
     playgroundUrl,
