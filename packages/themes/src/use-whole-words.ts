@@ -2,10 +2,11 @@ import { useLayoutUpdates } from './use-layout-updates'
 
 /*
  * Columns as wide as the longest word of each label, without padding. `display`
- * covers a root that an app turned into flex.
+ * covers a root that an app turned into flex, and the word is 0 because WebKit
+ * would add the last measurement to the next.
  */
 const NARROWEST =
-  'display:grid;grid-auto-flow:column;grid-auto-columns:min-content;--_ghost-segmented-padding-inline:0px;--_ghost-segmented-wrap:normal'
+  'display:grid;grid-auto-flow:column;grid-auto-columns:min-content;--_ghost-segmented-word:0px;--_ghost-segmented-padding-inline:0px;--_ghost-segmented-wrap:normal'
 
 const CHECKED = '[aria-pressed="true"]'
 

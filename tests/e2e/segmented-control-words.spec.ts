@@ -74,7 +74,11 @@ async function problems(controls: Locator): Promise<string[]> {
           found.push(`${name}: the indicator is off at the ${side}`)
         }
       }
-      if (on.left < track.left - 0.5 || on.right > track.right + 0.5) {
+      const fits = on.width <= track.width
+      if (
+        fits &&
+        (on.left < track.left - 0.5 || on.right > track.right + 0.5)
+      ) {
         found.push(`${name}: the checked segment is out of view`)
       }
       return found
@@ -248,6 +252,27 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
       page.getByRole('button', { name: 'Transactions' }).first(),
     ).toBeVisible()
     await expectWhole(page.locator(all), 'a longer word')
+  })
+
+  test('a word that is wider than the control stays whole @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await page.getByRole('button', { name: 'Widest word' }).click()
+    await setWidth(page, 200)
+    for (const name of ['comfortable md', 'spacious lg', 'flex', 'vertical']) {
+      const control = page.getByRole('group', { name, exact: true })
+      const word = control.getByRole('button', { name: 'payment_intent' })
+      await word.click()
+      await expect(word).toHaveAttribute('aria-pressed', 'true')
+      await expectWhole(control, name)
+      const segment = (await word.boundingBox())?.width
+      expect(segment).toBeGreaterThan((await control.boundingBox())?.width ?? 0)
+      await control.getByRole('button', { name: 'C', exact: true }).click()
+      await expectWhole(control, `${name}, the last segment`)
+    }
+    expect(await pageScrolls(page)).toBeLessThanOrEqual(0)
   })
 
   test('every label can be read at doubled text size @cross-browser', async ({

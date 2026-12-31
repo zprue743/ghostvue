@@ -51,7 +51,7 @@
      * too narrow for the labels. A bare `1fr` would let one track grow to its
      * own min-content width and break the indicator's 1/n geometry.
      */
-    grid-auto-columns: minmax(min(var(--_ghost-segmented-floor), 100%), 1fr);
+    grid-auto-columns: minmax(var(--_ghost-segmented-column-min), 1fr);
     max-inline-size: 100%;
     overflow: var(--_ghost-segmented-overflow, visible);
     scroll-padding-inline: var(--_ghost-segmented-inset);
@@ -67,6 +67,12 @@
     --_ghost-segmented-floor: calc(
       var(--_ghost-segmented-word, 0px) + 2 * var(--ghost-space-inset-2xs)
     );
+    /*
+     * The percentage is never the smaller one in the layout. It counts as 0
+     * while the browser works out the smallest width of the control, so a
+     * container can still get narrower than the segments, and they scroll.
+     */
+    --_ghost-segmented-column-min: min(var(--_ghost-segmented-floor), 10000%);
     /* How much of the padding on each side a word can take. */
     --_ghost-segmented-spare: calc(
       var(--_ghost-segmented-padding-inline) - var(--ghost-space-inset-2xs)
@@ -250,7 +256,7 @@
      * label's min-content size from widening one segment past the others.
      */
     flex: 1 1 0;
-    min-width: min(var(--_ghost-segmented-floor), 100%);
+    min-width: var(--_ghost-segmented-column-min);
     box-sizing: border-box;
     background: transparent;
     border: var(--ghost-border-hairline-width) solid transparent;

@@ -25,6 +25,12 @@ const grown = ref('Errors')
     <button type="button" @click="labels = ['Transactions', 'A', 'B', 'C']">
       Longer word
     </button>
+    <button
+      type="button"
+      @click="labels = ['payment_intent.partially_funded', 'A', 'B', 'C']"
+    >
+      Widest word
+    </button>
     <button type="button" @click="shown = !shown">Show or hide</button>
   </p>
   <div class="words-box" data-testid="box">
@@ -119,6 +125,7 @@ const grown = ref('Errors')
 <style>
 .words-box {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
