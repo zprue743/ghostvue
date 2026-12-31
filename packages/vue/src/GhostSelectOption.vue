@@ -224,7 +224,8 @@ onBeforeUnmount(() => {
 
 const optionAttrs = computed(() => {
   const selected = context.isSelected(value)
-  const optionDisabled = context.isOptionDisabled(value)
+  // The prop counts before the option has registered, a tick after its mount.
+  const optionDisabled = disabled || context.isOptionDisabled(value)
   const rest: Record<string, unknown> = { ...attrs }
 
   return {

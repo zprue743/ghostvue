@@ -838,13 +838,20 @@ export const ghostCodes = {
       'GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.',
     relatedDocs: './components/field.md#label-the-control',
   },
-  // Reserved range GHOST136–GHOST136: GhostDiff
+  // Reserved range GHOST136–GHOST137: GhostDiff
   GHOST136: {
     level: 'warn',
     title: 'Invalid GhostDiff contextLines',
     message:
       'GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.',
     relatedDocs: './components/diff.md',
+  },
+  GHOST137: {
+    level: 'warn',
+    title: 'Invalid GhostDiff beforeStart or afterStart',
+    message:
+      'GhostDiff {name} is {value}, which is not a whole number of 1 or more, so that side counts from 1.',
+    relatedDocs: './components/diff.md#excerpts',
   },
   // Reserved range GHOST140–GHOST140: GhostNavigationShell
   GHOST140: {
@@ -1584,6 +1591,14 @@ export const ghostCodes = {
       'GhostButton received {attributes}, but it always renders a native button, so it is not a link and nothing navigates. For a link that looks like a button, use GhostLink with appearance="button" and pass as, href or to there.',
     relatedDocs: './components/button.md#links',
   },
+  // Reserved range GHOST300–GHOST304: GhostSelect
+  GHOST300: {
+    level: 'warn',
+    title: 'Raw value shown for a lazy GhostSelect list',
+    message:
+      'GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.',
+    relatedDocs: './components/select.md#lazy',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1638,7 +1653,7 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // The short form of GhostField (docs/components/field.md#label-the-control).
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST127' },
   // GhostDiff (docs/components/diff-spec.md).
-  { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
+  { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST137' },
   // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
   // before it leaves room for components developed at the same time.
   {
@@ -1715,6 +1730,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostInlineAlert', first: 'GHOST290', last: 'GHOST294' },
   // Link attributes on a button (docs/components/button.md#links).
   { component: 'GhostButton', first: 'GHOST295', last: 'GHOST299' },
+  // Labels before the options exist
+  // (docs/components/select-spec.md#lazy-options-amendment).
+  { component: 'GhostSelect', first: 'GHOST300', last: 'GHOST304' },
 ]
 
 /**

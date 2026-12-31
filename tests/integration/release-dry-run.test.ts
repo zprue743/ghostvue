@@ -1,7 +1,15 @@
 /** @vitest-environment node */
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -165,6 +173,53 @@ describe('release dry run', () => {
     await expect(
       verifyReleaseEvidence({ evidenceDir, packages, expectVersion: '0.1.0' }),
     ).resolves.toEqual([expect.stringContaining('@ghostvue/alpha tarball')])
+  }, 120_000)
+
+  it('rehearses a release candidate, before and after its Changesets are consumed', async () => {
+    const changesets = join(workspace, '.changeset')
+    await writeJson(join(changesets, 'pre.json'), { mode: 'pre', tag: 'rc' })
+    const dryRun = () =>
+      runReleaseDryRun({
+        root: workspace,
+        packages,
+        outDir: 'evidence',
+        expectVersion: '0.1.0-rc.0',
+      })
+    const expected = [
+      expect.objectContaining({
+        plannedVersion: '0.1.0-rc.0',
+        tarball: 'tarballs/ghostvue-alpha-0.1.0-rc.0.tgz',
+      }),
+      expect.objectContaining({
+        plannedVersion: '0.1.0-rc.0',
+        peerDependencies: { '@ghostvue/alpha': '^0.1.0-rc.0' },
+      }),
+    ]
+    expect((await dryRun()).packages).toEqual(expected)
+
+    // What `changeset version` commits in prerelease mode. It keeps the
+    // consumed files in `.changeset/pre` for the final changelog, and they
+    // must not count as pending.
+    await mkdir(join(changesets, 'pre'))
+    await rename(
+      join(changesets, 'first-release.md'),
+      join(changesets, 'pre', 'first-release.md'),
+    )
+    for (const { directory, name } of packages) {
+      const path = join(workspace, 'packages', directory)
+      const manifest = JSON.parse(
+        await readFile(join(path, 'package.json'), 'utf8'),
+      ) as Record<string, unknown>
+      await writeJson(join(path, 'package.json'), {
+        ...manifest,
+        version: '0.1.0-rc.0',
+      })
+      await writeFile(
+        join(path, 'CHANGELOG.md'),
+        `# ${name}\n\n## 0.1.0-rc.0\n\nFirst candidate.\n`,
+      )
+    }
+    expect((await dryRun()).packages).toEqual(expected)
   }, 120_000)
 
   it('fails when the plan does not reach the expected version', async () => {
