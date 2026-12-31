@@ -200,6 +200,10 @@
         > .ghost-listbox-option[aria-selected='true'],
       .ghost-listbox-option[data-themed][aria-selected='true']
     ) {
+      /* Muted text inside, also from an app, is on the highlight too. */
+      --ghost-text-muted: HighlightText;
+      --ghost-text-subtle: HighlightText;
+
       background-color: Highlight;
       color: HighlightText;
       forced-color-adjust: none;

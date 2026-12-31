@@ -43,6 +43,12 @@
       "layer": "themed"
     },
     {
+      "id": "checkbox/invalid",
+      "title": "Error state",
+      "description": "Two fields in error: a checkbox that has to be checked and one that must not be.",
+      "layer": "themed"
+    },
+    {
       "id": "checkbox/indeterminate",
       "title": "Indeterminate",
       "description": "Select-all mixed state computed from child checkboxes.",

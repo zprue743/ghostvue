@@ -311,6 +311,7 @@
     "switch/workspace-security",
     "switch/themed",
     "switch/states",
+    "switch/invalid",
     "switch/form"
   ],
   "spec": {

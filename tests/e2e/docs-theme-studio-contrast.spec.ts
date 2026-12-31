@@ -270,12 +270,12 @@ test.describe('Contrast report of Theme Studio', () => {
       expect(
         await panel.evaluate((sheet) => sheet.scrollWidth - sheet.clientWidth),
       ).toBeLessThanOrEqual(0)
-      const show = panel.getByRole('button', { name: /^Show Primary solid/ })
+      const show = panel.getByRole('button', { name: /^Show Danger soft/ })
       await show.click()
       await expect(
         page
           .frameLocator('.theme-studio__frame')
-          .getByRole('button', { name: 'solid accent' }),
+          .getByRole('button', { name: 'soft danger' }),
       ).toBeInViewport()
       await expect(panel).toBeVisible()
     })
