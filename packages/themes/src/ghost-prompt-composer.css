@@ -186,6 +186,17 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    :where(.ghost-prompt-composer[data-themed])
+      :is(
+        .ghost-prompt-composer-submit,
+        .ghost-prompt-composer-stop,
+        .ghost-file-upload-trigger
+      ) {
+      transition: none;
+    }
+  }
+
   @keyframes ghost-prompt-composer-stop {
     from {
       background-color: var(--ghost-surface-muted-bg);

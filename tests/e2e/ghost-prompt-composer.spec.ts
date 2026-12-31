@@ -140,6 +140,8 @@ test.describe('GhostPromptComposer', () => {
     await input(preview).press('Enter')
     await expect(stopButton(preview)).toBeVisible()
     await expect(stopButton(preview)).toHaveCSS('animation-name', 'none')
+    await expect(sendButton(preview)).toHaveCSS('transition-duration', '0s')
+    await expect(stopButton(preview)).toHaveCSS('transition-duration', '0s')
     const busy = await boxOf(sendButton(preview))
     expect(busy.x).toBeCloseTo(before.x, 0)
     expect(busy.y).toBeCloseTo(before.y, 0)

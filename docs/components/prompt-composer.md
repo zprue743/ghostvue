@@ -49,7 +49,8 @@ You arrange the parts. Your app does three things:
 Put Stop before Send in a row that is aligned to the end. Send then keeps its
 place when Stop comes and goes. Keep enough room for both buttons even when
 the draft is empty. In a narrow composer, let a model picker or upload
-message take its own line before squeezing a button label.
+message take its own line before squeezing a button label. With reduced
+motion the frame and its actions switch states immediately.
 
 `Enter` sends and `Shift+Enter` makes a new line. With
 `:submit-on-enter="false"` on the input, `Enter` makes a new line too, which

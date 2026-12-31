@@ -409,7 +409,8 @@ border. The input and the first control share the frame's inline inset. Send
 is a solid accent button, muted when unavailable. Stop has a neutral outline.
 Both are rounded and reserve a touch target even with a mouse. The app owns
 the row of tools. The examples keep Send at the inline end and let upload
-feedback and the model picker use another line on a phone.
+feedback and the model picker use another line on a phone. With reduced
+motion, the frame, Send, Stop and Attach change state without transitions.
 
 ## Environment behavior
 

@@ -8,6 +8,6 @@
     "@ghostvue/vue:GhostPromptComposerSubmit": 1100
   },
   "sharedGrowth": {
-    "@ghostvue/themes/default.css": 197
+    "@ghostvue/themes/default.css": 219
   }
 }
