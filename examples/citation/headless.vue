@@ -21,6 +21,7 @@ const messages: Partial<GhostCitationMessages> = {
 <template>
   <p
     class="citation-headless"
+    dir="auto"
     style="line-height: 1.8; margin: 0; max-inline-size: 30rem"
   >
     High water is at 14:20 and the wind stays below 10 knots.
@@ -62,9 +63,18 @@ a:is(:hover, :focus-visible) {
   font-family: system-ui, sans-serif;
   max-inline-size: 18rem;
   padding: 0.75rem;
-}
 
-.ghost-citation-preview:not([data-themed]) > [data-part='preview-title'] {
-  font-weight: 600;
+  /* A source can use a different writing direction than the surrounding page. */
+  & > [data-part] {
+    unicode-bidi: plaintext;
+  }
+
+  & > [data-part='preview-title'] {
+    font-weight: 600;
+  }
+
+  & > [data-part='preview-host'] {
+    direction: ltr;
+  }
 }
 </style>
