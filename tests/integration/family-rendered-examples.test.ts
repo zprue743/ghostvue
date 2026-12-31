@@ -14,13 +14,13 @@ import { exampleLoader } from '../../examples/load'
  */
 const MANIFESTS = join(process.cwd(), 'packages/vue/manifests')
 
-/** The checker itself needs Node, and mounting needs a DOM, so match text. */
+/**
+ * The checker itself needs Node, and mounting needs a DOM, so match text. A
+ * comment that names the part also counts here, so keep its name out of them.
+ */
 function namesComponent(id: string, name: string): boolean {
-  const source = readFileSync(
-    join(process.cwd(), `examples/${id}.vue`),
-    'utf8',
-  ).replaceAll(/<!--.*?-->|\/\*.*?\*\/|\/\/[^\n]*/gs, '')
-  return new RegExp(`\\b${name}\\b`).test(source)
+  const file = join(process.cwd(), `examples/${id}.vue`)
+  return new RegExp(`\\b${name}\\b`).test(readFileSync(file, 'utf8'))
 }
 
 const indirect = readdirSync(MANIFESTS)
@@ -38,7 +38,12 @@ const indirect = readdirSync(MANIFESTS)
 
 describe('examples of parts that their family renders', () => {
   it('finds the parts that rely on this', () => {
-    expect(indirect.map(({ name }) => name)).toContain('GhostCalendarCell')
+    expect(indirect.map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        'GhostCalendarCell',
+        'GhostSegmentedControlIndicator',
+      ]),
+    )
   })
 
   it.each(indirect)('$id renders $name', async ({ id, name }) => {
