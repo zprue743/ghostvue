@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
           typing-label="Assistant is typing"
         >
           <template #header>{{ message.author }}</template>
-          <bdi>{{ message.text }}</bdi>
+          {{ message.text }}
           <template v-if="message.stopped" #footer>Stopped</template>
         </GhostChatMessage>
       </li>

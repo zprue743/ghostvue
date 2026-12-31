@@ -117,6 +117,16 @@
     padding-inline: var(--ghost-space-inset-sm);
   }
 
+  /* With a plain string, take the paragraph direction from the reply.
+   * The article and the avatar still follow the conversation. Leave
+   * slotted markup in charge of its own bidirectional text. */
+  :where(
+    .ghost-chat-message:is([data-themed], .ghost-theme *, .ghost-themed-scope *)
+      > [data-part='bubble']:not(:has(> *))
+  ) {
+    unicode-bidi: plaintext;
+  }
+
   /* Only the avatar takes space out of the text column. Give it some of
    * that width back and point the nearest corner toward the sender. */
   :where(
@@ -243,7 +253,9 @@
   )::after {
     border-inline-end: 2px solid currentColor;
     content: '';
-    margin-inline-end: -2px;
+    /* Share the offset across both edges. The text can run in the opposite
+     * direction from the box, so the last letter needs room on either side. */
+    margin-inline: -1px;
   }
 
   /* A single text line, including its baseline. An inline flex box adds

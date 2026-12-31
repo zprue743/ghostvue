@@ -631,7 +631,9 @@ thin bar in the text color after the last character of the bubble while
   the slot, lines wrap the same with and without it, so everything stays in
   place when the status becomes `complete`. A bubble that has no text yet is one
   line tall because of it.
-- **It follows the text.** With text or inline elements in the slot it sits
+- **It follows the text.** In a plain string the first strong character
+  determines each paragraph's direction, independent of the message side.
+  With text or inline elements in the slot the caret sits
   after the last one. When the last element in the slot is a `.ghost-prose`
   block, as with rendered Markdown, it sits at the end of that block's last
   paragraph, heading or list item. After a code block or a table there is no

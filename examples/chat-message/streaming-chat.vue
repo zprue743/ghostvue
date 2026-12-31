@@ -342,7 +342,7 @@ function jumpToLatest(event: MouseEvent): void {
                   <li v-for="step in entry.steps" :key="step">{{ step }}</li>
                 </ul>
               </GhostReasoning>
-              <span class="chat__text" dir="auto">{{ entry.text }}</span>
+              <span class="chat__text">{{ entry.text }}</span>
               <template v-if="entry.failed" #footer>
                 <GhostInlineAlert tone="danger">
                   <template #message>
@@ -440,6 +440,12 @@ li {
 .chat__author {
   color: var(--ghost-surface-fg);
   font-weight: var(--ghost-type-weight-medium);
+}
+
+/* Resolve the reply and its caret as one paragraph. Isolating just the
+   span can put the caret before the first word in an RTL conversation. */
+.chat__log :deep(.ghost-chat-message > [data-part='bubble']) {
+  unicode-bidi: plaintext;
 }
 
 .chat__text {

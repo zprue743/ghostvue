@@ -711,6 +711,41 @@ test.describe('GhostChatMessage streaming caret', () => {
     expect(await caretsOf(message, 'streaming', prose(''))).toEqual(['div'])
   })
 
+  test('keeps punctuation at the end of a plain reply in the opposite direction @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    for (const [dir, text] of [
+      ['rtl', 'The rollout is complete.'],
+      ['ltr', 'المهمة جاهزة.'],
+    ] as const) {
+      await message.evaluate((root, value) => {
+        root.setAttribute('dir', value)
+      }, dir)
+      expect(await caretsOf(message, 'streaming', text)).toEqual(['div'])
+      const ending = () =>
+        message.locator('[data-part="bubble"]').evaluate((bubble) => {
+          const node = bubble.firstChild
+          if (!(node instanceof Text)) throw new Error('Missing reply text')
+          const range = document.createRange()
+          const x = (index: number) => {
+            range.setStart(node, index)
+            range.setEnd(node, index + 1)
+            return range.getBoundingClientRect().x
+          }
+          return { letter: x(node.length - 2), period: x(node.length - 1) }
+        })
+      const streaming = await ending()
+      // The English reply ends on the right even in an RTL conversation.
+      if (dir === 'rtl')
+        expect(streaming.period).toBeGreaterThan(streaming.letter)
+      else expect(streaming.period).toBeLessThan(streaming.letter)
+      expect(await caretsOf(message, 'complete', text)).toEqual([])
+      expect(await ending()).toEqual(streaming)
+    }
+  })
+
   test('the caret moves no text at any width @cross-browser', async ({
     page,
     playgroundUrl,

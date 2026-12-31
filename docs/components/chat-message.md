@@ -89,6 +89,10 @@ While `status` is `streaming`, the theme draws a thin bar in the text color afte
 the last character, so a reply that pauses does not look finished. It does not
 blink, it moves no text, and it is neither read out nor copied.
 
+- **Pass plain text directly.** Each paragraph follows its own writing
+  direction, even if the conversation runs the other way. Wrapping the
+  whole reply in `<bdi>` would isolate the text from its caret. With rich
+  content, put `dir="auto"` on the paragraph that holds both.
 - **Put rendered Markdown in `.ghost-prose`.** The caret then stands at the end
   of the last paragraph, heading or list item. After a code block or a table
   there is none. Leave no loose text after the prose block: the caret would stay
