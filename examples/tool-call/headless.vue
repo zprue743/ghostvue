@@ -46,7 +46,7 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
 .tool-call-headless {
   border-inline-start: 0.25rem solid currentcolor;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
   grid-template-columns: minmax(0, 1fr);
   max-inline-size: 32rem;
   padding-inline-start: 1rem;
@@ -56,20 +56,63 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   border-inline-start-style: dashed;
 }
 
-.tool-call-headless :deep([data-part='trigger']) {
+.tool-call-headless :deep(button) {
   background: none;
-  border: 0;
+  border: 1px solid currentcolor;
+  border-radius: 0.375rem;
   color: inherit;
-  display: flex;
   font: inherit;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 0.625rem;
+}
+
+.tool-call-headless :deep(:focus-visible) {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+}
+
+.tool-call-headless :deep([data-part='trigger']) {
+  align-items: center;
+  border: 0;
+  display: grid;
   font-weight: 600;
-  gap: 1rem;
-  justify-content: space-between;
-  padding: 0.25rem 0;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  overflow-wrap: anywhere;
+  padding: 0;
+  text-align: start;
 }
 
 .tool-call-headless :deep([data-part='status']) {
+  font-size: 0.875rem;
   font-weight: 400;
+  text-align: end;
+}
+
+.tool-call-headless :deep([data-part='header']) {
+  justify-content: space-between;
+}
+
+.tool-call-headless :deep([data-part='viewport']) {
+  margin-block: 0.5rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tool-call-headless label {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  margin-inline-end: auto;
+  min-block-size: 44px;
+}
+
+/* Keep both decisions on the same row below the option on a small screen. */
+@media (max-width: 36rem) {
+  .tool-call-headless label {
+    flex-basis: 100%;
+  }
 }
 
 .tool-call-headless :deep([data-part='header']),
@@ -77,6 +120,6 @@ function decide({ decision }: GhostToolCallDecideEvent): void {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 </style>

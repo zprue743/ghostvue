@@ -39,6 +39,31 @@ async function expectNoViolations(page: Page, label: string): Promise<void> {
 }
 
 test.describe('GhostToolCall', () => {
+  test('keeps the custom approval and the settled trigger large enough to tap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'tool-call/headless',
+    )
+    const checkbox = preview.getByRole('checkbox', { name: 'Always allow' })
+    await checkbox.press('Space')
+    await expect(checkbox).toBeChecked()
+    const targets = preview.locator('button, label')
+    for (const target of await targets.all()) {
+      expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    }
+    await preview.getByRole('button', { name: 'Do not send' }).press('Enter')
+    await expect(details(preview)).toBeFocused()
+    await expect(details(preview)).toHaveAccessibleName(/Rejected/)
+    expect(
+      (await details(preview).boundingBox())?.height,
+    ).toBeGreaterThanOrEqual(44)
+  })
+
   test('keeps tool headers readable beside the avatar and fits decisions on touch screens', async ({
     page,
     playgroundUrl,
