@@ -32,46 +32,42 @@ function toggleAll(): void {
 </script>
 
 <template>
-  <div class="reasoning-history">
+  <div
+    class="reasoning-history"
+    style="
+      display: grid;
+      gap: var(--ghost-space-gap-md);
+      max-inline-size: 36rem;
+      justify-items: start;
+    "
+  >
     <GhostButton size="sm" variant="outline" tone="neutral" @click="toggleAll">
       {{ allOpen ? 'Collapse all' : 'Expand all' }}
     </GhostButton>
     <article v-for="reply in replies" :key="reply.id">
       <GhostReasoning v-model:open="reply.open">
         <template #label>Worked for {{ reply.seconds }} seconds</template>
-        <ul class="reasoning-history__steps">
-          <li v-for="step in reply.steps" :key="step">{{ step }}</li>
+        <ul
+          class="reasoning-history__steps"
+          style="
+            display: grid;
+            gap: var(--ghost-space-gap-xs);
+            list-style: none;
+            margin: 0;
+            padding: 0;
+          "
+        >
+          <li v-for="step in reply.steps" :key="step" style="margin: 0">
+            {{ step }}
+          </li>
         </ul>
       </GhostReasoning>
-      <p class="reasoning-history__text">
+      <p
+        class="reasoning-history__text"
+        style="margin: var(--ghost-space-gap-xs) 0 0"
+      >
         <bdi>{{ reply.text }}</bdi>
       </p>
     </article>
   </div>
 </template>
-
-<style scoped>
-.reasoning-history {
-  display: grid;
-  gap: var(--ghost-space-gap-md);
-  justify-items: start;
-  max-inline-size: 36rem;
-}
-
-.reasoning-history__steps {
-  display: grid;
-  gap: var(--ghost-space-gap-xs);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.reasoning-history__steps > li,
-.reasoning-history__text {
-  margin: 0;
-}
-
-.reasoning-history__text {
-  margin-block-start: var(--ghost-space-gap-xs);
-}
-</style>
