@@ -120,14 +120,20 @@ function send({ text, files }: GhostPromptComposerDraft): void {
       "
       aria-label="Sent"
     >
-      <li v-for="(message, index) in sent" :key="index">
+      <li
+        v-for="(message, index) in sent"
+        :key="index"
+        style="display: grid; margin: 0"
+      >
         <span
           class="composer-mentions__text"
           style="overflow-wrap: anywhere; white-space: pre-wrap"
           dir="auto"
           >{{ message.text }}</span
         >
-        <span class="composer-mentions__details"
+        <span
+          class="composer-mentions__details"
+          style="color: var(--ghost-text-muted); overflow-wrap: anywhere"
           ><bdi>{{ message.details }}</bdi></span
         >
       </li>
@@ -165,7 +171,18 @@ function send({ text, files }: GhostPromptComposerDraft): void {
           enterkeyhint="send"
         />
         <GhostMentionContent>
-          <p v-if="loading" class="composer-mentions__loading">Searching</p>
+          <p
+            v-if="loading"
+            class="composer-mentions__loading"
+            style="
+              margin: 0;
+              color: var(--ghost-text-muted);
+              overflow-wrap: anywhere;
+              padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
+            "
+          >
+            Searching
+          </p>
           <GhostMentionOption
             v-for="{ id, name, insertText } in suggestions"
             :key="id"
@@ -212,21 +229,3 @@ function send({ text, files }: GhostPromptComposerDraft): void {
     </GhostPromptComposer>
   </div>
 </template>
-
-<style scoped>
-ol > li {
-  display: grid;
-  margin: 0;
-}
-
-.composer-mentions__details,
-.composer-mentions__loading {
-  color: var(--ghost-text-muted);
-  overflow-wrap: anywhere;
-}
-
-.composer-mentions__loading {
-  margin: 0;
-  padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
-}
-</style>

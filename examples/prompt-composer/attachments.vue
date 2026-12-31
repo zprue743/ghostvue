@@ -119,7 +119,15 @@ function send(draft: GhostPromptComposerDraft): void {
             :key="entry.id"
             :file="entry.file"
           >
-            <div>
+            <!-- Keep each file and its outcome together beside the actions. -->
+            <div
+              style="
+                display: grid;
+                flex: 1 1 min-content;
+                min-inline-size: 0;
+                overflow-wrap: anywhere;
+              "
+            >
               <span dir="auto">{{ entry.file.name }}</span>
               <span
                 v-if="uploads.get(entry.file) === 'uploading'"
@@ -216,14 +224,6 @@ function send(draft: GhostPromptComposerDraft): void {
 .composer-files__note,
 .composer-files__waiting {
   color: var(--ghost-text-muted);
-}
-
-/* Keep the filename and the outcome together, leaving room for both actions. */
-.composer-files__drop div {
-  display: grid;
-  flex: 1 1 min-content;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .composer-files__drop strong,
