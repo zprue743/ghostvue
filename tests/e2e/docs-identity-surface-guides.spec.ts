@@ -308,7 +308,8 @@ const guides: Guide[] = [
       'role="status"',
       'appearance="button"',
       '@click="deploy"',
-      'as="a" href="#deployment-guide"',
+      'as="a"',
+      'href="#deployment-guide"',
     ],
   },
   {

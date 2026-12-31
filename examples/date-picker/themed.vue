@@ -21,7 +21,7 @@ const today = new CalendarDate(2026, 11, 17)
 </script>
 
 <template>
-  <div class="ghost-theme date-picker-themed">
+  <div class="date-picker-themed">
     <div
       class="date-picker-themed__group"
       role="group"
