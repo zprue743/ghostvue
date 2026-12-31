@@ -215,12 +215,8 @@
         "description": "Thumb color on the danger on-track."
       },
       {
-        "name": "--ghost-action-disabled-bg",
-        "description": "Disabled track fill."
-      },
-      {
-        "name": "--ghost-action-disabled-fg",
-        "description": "Disabled thumb color."
+        "name": "--ghost-action-disabled-opacity",
+        "description": "Opacity of the track and thumb of a disabled switch."
       },
       {
         "name": "--ghost-gradient-action-primary",

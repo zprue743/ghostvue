@@ -93,8 +93,8 @@ tokens that alias them.
 | `action.danger.gradient.from` | `--ghost-action-danger-gradient-from` | color | `#b91c1c` | `#f87171` | Danger action gradient start. Must meet WCAG AA with action.danger.fg. |
 | `action.danger.gradient.to` | `--ghost-action-danger-gradient-to` | color | `#b91c1c` | `#f87171` | Danger action gradient end. Single-hue default; must meet WCAG AA with action.danger.fg. |
 | `action.danger.spotlight` | `--ghost-action-danger-spotlight` | color | `#000000` | `#ffffff` | Spotlight glow on a solid danger button. Differs from the fill and keeps action.danger.fg readable. |
-| `action.disabled.bg` | `--ghost-action-disabled-bg` | color | `#d9dee6` | `#464b50` | Unavailable action background. Desaturated; still meets WCAG AA with action.disabled.fg. |
-| `action.disabled.border` | `--ghost-action-disabled-border` | color | `#bcc4d1` | `#60666e` | Unavailable action border. |
+| `action.disabled.bg` | `--ghost-action-disabled-bg` | color | `#d9dee6` | `#2e3135` | Unavailable action background. Desaturated; still meets WCAG AA with action.disabled.fg. |
+| `action.disabled.border` | `--ghost-action-disabled-border` | color | `#bcc4d1` | `#464b50` | Unavailable action border. |
 | `action.disabled.fg` | `--ghost-action-disabled-fg` | color | `#334155` | `#d3dce7` | Unavailable action foreground. Reduced emphasis, still legible. |
 | `action.disabled.opacity` | `--ghost-action-disabled-opacity` | number | `0.55` | `0.55` | Shared unavailable-state opacity. GhostButton uses dedicated disabled colors instead of fading the rest tone. |
 | `action.duration` | `--ghost-action-duration` | duration | `120ms` | `120ms` | Action color and opacity transition duration. |

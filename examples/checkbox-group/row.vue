@@ -36,7 +36,7 @@ const shown = ref<string[]>(['open', 'review'])
  * group puts `class` on its inner fieldset, so reach it with :deep().
  */
 .filter :deep(.filter__row) {
-  column-gap: var(--ghost-space-gap-lg);
+  column-gap: calc(var(--ghost-space-gap-lg) + var(--ghost-space-gap-md));
   flex-flow: row wrap;
 }
 
