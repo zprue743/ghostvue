@@ -78,6 +78,7 @@ import {
 } from './use-scheduler-controller'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 /*
  * Headless GhostScheduler (docs/components/scheduler-spec.md). App-owned,
@@ -1584,6 +1585,7 @@ defineExpose<SchedulerExposed>({
                 </GhostFieldControl>
                 <GhostDatePickerTrigger :aria-label="text.datePickerTrigger" />
                 <GhostDatePickerContent
+                  :offset="BUILT_IN_POPUP_OFFSET"
                   :aria-label="text.datePickerDialog"
                   :close-label="text.datePickerClose"
                   :portal-to="portalTo"

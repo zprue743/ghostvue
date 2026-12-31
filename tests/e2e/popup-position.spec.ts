@@ -49,6 +49,22 @@ const parts: Popup[] = [
   { kind: 'tooltip', edge: 'center', side: 'top', open: hover },
 ]
 
+/** Components that draw both the trigger and the popup. */
+const builtIn: Popup[] = [
+  {
+    kind: 'breadcrumb',
+    edge: 'start',
+    anchor: 'button.ghost-breadcrumb-ellipsis',
+    open: (page) => page.locator('button.ghost-breadcrumb-ellipsis').click(),
+  },
+  {
+    kind: 'citation',
+    edge: 'center',
+    anchor: '.popup-position a',
+    open: (page) => page.locator('.popup-position a').hover(),
+  },
+]
+
 async function openPopup(
   page: Page,
   playgroundUrl: string,
@@ -117,7 +133,7 @@ function expectPosition(
   }
 }
 
-for (const popup of parts) {
+for (const popup of [...parts, ...builtIn]) {
   test.describe(`${popup.kind} popup`, () => {
     const { anchor = ANCHOR, kind, side = 'bottom' } = popup
     const isText = kind === 'mention'
@@ -154,6 +170,80 @@ for (const popup of parts) {
   })
 }
 
+/** The components with an editor that draws lists and calendars itself. */
+const editors = [
+  {
+    name: 'board move dialog',
+    path: '/board-recipe.html',
+    open: async (page: Page) => {
+      await page
+        .getByRole('button', { name: /^Move to…/ })
+        .first()
+        .click()
+      await page.getByRole('dialog').getByRole('combobox').first().click()
+    },
+    anchor: '[role="dialog"] .ghost-select-trigger',
+  },
+  {
+    name: 'query builder list',
+    path: '/query-builder-recipe.html',
+    open: (page: Page) => page.getByRole('combobox').first().click(),
+    anchor: '[role="combobox"]',
+  },
+  {
+    name: 'query builder calendar',
+    path: '/query-builder-recipe.html?dates',
+    open: (page: Page) =>
+      page.locator('.ghost-date-picker-trigger').first().click(),
+    anchor: '.ghost-date-picker-input',
+  },
+  {
+    name: 'Gantt editor calendar',
+    path: '/gantt-recipe.html',
+    open: async (page: Page) => {
+      await page
+        .getByRole('button', { name: /^Edit dates/ })
+        .first()
+        .click()
+      await page.locator('[data-gantt-field="start"] button').click()
+    },
+    anchor: '[data-gantt-field="start"] input',
+  },
+  {
+    name: 'Scheduler editor calendar',
+    path: '/scheduler-recipe.html',
+    open: async (page: Page) => {
+      await page
+        .getByRole('button', { name: /^Reschedule/ })
+        .first()
+        .click()
+      await page.getByRole('button', { name: 'Choose date' }).click()
+    },
+    anchor: '[role="dialog"] .ghost-date-picker-input',
+  },
+]
+
+for (const { anchor, name, open, path } of editors) {
+  test(`the ${name} opens 6px from its field on the start edge`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(new URL(path, playgroundUrl).href)
+    await open(page)
+    const content = page.locator('[data-placement]')
+    await expect(content).toBeVisible()
+    await waitForAnimationsToSettle(page, '[data-placement]')
+    const placement = (await content.getAttribute('data-placement')) ?? ''
+    expect(placement).toMatch(/-start$/)
+    expectPosition(
+      await measure(page.locator(anchor).first(), content),
+      { edge: 'start', kind: name },
+      placement.startsWith('top') ? 'top' : 'bottom',
+      'ltr',
+    )
+  })
+}
+
 test('a mention list is 6px further away than one with no distance', async ({
   page,
   playgroundUrl,
@@ -172,12 +262,14 @@ test('a mention list is 6px further away than one with no distance', async ({
   }
 })
 
-for (const kind of ['hover-card', 'tooltip']) {
+for (const kind of ['hover-card', 'tooltip', 'citation']) {
   test(`the ${kind} stays open while the pointer crosses the distance slowly`, async ({
     page,
     playgroundUrl,
   }) => {
-    const popup = parts.find((entry) => entry.kind === kind) as Popup
+    const popup = [...parts, ...builtIn].find(
+      (entry) => entry.kind === kind,
+    ) as Popup
     const content = await openPopup(page, playgroundUrl, popup)
     const { from, to } = await measure(
       page.locator(popup.anchor ?? ANCHOR),

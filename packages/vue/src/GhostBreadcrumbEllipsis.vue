@@ -11,6 +11,7 @@ import {
 } from './ghost-breadcrumb'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { isNavigationClick } from './ghost-navigation-shell'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 defineOptions({ inheritAttrs: false })
 
@@ -90,6 +91,8 @@ defineExpose<GhostBreadcrumbEllipsisExposed>({
       <!-- With a router no page load would put the list away. -->
       <GhostPopoverContent
         class="ghost-breadcrumb-ellipsis-content"
+        placement="bottom-start"
+        :offset="BUILT_IN_POPUP_OFFSET"
         v-bind="themedMarker"
         @click="isNavigationClick($event) && close()"
       >

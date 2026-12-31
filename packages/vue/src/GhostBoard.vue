@@ -51,6 +51,7 @@ import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useBoardController, type BoardField } from './use-board-controller'
 import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 /*
  * Headless GhostBoard (docs/components/board-spec.md). App-owned columns
@@ -771,6 +772,8 @@ defineExpose<BoardExposed>({
                   <GhostSelectValue />
                 </GhostSelectTrigger>
                 <GhostSelectContent
+                  placement="bottom-start"
+                  :offset="BUILT_IN_POPUP_OFFSET"
                   :portal-to="portalTo"
                   :data-board-list="field.name"
                 >
@@ -811,6 +814,8 @@ defineExpose<BoardExposed>({
                   }}</GhostSelectValue>
                 </GhostSelectTrigger>
                 <GhostSelectContent
+                  placement="bottom-start"
+                  :offset="BUILT_IN_POPUP_OFFSET"
                   :portal-to="portalTo"
                   data-board-list="position"
                 >

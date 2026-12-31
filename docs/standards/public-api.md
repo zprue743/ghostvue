@@ -402,6 +402,9 @@ prop. Before 0.12.0 the themed distance was 0px in most components and 4px in th
 - `offset` and `placement` on the content part win, `:offset="0"` too. `undefined` means the default.
 - When the popup flips to the other side it keeps the distance.
 - The defaults are the theme's. Headless parts keep theirs, because their app draws the trigger and its ring.
+- Components that draw both the trigger and the popup use the same distance and edge, also without a theme: the hidden
+  levels of a breadcrumb, the preview of a citation, and the lists and calendars in the board, the query builder, the
+  Gantt and the Scheduler.
 - Context menus open at the pointer, and submenus beside their item. Both stay as they are. So does the navigation menu, whose
   panel belongs to its bar.
 - Each specification of these families has a line with the default.

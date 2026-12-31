@@ -19,6 +19,7 @@ import {
   queryNodeDomIds,
   useQueryEditorSeed,
 } from './query-builder-context'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 import {
   isOfferedQueryField,
   isValuelessQueryOperator,
@@ -278,7 +279,11 @@ function onOperator(value: string | undefined): void {
           >
             <GhostSelectValue />
           </GhostSelectTrigger>
-          <GhostSelectContent class="ghost-query-builder-listbox">
+          <GhostSelectContent
+            placement="bottom-start"
+            :offset="BUILT_IN_POPUP_OFFSET"
+            class="ghost-query-builder-listbox"
+          >
             <!-- A stored unavailable field stays selected but cannot be picked again. -->
             <GhostSelectOption
               v-if="unavailable && rule.field !== null"
@@ -325,7 +330,11 @@ function onOperator(value: string | undefined): void {
             >
               <GhostSelectValue />
             </GhostSelectTrigger>
-            <GhostSelectContent class="ghost-query-builder-listbox">
+            <GhostSelectContent
+              placement="bottom-start"
+              :offset="BUILT_IN_POPUP_OFFSET"
+              class="ghost-query-builder-listbox"
+            >
               <GhostSelectOption
                 v-for="operator in operators"
                 :key="operator"

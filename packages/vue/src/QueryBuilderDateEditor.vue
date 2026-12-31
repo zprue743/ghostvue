@@ -13,6 +13,7 @@ import GhostDatePickerInput from './GhostDatePickerInput.vue'
 import GhostDatePickerTrigger from './GhostDatePickerTrigger.vue'
 import { useQueryRuleEditor } from './query-builder-context'
 import { QueryBuilderPendingProbe } from './query-builder-pending-probe'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 /*
  * Date value editor (spec §Composition): a GhostDatePicker for `on`,
@@ -163,7 +164,10 @@ const reporters = {
         :id="`${editor.controlProps.value.id}-calendar`"
         :aria-describedby="editor.ids.value.valueStartLabel"
       />
-      <GhostDatePickerContent class="ghost-query-builder-calendar" />
+      <GhostDatePickerContent
+        :offset="BUILT_IN_POPUP_OFFSET"
+        class="ghost-query-builder-calendar"
+      />
       <QueryBuilderPendingProbe
         :message="pendingMessage(pending, errors)"
         :report="reporters.start"
@@ -190,7 +194,10 @@ const reporters = {
         :id="`${editor.ids.value.valueEnd}-calendar`"
         :aria-describedby="editor.ids.value.valueEndLabel"
       />
-      <GhostDatePickerContent class="ghost-query-builder-calendar" />
+      <GhostDatePickerContent
+        :offset="BUILT_IN_POPUP_OFFSET"
+        class="ghost-query-builder-calendar"
+      />
       <QueryBuilderPendingProbe
         :message="pendingMessage(pending, errors)"
         :report="reporters.end"
@@ -213,7 +220,10 @@ const reporters = {
       :aria-describedby="editor.controlProps.value['aria-describedby']"
     />
     <GhostDatePickerTrigger :id="`${editor.controlProps.value.id}-calendar`" />
-    <GhostDatePickerContent class="ghost-query-builder-calendar" />
+    <GhostDatePickerContent
+      :offset="BUILT_IN_POPUP_OFFSET"
+      class="ghost-query-builder-calendar"
+    />
     <QueryBuilderPendingProbe
       :message="pendingMessage(pending, errors)"
       :report="reporters.single"

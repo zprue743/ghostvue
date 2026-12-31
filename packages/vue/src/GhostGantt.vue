@@ -40,6 +40,7 @@ import {
 } from './use-gantt-controller'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 /*
  * Headless GhostGantt (docs/components/gantt-spec.md): a `treegrid` whose
@@ -1000,7 +1001,10 @@ defineExpose<GanttExposed>({
                   "
                 />
                 <GhostDatePickerTrigger />
-                <GhostDatePickerContent :portal-to="portalTo" />
+                <GhostDatePickerContent
+                  :offset="BUILT_IN_POPUP_OFFSET"
+                  :portal-to="portalTo"
+                />
               </template>
             </GhostDatePicker>
             <span

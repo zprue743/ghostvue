@@ -26,6 +26,7 @@ import GhostHoverCard from './GhostHoverCard.vue'
 import GhostHoverCardContent from './GhostHoverCardContent.vue'
 import GhostHoverCardTrigger from './GhostHoverCardTrigger.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { BUILT_IN_POPUP_OFFSET } from './popup-position'
 
 defineOptions({ inheritAttrs: false })
 
@@ -167,7 +168,7 @@ defineExpose<GhostCitationExposed>({
     <GhostHoverCardContent
       v-if="hasPreview"
       class="ghost-citation-preview"
-      :offset="8"
+      :offset="BUILT_IN_POPUP_OFFSET"
       :shift="{ padding: 8 }"
       v-bind="previewAttrs"
     >
