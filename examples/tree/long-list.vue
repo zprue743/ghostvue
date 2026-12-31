@@ -93,9 +93,11 @@ async function showFile(path: string) {
         :items="entries"
       >
         <GhostTreeTrigger>
-          <span class="project__mark" aria-hidden="true" :data-open="expanded">
-            {{ expandable ? '›' : '' }}
-          </span>
+          <span
+            class="project__mark"
+            aria-hidden="true"
+            :data-open="expandable ? expanded : undefined"
+          ></span>
           <span class="project__name">{{ item.label }}</span>
           <span v-if="item.size" class="project__size">{{ item.size }}</span>
         </GhostTreeTrigger>
@@ -150,13 +152,26 @@ async function showFile(path: string) {
 }
 
 .project__mark {
+  block-size: var(--ghost-action-icon-size);
   flex: none;
-  inline-size: 1rem;
-  text-align: center;
+  inline-size: var(--ghost-action-icon-size);
+}
+
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.project__mark[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .project__mark[data-open] {
+  rotate: 90deg;
 }
 
 .project__mark[data-open='true'] {
-  rotate: 90deg;
+  rotate: 0deg;
 }
 
 .project__name {

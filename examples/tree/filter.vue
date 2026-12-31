@@ -130,9 +130,8 @@ const status = computed(() => {
           <span
             class="settings-pages__mark"
             aria-hidden="true"
-            :data-open="areaOpen"
-            >{{ area.children ? '›' : '' }}</span
-          >
+            :data-open="area.children ? areaOpen : undefined"
+          ></span>
           {{ area.label }}
         </GhostTreeTrigger>
         <GhostTreeGroup v-if="area.children">
@@ -146,9 +145,8 @@ const status = computed(() => {
               <span
                 class="settings-pages__mark"
                 aria-hidden="true"
-                :data-open="topicOpen"
-                >{{ topic.children ? '›' : '' }}</span
-              >
+                :data-open="topic.children ? topicOpen : undefined"
+              ></span>
               {{ topic.label }}
             </GhostTreeTrigger>
             <GhostTreeGroup v-if="topic.children">
@@ -181,13 +179,26 @@ const status = computed(() => {
 }
 
 .settings-pages__mark {
+  block-size: var(--ghost-action-icon-size);
   flex: none;
-  inline-size: 1rem;
-  text-align: center;
+  inline-size: var(--ghost-action-icon-size);
+}
+
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.settings-pages__mark[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .settings-pages__mark[data-open] {
+  rotate: 90deg;
 }
 
 .settings-pages__mark[data-open='true'] {
-  rotate: 90deg;
+  rotate: 0deg;
 }
 
 .settings-pages__status {

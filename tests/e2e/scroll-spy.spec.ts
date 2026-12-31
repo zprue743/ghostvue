@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
+import { waitForExamplePreview } from '../support/examples'
 import { playgroundTest } from '../support/playground'
 
 test.describe('GhostScrollSpy', () => {
@@ -167,6 +168,58 @@ for (const fontSize of [undefined, '24px']) {
           await expect(active).toHaveText([marked], { timeout: 500 })
         }).toPass({ timeout: 5000 })
         await expectVisibleHeading(title)
+      }
+    },
+  )
+}
+
+for (const forcedColors of ['none', 'active'] as const) {
+  playgroundTest(
+    `a mark on the line shows the current section and no link changes width, forced colors ${forcedColors}`,
+    async ({ page, playgroundUrl }) => {
+      await page.emulateMedia({ forcedColors, reducedMotion: 'reduce' })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'scroll-spy/themed',
+      )
+      const rail = preview.getByRole('navigation', { name: 'Article sections' })
+      const measure = () =>
+        rail.evaluate((root) => {
+          const line = getComputedStyle(root)
+          return [...root.querySelectorAll('a')].map((link) => {
+            const mark = getComputedStyle(link, '::before')
+            const marked = mark.content !== 'none'
+            return {
+              width: link.getBoundingClientRect().width,
+              // From the outer edge of the line to that of the mark.
+              gap: marked
+                ? link.getBoundingClientRect().left +
+                  Number.parseFloat(mark.left) -
+                  root.getBoundingClientRect().left
+                : null,
+              visible:
+                marked &&
+                mark.backgroundColor !== line.borderInlineStartColor &&
+                Number.parseFloat(mark.width) >
+                  Number.parseFloat(line.borderInlineStartWidth),
+              current: link.getAttribute('aria-current') === 'location',
+            }
+          })
+        })
+
+      const widths = (await measure()).map(({ width }) => width)
+      for (const name of ['Ramp up traffic', 'Clean up the flag']) {
+        const link = rail.getByRole('link', { name })
+        await link.click()
+        await expect(link).toHaveAttribute('aria-current', 'location')
+        const links = await measure()
+        expect(links.map(({ width }) => width)).toEqual(widths)
+        expect(links.filter(({ current }) => current)).toHaveLength(1)
+        for (const { current, visible, gap } of links) {
+          expect(visible).toBe(current)
+          expect(gap).toBe(current ? 0 : null)
+        }
       }
     },
   )

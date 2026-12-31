@@ -512,3 +512,49 @@ test('GhostInlineAlert live example mounts alert and keeps retry focusable', asy
     await playground.close()
   }
 })
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`a ghost action lines up with the text above it in ${dir}`, async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(
+        `${playground.url}/examples.html?id=inline-alert/status-tones`,
+      )
+      const action = page.getByRole('button', { name: 'View uptime report' })
+      await expect(action).toBeVisible()
+      await page.evaluate((value) => {
+        document.documentElement.dir = value
+      }, dir)
+      const starts = await action.evaluate((button, rtl) => {
+        const alert = button.closest('.ghost-inline-alert')
+        const message = alert?.querySelector('[data-part="message"]')
+        if (!alert || !message) throw new Error('Expected an alert message')
+        const textStart = (element: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0)
+          return rtl
+            ? -Math.max(...lines.map((line) => line.right))
+            : Math.min(...lines.map((line) => line.left))
+        }
+        const edge = (element: Element) => {
+          const box = element.getBoundingClientRect()
+          return rtl ? -box.right : box.left
+        }
+        return {
+          label: textStart(button),
+          message: textStart(message),
+          button: edge(button),
+          alert: edge(alert),
+        }
+      }, dir === 'rtl')
+      expect(Math.abs(starts.label - starts.message)).toBeLessThan(1)
+      // The hover fill does not reach over the edge of the alert.
+      expect(starts.button).toBeGreaterThanOrEqual(starts.alert)
+    } finally {
+      await playground.close()
+    }
+  })
+}

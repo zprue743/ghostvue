@@ -169,8 +169,7 @@ function onKeydown(event: KeyboardEvent) {
             class="roadmap-order__mark"
             aria-hidden="true"
             :data-open="expanded"
-            >›</span
-          >
+          ></span>
           {{ phase.label }}
         </GhostTreeTrigger>
         <GhostTreeGroup>
@@ -215,13 +214,26 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .roadmap-order__mark {
+  block-size: var(--ghost-action-icon-size);
   flex: none;
-  inline-size: 1rem;
-  text-align: center;
+  inline-size: var(--ghost-action-icon-size);
+}
+
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.roadmap-order__mark[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .roadmap-order__mark[data-open] {
+  rotate: 90deg;
 }
 
 .roadmap-order__mark[data-open='true'] {
-  rotate: 90deg;
+  rotate: 0deg;
 }
 
 .roadmap-order__status {

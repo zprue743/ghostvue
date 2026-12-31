@@ -111,6 +111,46 @@ test.describe('GhostTreeSelect @component:GhostTreeSelect', () => {
     await expect(preview.getByRole('status')).toHaveText('Saved: storage')
   })
 
+  test('only the element with focus shows a ring @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await load(page, playgroundUrl, 'tree-select/server-search')
+    const field = fieldIn(preview, 'Office')
+    /** What has a ring: the field, the search, or the value of a row. */
+    const rings = () =>
+      page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            '.ghost-tree-select-trigger, .ghost-tree-select-content :is(input, .ghost-tree-trigger)',
+          ),
+        ]
+          .filter(
+            (element) => getComputedStyle(element).outlineStyle !== 'none',
+          )
+          .map(
+            (element) =>
+              element
+                .closest('[data-ghost-tree-value]')
+                ?.getAttribute('data-ghost-tree-value') ??
+              element.getAttribute('data-part'),
+          ),
+      )
+
+    await field.click()
+    await expect(searchOf(page)).toBeFocused()
+    await expect.poll(rings).toEqual(['search'])
+    await page.keyboard.press('Escape')
+    await expect(field).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(searchOf(page)).toBeFocused()
+    await expect.poll(rings).toEqual(['search'])
+    await page.keyboard.press('ArrowDown')
+    const [first = ''] = await shown(page)
+    await expect(itemOf(page, first)).toBeFocused()
+    await expect.poll(rings).toEqual([first])
+  })
+
   test('every documented key opens the field @cross-browser', async ({
     page,
     playgroundUrl,

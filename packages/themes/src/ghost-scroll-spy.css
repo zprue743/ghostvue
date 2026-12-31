@@ -36,16 +36,45 @@
     /* Small control height; the token floors to 44px on coarse pointers. */
     min-block-size: var(--ghost-control-size-sm-min);
     padding-inline: var(--ghost-space-gap-sm);
+    position: relative;
+    font-size: var(--ghost-type-size-md);
+    line-height: var(--ghost-type-line-snug);
     color: var(--ghost-text-muted);
     text-decoration: none;
     border-radius: var(--ghost-radius-md);
   }
 
-  :where(.ghost-theme) .ghost-scroll-spy-link[data-state='active'],
-  :where(.ghost-themed-scope) .ghost-scroll-spy-link[data-state='active'],
-  :where(.ghost-scroll-spy-link[data-themed][data-state='active']) {
+  :where(.ghost-theme) .ghost-scroll-spy-link:is(:hover, [data-state='active']),
+  :where(.ghost-themed-scope)
+    .ghost-scroll-spy-link:is(:hover, [data-state='active']),
+  :where(
+    .ghost-scroll-spy-link[data-themed]:is(:hover, [data-state='active'])
+  ) {
     color: var(--ghost-text-default);
-    font-weight: 600;
+  }
+
+  /*
+   * The current section is marked on the line at the start edge. Bolder text
+   * would change the width of the link, and of the rail, while one scrolls.
+   * Only a link inside the themed root has that line beside it.
+   */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-scroll-spy,
+      .ghost-scroll-spy[data-themed]
+    )
+    :where(.ghost-scroll-spy-link[data-state='active'])::before {
+    background-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
+    content: '';
+    inline-size: var(--ghost-focus-ring-width);
+    inset-block: 0;
+    /* Over the root's inline padding and its line. */
+    inset-inline-start: calc(
+      -1 * (var(--ghost-space-gap-md) + var(--ghost-border-hairline-width))
+    );
+    position: absolute;
   }
 
   :where(.ghost-theme) .ghost-scroll-spy-link:focus-visible,
@@ -64,6 +93,16 @@
   }
 
   @media (forced-colors: active) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-scroll-spy,
+        .ghost-scroll-spy[data-themed]
+      )
+      :where(.ghost-scroll-spy-link[data-state='active'])::before {
+      background-color: Highlight;
+      /* Text and line have one color here, so the mark needs to be heavier. */
+      inline-size: calc(var(--ghost-focus-ring-width) * 2);
+    }
+
     :where(.ghost-theme) .ghost-scroll-spy-link:focus-visible,
     :where(.ghost-themed-scope) .ghost-scroll-spy-link:focus-visible,
     :where(.ghost-scroll-spy-link[data-themed]:focus-visible) {

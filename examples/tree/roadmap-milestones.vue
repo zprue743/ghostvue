@@ -336,7 +336,7 @@ const laneIdPrefix = useId()
                   {{ `${lane.name}, ${plural(lane.count)}` }}
                 </GhostVisuallyHidden>
                 <span class="roadmap-tree__row" aria-hidden="true">
-                  <span class="chevron" :data-open="laneOpen">›</span>
+                  <span class="chevron" :data-open="laneOpen"></span>
                   <span class="roadmap-tree__name">{{ lane.name }}</span>
                   {{ ' ' }}
                   <span class="roadmap-tree__meta">
@@ -389,7 +389,7 @@ const laneIdPrefix = useId()
                         {{ `Undated, ${plural(lane.undated.length)}` }}
                       </GhostVisuallyHidden>
                       <span class="roadmap-tree__row" aria-hidden="true">
-                        <span class="chevron" :data-open="undatedOpen">›</span>
+                        <span class="chevron" :data-open="undatedOpen"></span>
                         <span class="roadmap-tree__name">Undated</span>
                         {{ ' ' }}
                         <span class="roadmap-tree__meta">
@@ -655,18 +655,26 @@ const laneIdPrefix = useId()
 
 .chevron,
 .chevron-spacer {
-  display: inline-flex;
+  block-size: var(--ghost-action-icon-size);
   flex: none;
-  inline-size: 1rem;
-  justify-content: center;
+  inline-size: var(--ghost-action-icon-size);
 }
 
-.chevron[data-open='true'] {
+/* The chevron of the themed selects, turned to the inline end while closed. */
+.chevron[data-open] {
+  background: currentcolor;
+  clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  /* Forced colors replace backgrounds, and this one is the mark. */
+  forced-color-adjust: none;
+  rotate: -90deg;
+}
+
+[data-dir='rtl'] .chevron[data-open] {
   rotate: 90deg;
 }
 
-.roadmap-tree[data-dir='rtl'] .chevron:not([data-open='true']) {
-  scale: -1 1;
+.chevron[data-open='true'] {
+  rotate: 0deg;
 }
 
 .roadmap-tree__row {

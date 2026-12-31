@@ -64,6 +64,85 @@
     user-select: none;
   }
 
+  /* The look of a checked GhostSelect option: a fill, and a bar at the start. */
+  :where(
+    .ghost-theme
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-themed-scope
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
+    .ghost-theme
+      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+    .ghost-themed-scope
+      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+    .ghost-tree-item[data-themed][data-selected]:not(
+        :has(> .ghost-tree-trigger)
+      )
+  ) {
+    --_ghost-tree-row-fill: var(--ghost-surface-muted-bg);
+
+    background-color: var(--_ghost-tree-row-fill);
+    font-weight: var(--ghost-type-weight-medium);
+    position: relative;
+  }
+
+  /*
+   * The bar sits in the row's padding at the edge of the tree, on every level,
+   * and moves no text. The fill alone is nearly the gray of the hover tint.
+   */
+  :where(
+    .ghost-theme
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-themed-scope
+      .ghost-tree-item
+      > .ghost-tree-trigger[data-selected]:not([data-checked]),
+    .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
+    .ghost-theme
+      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+    .ghost-themed-scope
+      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+    .ghost-tree-item[data-themed][data-selected]:not(
+        :has(> .ghost-tree-trigger)
+      )
+  )::before {
+    background-color: var(
+      --_ghost-accent-primary,
+      var(--ghost-action-primary-bg)
+    );
+    border-radius: var(--ghost-radius-pill);
+    content: '';
+    inline-size: var(--ghost-focus-ring-width);
+    inset-block: var(--ghost-space-inset-2xs);
+    inset-inline-start: var(--ghost-space-inset-2xs);
+    position: absolute;
+  }
+
+  /* A trigger inside the row, such as a chevron, is not a row of its own. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-trigger,
+      .ghost-tree-trigger[data-themed]
+    )
+    > :where(.ghost-tree-trigger) {
+    --_ghost-tree-row-fill: transparent;
+
+    background-color: transparent;
+  }
+
+  /* One bar for each item, also when it has two triggers side by side. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-trigger,
+      .ghost-tree-trigger[data-themed]
+    ):where(.ghost-tree-trigger > *, .ghost-tree-trigger + *)::before {
+    content: none;
+  }
+
+  /*
+   * Pointer feedback; disabled rows stay flat. The state layer goes over the
+   * row's own fill, so a selected row changes on hover too.
+   */
   :where(
     .ghost-theme
       .ghost-tree-item
@@ -87,28 +166,8 @@
     background-color: color-mix(
       in oklab,
       var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
-      transparent
+      var(--_ghost-tree-row-fill, transparent)
     );
-  }
-
-  :where(
-    .ghost-theme
-      .ghost-tree-item
-      > .ghost-tree-trigger[data-selected]:not([data-checked]),
-    .ghost-themed-scope
-      .ghost-tree-item
-      > .ghost-tree-trigger[data-selected]:not([data-checked]),
-    .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
-    .ghost-theme
-      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
-    .ghost-themed-scope
-      .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
-    .ghost-tree-item[data-themed][data-selected]:not(
-        :has(> .ghost-tree-trigger)
-      )
-  ) {
-    background-color: var(--ghost-surface-muted-bg);
-    font-weight: var(--ghost-type-weight-medium);
   }
 
   :where(
@@ -173,6 +232,14 @@
     :where(.ghost-tree-trigger:not([data-checked])) {
     background-color: transparent;
     font-weight: inherit;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-item[aria-checked],
+      .ghost-tree-item[data-themed][aria-checked]
+    )
+    > :where(.ghost-tree-trigger:not([data-checked]))::before {
+    content: none;
   }
 
   /*
@@ -321,6 +388,62 @@
     }
 
     :where(
+      .ghost-theme
+        .ghost-tree-item
+        > .ghost-tree-trigger[data-selected]:not([data-checked]),
+      .ghost-themed-scope
+        .ghost-tree-item
+        > .ghost-tree-trigger[data-selected]:not([data-checked]),
+      .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
+      .ghost-theme
+        .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+      .ghost-themed-scope
+        .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+      .ghost-tree-item[data-themed][data-selected]:not(
+          :has(> .ghost-tree-trigger)
+        )
+    )::before {
+      background-color: HighlightText;
+    }
+
+    /* The highlight is that of the row; it can be translucent. */
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-tree-trigger,
+        .ghost-tree-trigger[data-themed]
+      )
+      > :where(.ghost-tree-trigger) {
+      background-color: transparent;
+    }
+
+    /*
+     * The hover tint is replaced too. A thin outline in the row's text color
+     * stands in for it, and gives way to the thicker focus ring below.
+     */
+    :where(
+      .ghost-theme
+        .ghost-tree-item
+        > .ghost-tree-trigger:hover:not([data-disabled]),
+      .ghost-themed-scope
+        .ghost-tree-item
+        > .ghost-tree-trigger:hover:not([data-disabled]),
+      .ghost-tree-trigger[data-themed]:hover:not([data-disabled]),
+      .ghost-theme
+        .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover:not(
+          [data-disabled]
+        ),
+      .ghost-themed-scope
+        .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover:not(
+          [data-disabled]
+        ),
+      .ghost-tree-item[data-themed]:not(:has(> .ghost-tree-trigger)):hover:not(
+          [data-disabled]
+        )
+    ) {
+      outline: var(--ghost-border-hairline-width) solid currentColor;
+      outline-offset: calc(var(--ghost-border-hairline-width) * -1);
+    }
+
+    :where(
       .ghost-theme .ghost-tree-item:focus-visible > .ghost-tree-trigger,
       .ghost-themed-scope .ghost-tree-item:focus-visible > .ghost-tree-trigger,
       .ghost-tree-item[data-themed]:focus-visible > .ghost-tree-trigger,
@@ -332,7 +455,27 @@
           :has(> .ghost-tree-trigger)
         )
     ) {
-      outline-color: Highlight;
+      outline: var(--ghost-focus-ring-width) solid Highlight;
+      outline-offset: calc(var(--ghost-focus-ring-offset) * -1);
+    }
+
+    /*
+     * On a selected row both outlines have the color of its text, which can be
+     * the color around the row too, so they sit inside the highlight.
+     */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tree-item
+        > .ghost-tree-trigger[data-selected]:not([data-checked]),
+      .ghost-tree-trigger[data-themed][data-selected]:not([data-checked]),
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tree-item[data-selected]:not(:has(> .ghost-tree-trigger)),
+      .ghost-tree-item[data-themed][data-selected]:not(
+          :has(> .ghost-tree-trigger)
+        )
+    ) {
+      outline-color: HighlightText;
+      outline-offset: calc(var(--ghost-focus-ring-width) * -2);
     }
 
     :where(
