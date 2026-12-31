@@ -23,6 +23,8 @@
       var(--ghost-type-size-md) * var(--ghost-type-line-normal)
     );
 
+    /* A card stretched by its row keeps its lines together at the top. */
+    align-content: start;
     align-items: start;
     background-color: color-mix(
       in oklab,

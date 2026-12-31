@@ -28,7 +28,7 @@ See [choice cards](/components/choice-card) for when to use them, naming, and th
 
 <GhostExample id="checkbox-group/row" />
 
-A checkbox group has no arrow keys, so a direction is layout only. The theme's column has no specificity: a class with `flex-flow: row wrap` wins. The reading and Tab order stay the order in the page.
+A checkbox group has no arrow keys, so a direction is layout only. The theme's column has no specificity: a class with `flex-flow: row wrap` wins. The reading and Tab order stay the order in the page. Give the row a wider gap than the column, because [the target of a checkbox](/components/checkbox#themed-use) starts before its box.
 
 ## Forms and native reset
 
