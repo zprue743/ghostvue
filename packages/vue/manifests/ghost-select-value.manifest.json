@@ -59,7 +59,9 @@
     ],
     "portal": "never"
   },
-  "warnings": [],
+  "warnings": [
+    "GHOST300"
+  ],
   "styling": {
     "parts": [
       {

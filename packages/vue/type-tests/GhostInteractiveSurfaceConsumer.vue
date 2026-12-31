@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { GhostInteractiveSurface, type InteractiveEffect } from '../src'
+import {
+  GhostInteractiveSurface,
+  type InteractiveEffect,
+  type InteractiveSurfaceRest,
+} from '../src'
 
 const effects: InteractiveEffect[] = [
   'spotlight',
@@ -12,6 +16,7 @@ const effects: InteractiveEffect[] = [
 ]
 // Effects kept in a constant are readonly.
 const constant = ['edge-light', 'tilt'] as const
+const rest: InteractiveSurfaceRest = 'visible'
 </script>
 
 <template>
@@ -24,4 +29,8 @@ const constant = ['edge-light', 'tilt'] as const
   <GhostInteractiveSurface :effects="constant" />
   <!-- @vue-expect-error an unknown effect name -->
   <GhostInteractiveSurface :effects="['sparkle']" />
+  <GhostInteractiveSurface :rest="rest" />
+  <GhostInteractiveSurface rest="hidden" />
+  <!-- @vue-expect-error an unknown rest value -->
+  <GhostInteractiveSurface rest="always" />
 </template>
