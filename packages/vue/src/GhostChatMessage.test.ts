@@ -96,6 +96,34 @@ describe('GhostChatMessage', () => {
     expect(root.hasAttribute('aria-busy')).toBe(false)
   })
 
+  it('names the same article when a header comes and goes independently of the reply', async () => {
+    const grouped = ref(true)
+    const wrapper = mount(() =>
+      h(
+        GhostChatMessage,
+        {},
+        {
+          default: () => 'Release notes',
+          ...(grouped.value ? {} : { header: () => 'Tideline' }),
+        },
+      ),
+    )
+    const article = wrapper.get('article').element
+    expect(article.hasAttribute('aria-labelledby')).toBe(false)
+
+    grouped.value = false
+    await nextTick()
+    const id = wrapper.get('[data-part="header"]').attributes('id')
+    expect(id).toBeTruthy()
+    expect(article.getAttribute('aria-labelledby')).toBe(id)
+
+    grouped.value = true
+    await nextTick()
+    expect(wrapper.get('article').element).toBe(article)
+    expect(article.hasAttribute('aria-labelledby')).toBe(false)
+    expect(article.querySelector('[data-part="header"]')).toBeNull()
+  })
+
   it('lets a consumer aria-label or aria-labelledby replace the default name', () => {
     const labelled = mount(GhostChatMessage, {
       attrs: { 'aria-label': 'Message from Ada' },

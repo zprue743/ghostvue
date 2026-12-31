@@ -198,7 +198,8 @@ it; if you render HTML from a model with `v-html`, sanitize it yourself.
   slot it is named by the header (`aria-labelledby`), so screen-reader article
   navigation reads "Ada, 10:42" for each message. A consumer `aria-label` or
   `aria-labelledby` replaces that name. Without a header the article has no
-  name, which is valid.
+  name, which is valid. If you regroup messages, the name follows the
+  header as it appears or disappears on the same article.
 - **No `aria-busy`.** Some screen readers leave busy content out of browse
   mode, which would hide the typing label and the partial reply.
 - **Not a live region.** Do not put `role="log"` or `aria-live` on the log: it
