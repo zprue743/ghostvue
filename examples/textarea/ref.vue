@@ -15,7 +15,7 @@ function focusNotes(): void {
 </script>
 
 <template>
-  <div>
+  <div class="textarea-demo">
     <label for="ref-notes">Notes</label>
     <GhostTextarea id="ref-notes" ref="field" default-value="Focus me." />
     <GhostButton type="button" @click="focusNotes">
@@ -23,3 +23,11 @@ function focusNotes(): void {
     </GhostButton>
   </div>
 </template>
+
+<style scoped>
+.textarea-demo {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+</style>
