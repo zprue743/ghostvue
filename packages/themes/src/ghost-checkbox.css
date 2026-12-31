@@ -42,6 +42,25 @@
     vertical-align: middle;
   }
 
+  /*
+   * The hit target is wider than the painted box. A box that starts a line with
+   * its label hangs the empty part out, so it lines up with the text and the
+   * fields above it. A box alone, as in a table cell, stays centered.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-checkbox:first-child:is(
+        label > *,
+        :has(+ label),
+        label > .ghost-themed-scope:first-child > *,
+        .ghost-themed-scope:first-child:has(+ label) > *
+      )
+  ) {
+    margin-inline-start: calc(
+      (var(--_ghost-checkbox-box) - var(--_ghost-checkbox-hit)) / 2
+    );
+  }
+
   :where(
     .ghost-theme .ghost-checkbox,
     .ghost-themed-scope .ghost-checkbox
