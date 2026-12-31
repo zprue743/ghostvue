@@ -269,6 +269,56 @@ test.describe('GhostDataTable multi-sort @component:GhostDataTable', () => {
     await expectNoAxeViolations(page, { include: REFERENCE })
   })
 
+  test('themed sort rank and mark stay beside the label in start- and end-aligned columns', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(
+      `${playgroundUrl}/examples.html?id=${encodeURIComponent('data-table/multi-sort-invoices')}`,
+    )
+    const root = page.locator('.ghost-data-table[data-themed]')
+
+    // `Status` is start-aligned and `Amount` end-aligned in this example.
+    for (const name of ['Status', 'Amount']) {
+      const button = sortButton(root, name)
+      await expect(button).toBeVisible()
+      const gaps = await button.evaluate((node) => {
+        const label = document.createRange()
+        const text = Array.from(node.childNodes).find((child) =>
+          child.textContent?.trim(),
+        )
+        if (text) label.selectNodeContents(text)
+        const rank = node
+          .querySelector('[data-part="sort-priority"]')
+          ?.getBoundingClientRect()
+        const style = getComputedStyle(node)
+        const markEnd =
+          node.getBoundingClientRect().right -
+          Number.parseFloat(style.paddingRight)
+        const markStart =
+          markEnd - Number.parseFloat(getComputedStyle(node, '::after').width)
+        return {
+          labelToRank: rank
+            ? rank.left - label.getBoundingClientRect().right
+            : Number.NaN,
+          rankToMark: rank ? markStart - rank.right : Number.NaN,
+          // The lines of a label that wraps follow this.
+          labelAlign: style.textAlign,
+          // Chromium reports `flex-end` under more than one name, so read the
+          // heading's alignment, which the example sets together with it.
+          endAligned:
+            getComputedStyle(node.closest('th') ?? node).textAlign === 'end',
+        }
+      })
+      expect(gaps.labelToRank).toBeLessThanOrEqual(8)
+      expect(gaps.endAligned).toBe(name === 'Amount')
+      expect(gaps.labelAlign).toBe(gaps.endAligned ? 'end' : 'start')
+      // Only an end-packed button puts its mark at the far edge, so only there
+      // is the mark's place known without measuring the pseudo-element.
+      if (gaps.endAligned) expect(gaps.rankToMark).toBeLessThanOrEqual(8)
+    }
+  })
+
   test('themed example adds columns without a modifier and clears them from the visible button', async ({
     page,
     playgroundUrl,

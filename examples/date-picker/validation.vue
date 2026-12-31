@@ -49,7 +49,7 @@ function onSubmit(event: Event): void {
 </script>
 
 <template>
-  <form class="ghost-theme date-picker-validation" @submit.prevent="onSubmit">
+  <form class="date-picker-validation" @submit.prevent="onSubmit">
     <div
       class="date-picker-validation__group"
       role="group"
