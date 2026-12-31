@@ -37,6 +37,55 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
 
 const tokensDir = resolve(process.cwd(), 'packages/themes/tokens')
 
+describe('disabled fill', () => {
+  // A disabled field must not be the brightest box of a form. The dark fill used
+  // to be 2.2:1 against the page, the light one is 1.4:1.
+  const inputs = [
+    ...FLAGSHIP_THEME_INPUTS,
+    { name: 'acme', primary: '#0f766e' },
+    { name: 'tinted', primary: '#e11d48', neutralTint: 1 },
+  ]
+
+  it.each([
+    {
+      name: 'default',
+      load: async () => (await compileThemeTokens(tokensDir)).tokens,
+    },
+    ...inputs.map((input) => ({
+      name: input.name,
+      load: () => Promise.resolve(defineTheme(input).tokens),
+    })),
+  ])('stays close to every surface in $name', async ({ load }) => {
+    const all = await load()
+    for (const mode of ['light', 'dark'] as const) {
+      const read = (token: string) =>
+        all.find((entry) => entry.name === token)?.value[mode] ?? ''
+      const fill = read('action.disabled.bg')
+      for (const surface of [
+        'surface.bg',
+        'surface.subtle.bg',
+        'elevation.1.bg',
+        'elevation.4.bg',
+      ]) {
+        expect(
+          wcagContrastRatio(fill, read(surface)),
+          `${mode}, ${surface}`,
+        ).toBeLessThan(1.6)
+      }
+      expect(
+        wcagContrastRatio(read('action.disabled.fg'), fill),
+        mode,
+      ).toBeGreaterThanOrEqual(4.5)
+      // The fill of a read-only field is close to this one. Its border is not.
+      const border = (token: string) =>
+        wcagContrastRatio(read(token), read('surface.bg'))
+      expect(border('control.border'), mode).toBeGreaterThan(
+        border('action.disabled.border') * 1.3,
+      )
+    }
+  })
+})
+
 describe('semantic contrast gate', () => {
   it('pairs every text token with the canvas and every *.fg with matching *.bg', () => {
     const pairs = contrastPairs([
