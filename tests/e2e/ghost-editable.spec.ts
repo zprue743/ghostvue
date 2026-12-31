@@ -303,6 +303,91 @@ test.describe('GhostEditable @component:GhostEditable', () => {
     }
   })
 
+  test('the text keeps its font, and nothing below moves @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/editable-text.html`)
+    for (const place of ['h1', 'h2', 'cell'])
+      for (const size of ['sm', 'md', 'lg']) {
+        const name = `${place} ${size}`
+        const region = page.getByRole('region', { name, exact: true })
+        const font = (part: string) =>
+          region.locator(`[data-part="${part}"]`).evaluate((element) => {
+            const style = getComputedStyle(element)
+            return {
+              family: style.fontFamily,
+              size: style.fontSize,
+              spacing: style.letterSpacing,
+              weight: style.fontWeight,
+            }
+          })
+        const top = async () =>
+          (await region.getByText('Below').boundingBox())?.y ?? 0
+        const [closedFont, closedTop] = [await font('display'), await top()]
+        await region.getByRole('button').click()
+        const field = region.getByRole('textbox')
+        await expect(field).toBeFocused()
+        expect(await font('input'), name).toEqual(closedFont)
+        expect(Math.abs((await top()) - closedTop), name).toBeLessThan(1)
+        // The whole line fits between the borders.
+        expect(
+          await field.evaluate((input) => {
+            const style = getComputedStyle(input)
+            const px = (value: string) => Number.parseFloat(value)
+            return (
+              input.clientHeight -
+              px(style.paddingTop) -
+              px(style.paddingBottom) -
+              px(style.fontSize)
+            )
+          }),
+          name,
+        ).toBeGreaterThanOrEqual(0)
+        await page.keyboard.press('Escape')
+      }
+  })
+
+  test('a full table column leaves the field room to type @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 600, height: 800 })
+    await page.goto(`${playgroundUrl}/editable-text.html`)
+    const region = page.getByRole('region', { name: 'squeezed' })
+    await region.getByRole('button').click()
+    const field = await region.getByRole('textbox').boundingBox()
+    expect(field?.width).toBeGreaterThanOrEqual(120)
+  })
+
+  test('buttons and messages below a large field do not touch it @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/editable-text.html`)
+    const narrow = page.getByRole('region', { name: 'wrapped' })
+    await narrow.getByRole('button').click()
+    const [title, cancel] = await Promise.all([
+      narrow.getByRole('textbox').boundingBox(),
+      narrow.getByRole('button', { name: 'Cancel' }).boundingBox(),
+    ])
+    expect(
+      (cancel?.y ?? 0) - (title?.y ?? 0) - (title?.height ?? 0),
+    ).toBeGreaterThanOrEqual(6)
+
+    const region = page.getByRole('region', { name: 'refused' })
+    await region.getByRole('button').click()
+    const field = region.getByRole('textbox')
+    await field.press('Enter')
+    const [box, message] = await Promise.all([
+      field.boundingBox(),
+      region.locator('[data-part="error"]').boundingBox(),
+    ])
+    expect(
+      (message?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0),
+    ).toBeGreaterThanOrEqual(6)
+  })
+
   test('the pencil stays visible in forced colors', async ({
     page,
     playgroundUrl,
@@ -359,6 +444,30 @@ test.describe('GhostEditable on a phone @component:GhostEditable', () => {
     for (const name of ['Save', 'Cancel']) {
       const box = await preview.getByRole('button', { name }).boundingBox()
       expect(box?.height).toBeGreaterThanOrEqual(44)
+    }
+  })
+
+  test('390px: large text does not make the page wider, and small text grows to 16px', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/editable-text.html`)
+    for (const [name, size] of [
+      ['h1 md', '36px'],
+      ['cell md', '16px'],
+    ] as const) {
+      const region = page.getByRole('region', { name, exact: true })
+      const below = region.getByText('Below')
+      const before = (await below.boundingBox())?.y ?? 0
+      await region.getByRole('button').tap()
+      await expect(region.getByRole('textbox')).toHaveCSS('font-size', size)
+      const after = (await below.boundingBox())?.y ?? 0
+      expect(Math.abs(after - before)).toBeLessThan(1)
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        ),
+      ).toBeLessThanOrEqual(0)
     }
   })
 })

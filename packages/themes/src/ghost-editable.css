@@ -1,7 +1,7 @@
 /*
  * Themed GhostEditable. The text inherits its font, so the control fits inside a
- * heading. The field uses the GhostInput tokens. Private --_ghost-editable-*
- * properties are per-instance wiring, not a public API.
+ * heading. The field keeps that font and has the frame of GhostInput. Private
+ * --_ghost-editable-* properties are per-instance wiring, not a public API.
  */
 @layer ghostvue-theme {
   :where(.ghost-editable[data-themed]) {
@@ -9,6 +9,19 @@
     --_ghost-editable-block: var(--ghost-control-size-md-padding-block);
     --_ghost-editable-inline: var(--ghost-control-size-md-padding-inline);
     --_ghost-editable-font: var(--ghost-control-size-md-font);
+    /*
+     * The field is as tall as its padding and one line of text need. The part
+     * that is taller than the text on the page hangs over evenly, so opening the
+     * field moves nothing. `1lh` is the line of the element that uses it.
+     */
+    --_ghost-editable-height: max(
+      var(--_ghost-editable-min),
+      1lh + 2 *
+        (var(--_ghost-editable-block) + var(--ghost-border-hairline-width))
+    );
+    --_ghost-editable-overhang: calc(
+      (max(var(--_ghost-editable-min), 1lh) - var(--_ghost-editable-height)) / 2
+    );
 
     align-items: center;
     display: inline-flex;
@@ -17,6 +30,8 @@
     max-inline-size: 100%;
     min-inline-size: 0;
     position: relative;
+    /* Buttons and the message below keep their distance from the overhang. */
+    row-gap: calc(var(--ghost-space-gap-sm) - var(--_ghost-editable-overhang));
     vertical-align: middle;
   }
 
@@ -119,20 +134,20 @@
 
   :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
     appearance: none;
+    block-size: var(--_ghost-editable-height);
     background: var(--ghost-surface-bg);
     border: var(--ghost-border-hairline-width) solid var(--ghost-border-strong);
     border-radius: var(--ghost-action-radius);
     box-sizing: border-box;
     color: var(--ghost-text-default);
     flex: 1 1 8rem;
-    font-family: var(--ghost-type-family-sans);
-    font-size: var(--_ghost-editable-font);
-    font-weight: var(--ghost-type-weight-regular);
-    letter-spacing: var(--ghost-type-letter-normal);
-    line-height: var(--ghost-action-label-line);
-    margin: 0;
-    min-block-size: var(--_ghost-editable-min);
-    min-inline-size: 0;
+    font: inherit;
+    /* A percentage lets hosts shrink it: large text is wider than a phone. */
+    inline-size: 100%;
+    letter-spacing: inherit;
+    margin: var(--_ghost-editable-overhang) 0;
+    /* The percentage alone would let a full table column squeeze it away. */
+    min-inline-size: 8rem;
     padding-block: var(--_ghost-editable-block);
     padding-inline: var(--_ghost-editable-inline);
   }
@@ -210,7 +225,7 @@
 
     /* iOS zooms the page into a field with smaller text. */
     :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
-      font-size: max(16px, var(--_ghost-editable-font));
+      font-size: max(16px, 1em);
     }
   }
 
