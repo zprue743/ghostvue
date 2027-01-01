@@ -93,6 +93,81 @@ test('the whole track of a progress shows in forced colors', async ({
   }
 })
 
+test('one disabled item looks as disabled as one of a disabled group', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await open(page, playgroundUrl, 'none')
+  const section = page.getByTestId('one-disabled')
+  /** The opacity that reaches the screen, with that of all parents. */
+  const fade = (name: string) =>
+    section.locator(`[data-control=${name}]`).evaluate((element) => {
+      let opacity = 1
+      for (let node: Element | null = element; node; node = node.parentElement)
+        opacity *= Number(getComputedStyle(node).opacity)
+      return [opacity, getComputedStyle(element).cursor]
+    })
+
+  const disabled = await fade('all-toggle')
+  expect(disabled[0]).toBeLessThan(1)
+  expect(disabled[1]).toBe('not-allowed')
+  expect(await fade('all-segment')).toEqual(disabled)
+  for (const host of ['button', 'span']) {
+    for (const name of [
+      'toggle-italic',
+      'toggle-strike',
+      'list-segment-board',
+      'board-segment-board',
+    ]) {
+      expect(await fade(`${host}-${name}`), `${host} ${name}`).toEqual(disabled)
+    }
+    for (const name of ['toggle-bold', 'toggle-code', 'list-segment-list']) {
+      expect(await fade(`${host}-${name}`), `${host} ${name}`).toEqual([
+        1,
+        'pointer',
+      ])
+    }
+    // Still clear which of the two is pressed.
+    const item = (name: string) =>
+      look(section.locator(`[data-control=${host}-toggle-${name}]`))
+    expect((await item('italic')).backgroundColor).not.toBe(
+      (await item('strike')).backgroundColor,
+    )
+  }
+})
+
+for (const mode of ['light', 'dark']) {
+  test(`a disclosure trigger that is a button looks like one, ${mode}`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl, 'none', `?mode=${mode}`)
+    const looks = (kind: string) =>
+      page
+        .getByTestId('button-triggers')
+        .locator(`[data-${kind}]`)
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const style = getComputedStyle(button)
+            return {
+              name: button.textContent.trim(),
+              disabled: button.matches(':disabled'),
+              background: style.backgroundColor + style.backgroundImage,
+              border: `${style.borderTopWidth} ${style.borderTopColor}`,
+              color: style.color,
+              cursor: style.cursor,
+              opacity: style.opacity,
+              radius: style.borderTopLeftRadius,
+              shadow: style.boxShadow,
+            }
+          }),
+        )
+    const plain = await looks('button')
+    expect(plain).toHaveLength(24)
+    expect(await looks('trigger')).toEqual(plain)
+  })
+}
+
 /** Gives each control of a section a state that only one can have at a time. */
 async function force(
   page: Page,
@@ -129,6 +204,10 @@ for (const [name, query, forcedColors] of [
     await page.setViewportSize({ width: 1600, height: 900 })
     await open(page, playgroundUrl, forcedColors, query)
     await force(page, { hover: ['hover'], focus: ['focus', 'focus-visible'] })
+    // Long, and compared with plain buttons above.
+    await page.getByTestId('button-triggers').evaluate((section) => {
+      section.toggleAttribute('hidden', true)
+    })
     await expect(page).toHaveScreenshot(`control-states-${name}.png`, {
       fullPage: true,
     })

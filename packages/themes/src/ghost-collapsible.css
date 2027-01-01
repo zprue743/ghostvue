@@ -22,11 +22,6 @@
     .ghost-collapsible-trigger[data-themed]
   ) {
     align-items: center;
-    background: transparent;
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
-    border-radius: var(--ghost-radius-md);
-    color: var(--ghost-surface-fg);
-    cursor: pointer;
     display: inline-flex;
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
@@ -37,6 +32,24 @@
     padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
     text-align: start;
     width: 100%;
+  }
+
+  /*
+   * Another GhostVue control, such as GhostButton, comes first in the class list
+   * and keeps its own fill, border and text color.
+   */
+  :where(
+    .ghost-collapsible-trigger:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):not([class^='ghost-']:not([class^='ghost-collapsible-trigger']))
+  ) {
+    background: transparent;
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-md);
+    color: var(--ghost-surface-fg);
+    cursor: pointer;
   }
 
   /*
@@ -136,9 +149,13 @@
   }
 
   :where(
-    .ghost-theme .ghost-collapsible-trigger:disabled,
-    .ghost-themed-scope .ghost-collapsible-trigger:disabled,
-    .ghost-collapsible-trigger[data-themed]:disabled
+    .ghost-collapsible-trigger:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):disabled:not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+      )
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);

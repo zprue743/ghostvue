@@ -3,6 +3,7 @@
  * Test-only fixture for `/control-states.html`: the controls that are clicked
  * and not typed in, once per state, and the progress track. Tests give the
  * controls of `hover` and `focus` that state, so that one picture has them all.
+ * Then single disabled items, and disclosure triggers that are buttons.
  * `?theme=`, `?mode=` and `?dir=` set the look of the page.
  */
 import {
@@ -29,6 +30,15 @@ import '@ghostvue/themes/recipes/progress-ring.css'
 const query = new URLSearchParams(location.search)
 const states = ['rest', 'hover', 'focus', 'disabled'] as const
 const tones = ['neutral', 'danger', 'success', 'warning'] as const
+const hosts = ['button', 'span'] as const
+const buttons = (['solid', 'soft', 'outline', 'ghost'] as const).flatMap(
+  (variant) =>
+    (['accent', 'neutral', 'danger'] as const).map((tone) => ({
+      variant,
+      tone,
+      name: `${variant} ${tone}`,
+    })),
+)
 </script>
 
 <template>
@@ -188,6 +198,93 @@ const tones = ['neutral', 'danger', 'success', 'warning'] as const
           />
         </div>
       </section>
+
+      <section data-testid="one-disabled" aria-labelledby="one-disabled-title">
+        <h2 id="one-disabled-title">One disabled item</h2>
+        <template v-for="as in hosts" :key="as">
+          <GhostToggleGroup
+            :aria-label="`Format, ${as}`"
+            type="multiple"
+            :default-value="['bold', 'italic']"
+          >
+            <GhostToggleGroupItem
+              v-for="value in ['bold', 'italic', 'strike', 'code']"
+              :key="value"
+              :as
+              :data-control="`${as}-toggle-${value}`"
+              :disabled="value === 'italic' || value === 'strike'"
+              :value
+            >
+              {{ value }}
+            </GhostToggleGroupItem>
+          </GhostToggleGroup>
+          <GhostSegmentedControl
+            v-for="chosen in ['list', 'board']"
+            :key="chosen"
+            :aria-label="`View, ${as}, ${chosen}`"
+            :default-value="chosen"
+          >
+            <GhostSegmentedControlItem
+              v-for="value in ['list', 'board']"
+              :key="value"
+              :as
+              :data-control="`${as}-${chosen}-segment-${value}`"
+              :disabled="value === 'board'"
+              :value
+            >
+              {{ value }}
+            </GhostSegmentedControlItem>
+          </GhostSegmentedControl>
+        </template>
+        <GhostToggleGroup
+          aria-label="Format, all disabled"
+          disabled
+          type="multiple"
+        >
+          <GhostToggleGroupItem data-control="all-toggle" disabled value="bold">
+            bold
+          </GhostToggleGroupItem>
+        </GhostToggleGroup>
+        <GhostSegmentedControl aria-label="View, all disabled" disabled>
+          <GhostSegmentedControlItem
+            data-control="all-segment"
+            disabled
+            value="list"
+          >
+            list
+          </GhostSegmentedControlItem>
+        </GhostSegmentedControl>
+      </section>
+
+      <section data-testid="button-triggers" aria-labelledby="triggers-title">
+        <h2 id="triggers-title">Triggers that are buttons</h2>
+        <div v-for="{ name, tone, variant } in buttons" :key="name" class="row">
+          <GhostCollapsible
+            v-for="disabled in [false, true]"
+            :key="String(disabled)"
+            :disabled
+          >
+            <GhostCollapsibleTrigger
+              :as="GhostButton"
+              :data-trigger="name"
+              :tone
+              :variant
+            >
+              {{ name }}
+            </GhostCollapsibleTrigger>
+          </GhostCollapsible>
+          <GhostButton
+            v-for="disabled in [false, true]"
+            :key="String(disabled)"
+            :data-button="name"
+            :disabled
+            :tone
+            :variant
+          >
+            {{ name }}
+          </GhostButton>
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -216,7 +313,7 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 
-.states section {
+.states section:not([hidden]) {
   align-content: start;
   display: grid;
   gap: 0.75rem;

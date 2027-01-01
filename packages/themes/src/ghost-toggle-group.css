@@ -161,15 +161,17 @@
     outline-offset: var(--ghost-focus-ring-offset);
   }
 
+  /* One item, or each item of a disabled group. */
   :where(
-    .ghost-theme
-      .ghost-toggle-group[aria-disabled='true']
-      .ghost-toggle-group-item,
-    .ghost-themed-scope
-      .ghost-toggle-group[aria-disabled='true']
-      .ghost-toggle-group-item,
-    .ghost-toggle-group[data-themed][aria-disabled='true']
-      .ghost-toggle-group-item
+    .ghost-toggle-group-item:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):is(
+        :disabled,
+        [aria-disabled='true'],
+        .ghost-toggle-group[aria-disabled='true'] *
+      )
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);

@@ -228,7 +228,7 @@ for (const palette of palettes) {
   }
 }
 
-test('nothing reacts where a click changes nothing, or another control does', async ({
+test('nothing reacts where a click changes nothing', async ({
   page,
   playgroundUrl,
 }) => {
@@ -237,8 +237,6 @@ test('nothing reacts where a click changes nothing, or another control does', as
     'segment-list',
     // Open, in an accordion that always keeps one item open.
     'accordion-shipping',
-    // A GhostButton, which draws its own hover over its fill.
-    'collapsible-button',
   ]) {
     const target = page.getByTestId('rest').locator(`[data-control=${name}]`)
     const resting = [
@@ -251,13 +249,39 @@ test('nothing reacts where a click changes nothing, or another control does', as
       name,
     ).toEqual(resting)
   }
-  const button = page
-    .getByTestId('rest')
-    .locator('[data-control=collapsible-button]')
-  await page.mouse.move(0, 0)
-  const layer = await read(button, 'opacity', '::after')
-  await button.hover()
-  expect(await read(button, 'opacity', '::after')).not.toBe(layer)
+})
+
+test('a disclosure trigger that is a button reacts as that button', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openControls(page, playgroundUrl)
+  const look = async (name: string) => {
+    const target = page.getByTestId('rest').locator(`[data-control=${name}]`)
+    const styles = async () => {
+      // A button fades to its next color.
+      await target.evaluate((element) =>
+        Promise.all(
+          element
+            .getAnimations({ subtree: true })
+            .map(({ finished }) => finished),
+        ),
+      )
+      return [
+        await read(target, background),
+        await read(target, 'color'),
+        await read(target, 'border-top-color'),
+        await read(target, 'opacity', '::after'),
+      ]
+    }
+    await page.mouse.move(0, 0)
+    const resting = await styles()
+    await target.hover()
+    return { resting, hovered: await styles() }
+  }
+  const trigger = await look('collapsible-button')
+  expect(trigger.hovered).not.toEqual(trigger.resting)
+  expect(trigger).toEqual(await look('button'))
 })
 
 test('no control takes a tint in forced colors', async ({

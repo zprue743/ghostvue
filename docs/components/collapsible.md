@@ -39,7 +39,7 @@ For a mark of your own, put it directly inside the trigger with
 ```
 
 A trigger that is another themed control, such as `:as="GhostButton"`, has no
-chevron.
+chevron. It keeps its own fill, border and text color.
 
 ## Show details in place {#in-flow-details}
 
