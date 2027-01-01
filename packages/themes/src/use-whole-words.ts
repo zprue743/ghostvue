@@ -6,7 +6,7 @@ import { useLayoutUpdates } from './use-layout-updates'
  * would add the last measurement to the next.
  */
 const NARROWEST =
-  'display:grid;grid-auto-flow:column;grid-auto-columns:min-content;--_ghost-segmented-word:0px;--_ghost-segmented-padding-inline:0px;--_ghost-segmented-wrap:normal'
+  'display:grid;grid-auto-flow:column;grid-auto-columns:min-content;--_ghost-segmented-word:0px;--_ghost-segmented-padding:0px;--_ghost-segmented-spare:0px;--_ghost-segmented-wrap:normal'
 
 const CHECKED = '[aria-pressed="true"]'
 
@@ -35,7 +35,7 @@ export function useWholeWords(
       const checked = root.querySelector(CHECKED)
       const before = style.cssText
       const { scrollLeft } = root
-      const { display, flexDirection, width, height } = getComputedStyle(root)
+      const { width, height } = getComputedStyle(root)
       // At its present size, so that nothing around the control moves.
       style.cssText += `;width:${width};height:${height};${NARROWEST}`
       // Not a client rect: the scale of an opening popover changes that.
@@ -46,13 +46,6 @@ export function useWholeWords(
       style.cssText = before
       // Nothing to measure while the control is hidden.
       if (word > 0) {
-        // A percentage in a flex item means the whole track, not its segment.
-        style.setProperty(
-          '--_ghost-segmented-share',
-          display.endsWith('flex') && flexDirection === 'row'
-            ? String(items.length)
-            : '1',
-        )
         if (word !== previousWord) {
           previousWord = word
           // A trace more, so that no rounding in the layout breaks a word.

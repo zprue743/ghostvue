@@ -99,7 +99,7 @@ function runCommand({ id }: GhostCommandPaletteCommandPayload): void {
         aria-keyshortcuts="Control+J Meta+J"
       >
         Search commands
-        <GhostKbd :keys="['mod']">J</GhostKbd>
+        <GhostKbd :keys="['mod', 'j']" />
       </GhostCommandPaletteTrigger>
       <GhostCommandPaletteOverlay />
       <GhostCommandPaletteContent>

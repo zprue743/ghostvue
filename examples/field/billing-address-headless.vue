@@ -70,6 +70,8 @@ const hintId = useId()
 
 .address__legend {
   font-weight: 600;
+  /* Safari stretches the legend of a grid fieldset over the whole top border. */
+  inline-size: fit-content;
   padding-inline: 0.25rem;
 }
 

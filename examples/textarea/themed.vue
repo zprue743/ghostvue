@@ -21,7 +21,7 @@ const bio = ref('')
 </script>
 
 <template>
-  <div>
+  <div class="stack">
     <label for="themed-bio">Bio</label>
     <GhostTextarea
       id="themed-bio"
@@ -33,3 +33,10 @@ const bio = ref('')
     />
   </div>
 </template>
+
+<style scoped>
+.stack {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+}
+</style>

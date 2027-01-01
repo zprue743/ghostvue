@@ -298,6 +298,44 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
     expect(await pageScrolls(page)).toBeLessThanOrEqual(0)
   })
 
+  // Safari gave the labels too little room in a flex or grid container.
+  test('a control beside other controls is as wide as one in a block @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await setWidth(page, 600)
+    const width = (name: string) =>
+      page
+        .getByRole('group', { name, exact: true })
+        .evaluate((node) => node.getBoundingClientRect().width)
+    await expect
+      .poll(async () => {
+        const block = await width('comfortable md')
+        return Math.abs((await width('in a row')) - block)
+      })
+      .toBeLessThan(1)
+    // Each label keeps the padding of its size while there is room for it.
+    const room = await page
+      .getByRole('group', { name: 'in a row' })
+      .evaluate((control) => {
+        const probe = document.createElement('div')
+        probe.style.width = 'var(--ghost-control-size-md-padding-inline)'
+        control.before(probe)
+        const padding = probe.getBoundingClientRect().width
+        probe.remove()
+        return [...control.querySelectorAll('button')].map((item) => {
+          const text = document.createRange()
+          text.selectNodeContents(item)
+          const free =
+            item.getBoundingClientRect().width -
+            text.getBoundingClientRect().width
+          return free / 2 - padding
+        })
+      })
+    for (const spare of room) expect(spare).toBeGreaterThan(-0.5)
+  })
+
   test('a control that fits does not become a scroll box', async ({
     page,
     playgroundUrl,

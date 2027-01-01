@@ -9,5 +9,10 @@ const src =
 </script>
 
 <template>
-  <GhostAvatar :src="src" name="Indigo Square" alt="Indigo avatar" />
+  <GhostAvatar
+    :src="src"
+    name="Indigo Square"
+    alt="Indigo avatar"
+    style="display: inline-block; inline-size: 4rem; block-size: 4rem"
+  />
 </template>

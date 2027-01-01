@@ -179,6 +179,7 @@ legend {
   font-weight: var(--ghost-type-weight-semibold);
 }
 p {
+  font-size: var(--ghost-type-size-sm);
   margin: 0;
 }
 details {

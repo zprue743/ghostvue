@@ -73,6 +73,7 @@
      * container can still get narrower than the segments, and they scroll.
      */
     --_ghost-segmented-column-min: min(var(--_ghost-segmented-floor), 10000%);
+    --_ghost-segmented-padding: var(--ghost-space-inset-2xs);
     /* How much of the padding on each side a word can take. */
     --_ghost-segmented-spare: calc(
       var(--_ghost-segmented-padding-inline) - var(--ghost-space-inset-2xs)
@@ -266,30 +267,11 @@
     font: inherit;
     min-block-size: var(--_ghost-segmented-item-min);
     /*
-     * The padding gives way to a word that is wider than its segment.
-     * Percentages are of the column. They count as 0 while the browser works
-     * out the width that the labels want, so the padding is at its smallest
-     * there and the margin makes up for it. In the layout the margin is 0. The
-     * control so keeps the width it would like, and grows back with its
-     * container.
+     * The narrowest padding, so a long word can take the rest. The floats below
+     * add it back to the width that the control would like.
      */
-    --_ghost-segmented-column: calc(100% / var(--_ghost-segmented-share, 1));
-    padding: 0
-      calc(
-        var(--_ghost-segmented-padding-inline) -
-          clamp(
-            0px,
-            (
-                var(--_ghost-segmented-word, 0px) + 2 *
-                  var(--_ghost-segmented-padding-inline) -
-                  var(--_ghost-segmented-column)
-              ) /
-              2,
-            var(--_ghost-segmented-spare)
-          )
-      );
-    margin: 0
-      max(0px, var(--_ghost-segmented-spare) - var(--_ghost-segmented-column));
+    padding: 0 var(--_ghost-segmented-padding);
+    margin: 0;
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
@@ -309,6 +291,22 @@
       transition: background-color var(--ghost-motion-duration-fast)
         var(--ghost-motion-easing-standard);
     }
+  }
+
+  /*
+   * The rest of the padding, on both sides, for the width that the control
+   * would like. A float without a height counts there and takes no room from
+   * the lines. Padding or a margin with a percentage of the column gives
+   * other widths in Safari, and the labels then get too little room.
+   */
+  :where(
+    .ghost-theme .ghost-segmented-control-item,
+    .ghost-themed-scope .ghost-segmented-control-item,
+    .ghost-segmented-control-item[data-themed]
+  )::before {
+    content: '';
+    float: inline-start;
+    inline-size: calc(2 * var(--_ghost-segmented-spare));
   }
 
   :where(
