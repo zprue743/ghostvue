@@ -471,8 +471,9 @@ onMounted(async () => {
 /*
  * The Field, Operator and built-in choice lists are portaled to <body>,
  * outside this example's theme scope, and a headless list paints nothing.
- * An app with its theme host on <html> or <body> can drop this rule: the
- * select recipe then reaches them.
+ * An app with its theme host on <html> or <body> can drop these rules: the
+ * select recipe then reaches them. They copy that recipe's list, so the
+ * example looks the same either way.
  */
 .ghost-query-builder-listbox {
   background-color: var(--ghost-elevation-3-bg, Canvas);
@@ -480,22 +481,81 @@ onMounted(async () => {
     var(--ghost-elevation-3-border, CanvasText);
   border-radius: var(--ghost-radius-lg);
   box-shadow: var(--ghost-elevation-3-shadow);
+  box-sizing: border-box;
   color: var(--ghost-surface-fg, CanvasText);
   font-family: var(--ghost-type-family-sans);
+  /* At least as wide as its trigger; GhostSelectContent sets the width. */
+  min-inline-size: var(--ghost-select-trigger-width, auto);
   padding: var(--ghost-space-inset-2xs);
   z-index: 50;
 }
 
 .ghost-query-builder-listbox [role='option'] {
+  align-items: center;
   border-radius: var(--ghost-radius-sm);
+  box-sizing: border-box;
+  display: flex;
   font-size: var(--ghost-control-size-sm-font);
+  min-block-size: var(--ghost-control-size-sm-min);
   padding-block: var(--ghost-control-size-sm-padding-block);
   padding-inline: var(--ghost-space-inset-sm);
+  position: relative;
 }
 
-.ghost-query-builder-listbox [role='option']:hover,
+.ghost-query-builder-listbox [role='option']:hover {
+  background-color: var(--ghost-surface-muted-bg);
+}
+
 .ghost-query-builder-listbox [role='option'][aria-selected='true'] {
   background-color: var(--ghost-surface-muted-bg);
+  font-weight: var(--ghost-type-weight-medium);
+}
+
+/*
+ * The fill alone is close to the hover tint, so a bar at the row's start
+ * marks the chosen option, as in the select recipe.
+ */
+.ghost-query-builder-listbox
+  [role='listbox']:not([aria-multiselectable='true'])
+  [role='option'][aria-selected='true']::before {
+  background-color: var(--ghost-action-primary-bg, Highlight);
+  border-radius: var(--ghost-radius-pill);
+  content: '';
+  inline-size: var(--ghost-focus-ring-width, 2px);
+  inset-block: var(--ghost-space-inset-2xs);
+  inset-inline-start: var(--ghost-space-inset-2xs);
+  position: absolute;
+}
+
+/* Where several options can be chosen, a check at the row's end. */
+.ghost-query-builder-listbox
+  [role='listbox'][aria-multiselectable='true']
+  [role='option'] {
+  padding-inline-end: calc(
+    var(--ghost-space-inset-sm) + var(--ghost-action-icon-size) +
+      var(--ghost-space-gap-sm)
+  );
+}
+
+.ghost-query-builder-listbox
+  [role='listbox'][aria-multiselectable='true']
+  [role='option'][aria-selected='true'] {
+  /* No bolder text: it would wrap a long label differently. */
+  font-weight: inherit;
+}
+
+.ghost-query-builder-listbox
+  [role='listbox'][aria-multiselectable='true']
+  [role='option'][aria-selected='true']::after {
+  background-color: currentColor;
+  block-size: var(--ghost-action-icon-size);
+  clip-path: polygon(28% 48%, 21% 56%, 43% 76%, 79% 35%, 71% 28%, 42% 61%);
+  content: '';
+  inline-size: var(--ghost-action-icon-size);
+  inset-block: 0;
+  inset-inline-end: var(--ghost-space-inset-sm);
+  margin-block: auto;
+  position: absolute;
 }
 
 .ghost-query-builder-listbox [role='option']:focus-visible {
@@ -508,6 +568,18 @@ onMounted(async () => {
 }
 
 @media (forced-colors: active) {
+  /* Forced colors drop the fill; the chosen row keeps the system highlight. */
+  .ghost-query-builder-listbox [role='option'][aria-selected='true'] {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+    outline-color: HighlightText;
+  }
+
+  .ghost-query-builder-listbox [role='option'][aria-selected='true']::before {
+    background-color: HighlightText;
+  }
+
   .ghost-query-builder-listbox [role='option']:focus-visible {
     background-color: Highlight;
     color: HighlightText;

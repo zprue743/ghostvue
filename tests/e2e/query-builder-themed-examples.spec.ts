@@ -39,6 +39,62 @@ function builderStatus(root: Locator): Locator {
   return root.locator(':scope > [data-part="status"]')
 }
 
+/*
+ * The examples paint their portaled lists themselves, because the lists open
+ * outside the example's theme scope. These checks hold that copy to the select
+ * recipe: as wide as the trigger, rows of the small control height, and a mark
+ * on the chosen row that is not color alone.
+ */
+async function expectListLikeRecipe(
+  trigger: Locator,
+  listbox: Locator,
+): Promise<void> {
+  const list = listbox.locator(
+    'xpath=ancestor::*[contains(concat(" ", @class, " "), " ghost-query-builder-listbox ")][1]',
+  )
+  const triggerWidth = await trigger.evaluate(
+    (node) => node.getBoundingClientRect().width,
+  )
+  const listWidth = await list.evaluate(
+    (node) => node.getBoundingClientRect().width,
+  )
+  expect(listWidth).toBeGreaterThanOrEqual(triggerWidth - 0.5)
+
+  const rowMin = await list.evaluate((node) => {
+    const probe = document.createElement('div')
+    probe.style.blockSize = 'var(--ghost-control-size-sm-min)'
+    node.append(probe)
+    const size = probe.getBoundingClientRect().height
+    probe.remove()
+    return size
+  })
+  expect(rowMin).toBeGreaterThanOrEqual(28)
+  const heights = await listbox
+    .getByRole('option')
+    .evaluateAll((rows) =>
+      rows.map((row) => row.getBoundingClientRect().height),
+    )
+  expect(heights.length).toBeGreaterThan(0)
+  for (const height of heights) {
+    expect(height).toBeGreaterThanOrEqual(rowMin - 0.5)
+  }
+}
+
+/** The painted mark of an option: the start bar or the end check. */
+async function optionMark(
+  option: Locator,
+): Promise<{ bar: number; check: number }> {
+  return option.evaluate((node) => {
+    const size = (pseudo: string) => {
+      const style = getComputedStyle(node, pseudo)
+      return style.content === 'none' || style.content === 'normal'
+        ? 0
+        : parseFloat(style.inlineSize) || 0
+    }
+    return { bar: size('::before'), check: size('::after') }
+  })
+}
+
 test.describe('Themed issue report example @component:GhostQueryBuilder', () => {
   const EXAMPLE_ID = 'query-builder/themed-issue-report'
 
@@ -122,6 +178,36 @@ test.describe('Themed issue report example @component:GhostQueryBuilder', () => 
     await expect(
       nestedGroup(root).getByRole('textbox', { name: 'Value' }),
     ).toHaveValue('crash')
+  })
+
+  test('paints its portaled list like the select recipe', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = await openReport(page)
+    const field = nestedGroup(root)
+      .getByRole('combobox', { name: 'Field' })
+      .first()
+    await expect(field).toHaveText('Priority')
+    await press(field, 'ArrowDown')
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toBeVisible()
+    await expectListLikeRecipe(field, listbox)
+
+    // One choice: a bar marks the chosen row, and no other row has one.
+    const chosen = listbox.getByRole('option', { name: 'Priority' })
+    await expect(chosen).toHaveAttribute('aria-selected', 'true')
+    expect((await optionMark(chosen)).bar).toBeGreaterThan(0)
+    const other = listbox.locator('[role="option"][aria-selected="false"]')
+    expect((await optionMark(other.first())).bar).toBe(0)
+
+    // Forced colors drop the fill; the chosen row keeps a system highlight.
+    await page.emulateMedia({ forcedColors: 'active' })
+    const fill = (row: Locator) =>
+      row.evaluate((node) => getComputedStyle(node).backgroundColor)
+    expect(await fill(chosen)).not.toBe(await fill(other.last()))
+    expect((await optionMark(chosen)).bar).toBeGreaterThan(0)
   })
 
   test('picks a themed choice value with the keyboard', async ({
@@ -396,6 +482,29 @@ test.describe('Themed saved filters example @component:GhostQueryBuilder', () =>
     ).toBeVisible()
     await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
     await expect(ticketKeys(page)).toHaveText(['SUP-410'])
+  })
+
+  test('marks chosen labels with a check in its portaled list', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = page.getByRole('group', { name: 'Support queue' })
+    await openSaved(page, 'Not labelled Bug')
+    const labels = rootRules(root)
+      .first()
+      .getByRole('combobox', { name: 'Value' })
+    await press(labels, 'ArrowDown')
+    const listbox = page.getByRole('listbox')
+    await expect(listbox).toHaveAttribute('aria-multiselectable', 'true')
+    await expectListLikeRecipe(labels, listbox)
+
+    // Several choices: a check at the end replaces the bar.
+    const bug = await optionMark(listbox.getByRole('option', { name: 'Bug' }))
+    expect(bug.check).toBeGreaterThan(0)
+    expect(bug.bar).toBe(0)
+    const billing = listbox.getByRole('option', { name: 'Billing' })
+    expect((await optionMark(billing)).check).toBe(0)
   })
 
   test('has no axe violations with the period list open', async ({
