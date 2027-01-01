@@ -205,7 +205,13 @@ describe('.ghost-prose theme CSS', () => {
   it('never branches on color mode or density', async () => {
     const css = stripComments(await readFile(cssPath, 'utf8'))
     expect(css).not.toMatch(/data-ghost-mode|data-ghost-density/)
-    expect(css).not.toMatch(/prefers-color-scheme|forced-colors/)
+    // One exception: the hover color of a link is a button color in forced
+    // colors, and the text would disappear into the page.
+    const hover = '(hover: hover) and (forced-colors: none)'
+    expect(css.split(hover)).toHaveLength(2)
+    expect(css.replace(hover, '')).not.toMatch(
+      /prefers-color-scheme|forced-colors/,
+    )
   })
 
   it('uses logical properties for every inset, indent, and border', async () => {

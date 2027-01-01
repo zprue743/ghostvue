@@ -1,12 +1,15 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/radio-card.css": 1200,
-    "@ghostvue/themes/recipes/radio-group.css": 1100,
+    "@ghostvue/themes/recipes/radio-group.css": 1200,
     "@ghostvue/themes:GhostRadioCard": 1800,
     "@ghostvue/themes:GhostRadioGroup": 2900,
     "@ghostvue/themes:GhostRadioGroupItem": 1200,
     "@ghostvue/vue:GhostRadioCard": 1800,
     "@ghostvue/vue:GhostRadioGroup": 2400,
     "@ghostvue/vue:GhostRadioGroupItem": 1200
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes/default.css": 24
   }
 }

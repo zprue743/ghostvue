@@ -1,10 +1,10 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/slider.css": 1100,
+    "@ghostvue/themes/recipes/slider.css": 1200,
     "@ghostvue/themes:GhostSlider": 7000,
     "@ghostvue/vue:GhostSlider": 6000
   },
   "sharedGrowth": {
-    "@ghostvue/themes/default.css": 70
+    "@ghostvue/themes/default.css": 90
   }
 }

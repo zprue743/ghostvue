@@ -40,6 +40,33 @@
   }
 
   /*
+   * Accordion triggers too. Not one that is locked open, where a click changes
+   * nothing (`aria-disabled`), and not another GhostVue control, which comes
+   * first in the class list and has its own hover. Not on a touch screen, where
+   * the last tap would leave it colored, and not in forced colors, where a tint
+   * is not one of the colors that the user chose.
+   */
+  @media (hover: hover) and (forced-colors: none) {
+    :where(
+      .ghost-collapsible-trigger:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        ):hover:not(
+          :disabled,
+          [aria-disabled='true'],
+          [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+        )
+    ) {
+      background-color: color-mix(
+        in oklab,
+        var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+        transparent
+      );
+    }
+  }
+
+  /*
    * Default disclosure mark (collapsible spec, "Default disclosure mark"; ADR
    * 0013). The accordion's chevron, painted on `::after` with `content: ''`, so
    * it adds nothing to the button's name. `aria-expanded` carries the state.
@@ -292,6 +319,16 @@
   @media (prefers-reduced-motion: no-preference) {
     :where(.ghost-collapsible-trigger[data-disclosure]) {
       --_ghost-collapsible-turn-duration: var(--ghost-motion-duration-fast);
+    }
+
+    /* Another GhostVue control has transitions of its own. */
+    :where(
+      .ghost-collapsible-trigger:not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+      )
+    ) {
+      transition: background-color var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
     }
 
     :where(

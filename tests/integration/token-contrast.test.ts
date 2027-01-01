@@ -19,6 +19,8 @@ import {
   evaluateSoftContrast,
   evaluateSolidContrast,
   extractGradientStopColors,
+  mixOklab,
+  PLAIN_SURFACES,
   PLAIN_STATE_TEXT_TONE_SHARE,
   SOFT_TEXT_TONE_SHARE,
   uploadTonePairs,
@@ -814,6 +816,49 @@ describe('composed Button and Badge contrast', () => {
     expect(failing(evaluateMenuDangerContrast(tokens, 'text.muted'))).toEqual(
       [],
     )
+  })
+
+  it('keeps text and edges visible on a control under the mouse', async () => {
+    const catalogs = [
+      { name: 'default', tokens: (await compileThemeTokens(tokensDir)).tokens },
+      ...FLAGSHIP_THEME_INPUTS.map((input) => ({
+        name: input.name,
+        tokens: defineTheme(input).tokens,
+      })),
+    ]
+    expect(catalogs).toHaveLength(4)
+    for (const { name, tokens } of catalogs) {
+      for (const mode of ['light', 'dark'] as const) {
+        const read = (token: string) =>
+          String(tokens.find((entry) => entry.name === token)?.value[mode])
+        const share = Number(read('state.layer.hover'))
+        const expectRatio = (fg: string, bg: string, least: number) => {
+          expect(
+            wcagContrastRatio(fg, bg),
+            `${name}, ${mode}: ${fg} on ${bg}`,
+          ).toBeGreaterThanOrEqual(least)
+        }
+
+        for (const surface of PLAIN_SURFACES) {
+          // Toggle items, segments, accordion and collapsible triggers.
+          const text = read('surface.fg')
+          expectRatio(text, mixOklab(text, share, read(surface)), 4.5)
+          // Links in prose.
+          expectRatio(read('action.primary.bg.hover'), read(surface), 4.5)
+        }
+        // The ring and dot of a radio, and the edge of a slider thumb.
+        for (const tone of [
+          'action.primary.bg',
+          'action.primary.border',
+          'action.neutral.bg',
+          'action.danger.bg',
+          'border.danger',
+        ]) {
+          const edge = read(tone)
+          expectRatio(edge, mixOklab(edge, share, read('surface.bg')), 3)
+        }
+      }
+    }
   })
 
   it('checks the share of the tone that both recipes use', () => {
