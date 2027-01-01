@@ -14,10 +14,18 @@ function submit(event: Event): void {
 </script>
 
 <template>
-  <form @submit="submit">
+  <form class="comment" @submit="submit">
     <label for="comment">Comment</label>
     <GhostTextarea id="comment" v-model="comment" name="comment" required />
     <GhostButton type="submit">Send</GhostButton>
     <p v-if="submitted">Sent: {{ submitted }}</p>
   </form>
 </template>
+
+<style scoped>
+.comment {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+  justify-items: start;
+}
+</style>

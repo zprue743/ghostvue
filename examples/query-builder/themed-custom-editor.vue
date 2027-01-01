@@ -570,6 +570,7 @@ function onTyped(slot: PersonSlot, query: string): void {
   .ghost-query-builder-listbox [role='option']:focus-visible {
     background-color: Highlight;
     color: HighlightText;
+    forced-color-adjust: none;
   }
 }
 </style>

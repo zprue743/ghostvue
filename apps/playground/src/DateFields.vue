@@ -101,7 +101,19 @@ const isBooked = (day: CalendarDate) =>
       <GhostDatePickerTrigger data-testid="text-trigger">
         Choose date
       </GhostDatePickerTrigger>
+      <GhostDatePickerTrigger aria-label="Choose lone date" />
     </GhostDatePicker>
+    <GhostTimePicker>
+      <GhostTimePickerInput aria-label="Time alone" />
+      <GhostTimePickerTrigger
+        aria-label="Times"
+        data-testid="text-time-trigger"
+      >
+        Times
+      </GhostTimePickerTrigger>
+      <GhostTimePickerTrigger aria-label="Choose lone time" />
+      <GhostTimePickerContent />
+    </GhostTimePicker>
   </section>
 
   <section class="calendars">

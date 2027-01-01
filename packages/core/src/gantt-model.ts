@@ -68,8 +68,37 @@ export interface GanttTask {
    * drawn beside the task's own dates and described with the row.
    */
   readonly baseline?: GanttScheduledDates
+  /**
+   * Length in working days, a whole number from 1. Without it the dates give
+   * the length. Supply it to keep the length when a calendar changes: planning
+   * keeps the start and lets the finish follow. What is shown is always the
+   * dates. Ignored for a milestone and a parent.
+   */
+  readonly duration?: number
+  /** Limits that planning keeps. */
+  readonly constraints?: GanttConstraints
+  /** A date to be reminded of. It never moves or stops a task. */
+  readonly deadline?: CalendarDate
+  /**
+   * Planning never moves the task. Links that it breaks are reported.
+   * @default false
+   */
+  readonly manual?: boolean
+  /** ID of an entry in `calendars`. Without it the days of the project count. */
+  readonly calendarId?: string
   /** Opaque consumer metadata; the chart never reads it. */
   readonly meta?: Readonly<Record<string, unknown>>
+}
+
+/**
+ * Dates that planning keeps a task within. Each limit is optional. The same
+ * date in both start fields is "must start on".
+ */
+export interface GanttConstraints {
+  readonly startNoEarlierThan?: CalendarDate
+  readonly startNoLaterThan?: CalendarDate
+  readonly finishNoEarlierThan?: CalendarDate
+  readonly finishNoLaterThan?: CalendarDate
 }
 
 /** Which edge of the predecessor is linked to which edge of the successor. */
@@ -93,6 +122,42 @@ export interface GanttDependency {
    * @default 0
    */
   readonly lagDays?: number
+}
+
+/** The days off of some tasks or people, where they differ from the project's. */
+export interface GanttCalendar {
+  readonly id: string
+  readonly isNonWorkingDay: (date: CalendarDate) => boolean
+}
+
+/** A person, a team, a room or a machine. */
+export interface GanttResource {
+  readonly id: string
+  readonly name: string
+  /** ID of an entry in `calendars`. Without it the days of the project count. */
+  readonly calendarId?: string
+  /** Share of each working day that can be planned. 0.5 is half days. @default 1 */
+  readonly availability?: number
+}
+
+/** One resource that works on one task. */
+export interface GanttAssignment {
+  readonly taskId: GanttTaskId
+  readonly resourceId: string
+  /** Share of each working day. @default 1 */
+  readonly share?: number
+}
+
+/** All data of one plan, as the planning and change functions take it. */
+export interface GanttProject {
+  /** Sibling order is array order. */
+  readonly tasks: readonly GanttTask[]
+  readonly dependencies?: readonly GanttDependency[]
+  readonly resources?: readonly GanttResource[]
+  readonly assignments?: readonly GanttAssignment[]
+  readonly calendars?: readonly GanttCalendar[]
+  /** The days that the project does not work. Without it every day is worked. */
+  readonly isNonWorkingDay?: (date: CalendarDate) => boolean
 }
 
 /** Inclusive visible date range of the timeline. App-owned. */

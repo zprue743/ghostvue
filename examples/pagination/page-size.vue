@@ -179,7 +179,7 @@ function jump(next: number | null | undefined): void {
   display: flex;
   flex-wrap: wrap;
   font-size: var(--ghost-type-size-sm);
-  gap: var(--ghost-space-gap-xs);
+  gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
 }
 
 .orders__search {

@@ -66,6 +66,12 @@ const groups = [
   min-block-size: 20rem;
 }
 
+@media (max-width: 40rem) {
+  .shop-header {
+    min-block-size: 32rem;
+  }
+}
+
 .wide-menu {
   inline-size: 100%;
 }

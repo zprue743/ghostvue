@@ -7,7 +7,7 @@ const draft = ref('Type more lines.\nThe field grows until maxRows.')
 </script>
 
 <template>
-  <div>
+  <div class="stack">
     <label for="auto-notes">Draft</label>
     <GhostTextarea
       id="auto-notes"
@@ -18,3 +18,10 @@ const draft = ref('Type more lines.\nThe field grows until maxRows.')
     />
   </div>
 </template>
+
+<style scoped>
+.stack {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+}
+</style>

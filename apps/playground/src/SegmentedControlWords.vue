@@ -108,6 +108,17 @@ const grown = ref('Errors')
         {{ label }}{{ grown === label ? '(selected)' : '' }}
       </GhostSegmentedControlItem>
     </GhostSegmentedControl>
+    <div class="words-row">
+      <GhostSegmentedControl default-value="Past due" aria-label="in a row">
+        <GhostSegmentedControlItem
+          v-for="label in labels"
+          :key="label"
+          :value="label"
+        >
+          {{ label }}
+        </GhostSegmentedControlItem>
+      </GhostSegmentedControl>
+    </div>
     <div v-show="shown">
       <GhostSegmentedControl default-value="Past due" aria-label="hidden">
         <GhostSegmentedControlItem
@@ -134,7 +145,8 @@ const grown = ref('Errors')
   overflow-wrap: anywhere;
 }
 
-.words-flex {
+.words-flex,
+.words-row {
   display: flex;
 }
 </style>

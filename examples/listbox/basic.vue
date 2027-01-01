@@ -70,6 +70,7 @@ const region = ref<string | undefined>('us-east')
   .listbox-basic-demo__option[aria-selected='true'] {
     background: Highlight;
     color: HighlightText;
+    forced-color-adjust: none;
   }
 }
 </style>

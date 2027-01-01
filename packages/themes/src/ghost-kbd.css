@@ -62,6 +62,11 @@
     padding: 0;
   }
 
+  /* A symbol such as ⌘ is an `abbr` with a title, which browsers underline. */
+  :where(.ghost-theme .ghost-kbd abbr, .ghost-themed-scope .ghost-kbd abbr) {
+    text-decoration: none;
+  }
+
   :where(
     .ghost-theme .ghost-kbd [data-part='separator'],
     .ghost-themed-scope .ghost-kbd [data-part='separator']

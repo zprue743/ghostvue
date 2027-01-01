@@ -61,6 +61,8 @@ import {
 
 .address__group :deep([data-part='legend']) {
   font-weight: 600;
+  /* Safari stretches the legend of a grid fieldset over the whole top border. */
+  inline-size: fit-content;
   padding-inline: 0.25rem;
 }
 

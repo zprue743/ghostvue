@@ -177,32 +177,35 @@ function save(event: Event): void {
           </div>
         </GhostCheckboxGroup>
 
-        <GhostCheckboxGroup
-          v-model="account"
-          name="notifications"
-          aria-describedby="prefs-account-hint"
-          class="prefs__group--separated"
-        >
-          <legend>Account</legend>
-          <p id="prefs-account-hint" class="prefs__group-hint">
-            Security and billing for you.
-          </p>
-
-          <GhostField
-            v-for="option in accountOptions"
-            :key="option.value"
-            :disabled="Boolean(option.locked)"
-            class="pref"
+        <!-- The line is not on the group: a fieldset draws its border through
+             the legend. -->
+        <div class="prefs__group--separated">
+          <GhostCheckboxGroup
+            v-model="account"
+            name="notifications"
+            aria-describedby="prefs-account-hint"
           >
-            <GhostFieldControl v-slot="field">
-              <GhostCheckbox v-bind="field" :value="option.value" />
-            </GhostFieldControl>
-            <GhostFieldLabel>{{ option.label }}</GhostFieldLabel>
-            <GhostFieldDescription>
-              {{ option.description }}
-            </GhostFieldDescription>
-          </GhostField>
-        </GhostCheckboxGroup>
+            <legend>Account</legend>
+            <p id="prefs-account-hint" class="prefs__group-hint">
+              Security and billing for you.
+            </p>
+
+            <GhostField
+              v-for="option in accountOptions"
+              :key="option.value"
+              :disabled="Boolean(option.locked)"
+              class="pref"
+            >
+              <GhostFieldControl v-slot="field">
+                <GhostCheckbox v-bind="field" :value="option.value" />
+              </GhostFieldControl>
+              <GhostFieldLabel>{{ option.label }}</GhostFieldLabel>
+              <GhostFieldDescription>
+                {{ option.description }}
+              </GhostFieldDescription>
+            </GhostField>
+          </GhostCheckboxGroup>
+        </div>
 
         <dl class="prefs__readout">
           <div class="prefs__readout-row">

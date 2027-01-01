@@ -168,7 +168,8 @@ function clearSaved(): void {
   row-gap: var(--ghost-space-gap-xs);
 }
 
-.security-form :deep(.security-row + .security-row) {
+/* A GhostField and a GhostSwitch each sit in a wrapper without a box. */
+.security-form :deep(.ghost-themed-scope + * > .security-row) {
   border-block-start: var(--ghost-border-hairline-width) solid
     var(--ghost-border-muted);
   padding-block-start: var(--ghost-space-stack-md);
@@ -189,7 +190,7 @@ function clearSaved(): void {
   overflow-wrap: anywhere;
 }
 
-.security-form :deep(.security-row > .ghost-themed-scope) {
+.security-form :deep(.security-row .ghost-switch) {
   align-self: center;
   grid-column: 2;
   grid-row: 1 / span 2;
