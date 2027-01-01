@@ -656,7 +656,7 @@ This changes the themed recipe:
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
-> implemented in PR [#PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> implemented in PR [#1476](https://github.com/zprue743/ghostvue/pull/1476).
 > Where the text above differs, this section replaces it.
 
 With focus, the ring is around the small text box inside the field and crosses its frame. A disabled field has
