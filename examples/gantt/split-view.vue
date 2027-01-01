@@ -75,14 +75,14 @@ const tasks: readonly GanttTask[] = [
     title: 'Schema change',
     parentId: 'api',
     schedule: span([6, 1], [6, 4]),
-    progress: 1,
+    progress: 100,
   },
   {
     id: 'endpoints',
     title: 'Refund endpoints',
     parentId: 'api',
     schedule: span([6, 7], [6, 17]),
-    progress: 0.6,
+    progress: 60,
   },
   {
     id: 'load',
