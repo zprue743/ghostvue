@@ -76,7 +76,7 @@
       {
         "name": "data-gantt-link-handles",
         "values": [],
-        "description": "Present on the timeline with startDependency. A stylesheet can leave room for the handles at both ends of the days."
+        "description": "Present on the timeline while it has handles for links. A stylesheet can leave room for the handles at both ends of the days."
       },
       {
         "name": "data-gantt-month",
