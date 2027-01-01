@@ -1848,6 +1848,24 @@ GhostSelectValue shows the value "{value}", because its lazy list has no options
 
 Related: [./components/select.md#lazy](./components/select.md#lazy)
 
+<!-- Reserved range GHOST305–GHOST309: Features of GhostGantt and GhostScheduler -->
+
+## GHOST305
+
+**Warning:** Second feature of a kind left out
+
+{component} leaves out the second {feature} in its features, because it uses one of each kind.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST306
+
+**Warning:** Feature is in use by another chart
+
+{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.
