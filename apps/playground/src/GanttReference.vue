@@ -191,7 +191,7 @@ function onEditRequest(request: GanttEditRequest): void {
       v-model:expanded="expanded"
       v-model:selected="selected"
       class="gantt-reference__chart"
-      aria-labelledby="gantt-reference-heading"
+      aria-label="Release plan"
       selection-mode="multiple"
       :dir="dir"
       :tasks="tasks"

@@ -555,26 +555,12 @@ async function readManifests(
 
 /** The part of the file about one component, by component name. */
 function signatureEntries(text: string): Map<string, string> {
-  const entries = new Map(
+  return new Map(
     text
       .split(/^(?=#{2,3} Ghost)/mu)
       .slice(1)
       .map((entry) => [/^#+ (\w+)/u.exec(entry)?.[1] ?? '', entry]),
   )
-  // A list that stands in another entry is read there.
-  for (const [name, entry] of entries) {
-    entries.set(
-      name,
-      entry.replace(
-        /^([\w-]+): as (Ghost\w+)$/gmu,
-        (line, label: string, other: string) =>
-          new RegExp(`^${label}: .*$`, 'mu').exec(
-            entries.get(other) ?? '',
-          )?.[0] ?? line,
-      ),
-    )
-  }
-  return entries
 }
 
 const componentNames = (exported: object) =>
@@ -592,10 +578,22 @@ function missingSignatures(
       if (!componentNames(headlessExports).includes(manifest.name)) return []
       const entry = entries.get(manifest.name)
       if (entry === undefined) return [manifest.name]
-      const list = (label: string) =>
-        [...entry.matchAll(new RegExp(`^${label}: (.*)$`, 'gmu'))]
-          .map((match) => `; ${match[1] ?? ''};`)
+      const listIn = (text: string, label: string): string =>
+        [...text.matchAll(new RegExp(`^${label}: (.*)$`, 'gmu'))]
+          .map((match) => `; ${referredTo(match[1] ?? '', label)};`)
           .join(' ')
+      /** `All of GhostScheduler except view; …` with what it refers to. */
+      const referredTo = (line: string, label: string): string => {
+        const [reference, root = '', without = ''] =
+          /^All of (\w+)(?: except ([\w, ]+))?/u.exec(line) ?? []
+        if (reference === undefined) return line
+        const others = without.split(', ')
+        const shared = listIn(entries.get(root) ?? '', label)
+          .split(/; (?=[\w:-]+(?:\?: |: |\())/u)
+          .filter((item) => !others.includes(/^[^?:(]+/u.exec(item)?.[0] ?? ''))
+        return [...shared, line].join('; ')
+      }
+      const list = (label: string) => listIn(entry, label)
       const props = list('props') + list('themed props')
       // The heading of the file states these three for all others.
       const exposed = list('exposed') || '; element; focus; blur;'
@@ -668,19 +666,16 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
     expect(
       missingSignatures(text.replace('; loading?: boolean', ''), manifests),
     ).toEqual(expect.arrayContaining(['GhostButton: loading']))
-  })
-
-  it('states once what a part shares with its component', async () => {
-    const text = await signaturesOnce()
-    const bar = /\bbar\([^)]*\btask: GanttTask\)/u
-
-    expect(signatureEntries(text).get('GhostGantt')).toMatch(bar)
-    expect(text).toMatch(
-      /^### GhostGanttBars\b.*\nslots: bar\(as GhostGantt\)$/mu,
-    )
-    expect(text).toMatch(
-      /^### GhostGanttRoot\b.*\nprops: as GhostGantt\nv-model: as GhostGantt\n/mu,
-    )
+    // Also in a part that only refers to the list of its root.
+    expect(
+      missingSignatures(text.replace('; splitEnd: number', ''), manifests),
+    ).toEqual(['GhostGantt: @splitEnd'])
+    expect(
+      missingSignatures(
+        text.replace('; messages?: Partial<GanttMessages>', ''),
+        manifests,
+      ),
+    ).toEqual(['GhostGanttRoot: messages', 'GhostGantt: messages'])
   })
 
   it('names the props that only the themed component has', async () => {

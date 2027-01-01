@@ -88,7 +88,7 @@
       "name": "locale",
       "type": "string",
       "required": false,
-      "description": "`Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "description": "`Intl` locale for date text. Explicit so SSR and hydration format identically.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {
@@ -102,7 +102,7 @@
       "name": "portalTo",
       "type": "GhostPortalTarget",
       "required": false,
-      "description": "Teleport target for the Edit dates dialog and its date pickers, so they\ncan render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "description": "Teleport target for the Edit dates dialog and its date pickers, so they\ncan render inside a theme scope.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
@@ -123,7 +123,7 @@
       "name": "selected",
       "type": "readonly string[]",
       "required": false,
-      "description": "Controlled selection (`v-model:selected`). When omitted, rows have no\nselection state.",
+      "description": "Controlled selection (`v-model:selected`). Omit it for a selection the\nchart keeps (`defaultSelected`), or for no selection state at all.",
       "deprecated": false
     },
     {
@@ -135,7 +135,7 @@
       ],
       "default": "single",
       "required": false,
-      "description": "Used only when `selected` is bound.",
+      "description": "Used only when `selected` is bound or `defaultSelected` is supplied.",
       "deprecated": false
     },
     {

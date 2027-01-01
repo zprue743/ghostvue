@@ -40,7 +40,6 @@ const HEADER = `# GhostVue component signatures
 - Import a component from the package in its heading. A part (\`###\`) comes from the package of its family unless its heading names another.
 - \`name?\` is optional and \`= value\` is its default. A slot lists its slot props in parentheses, where \`name?\` can be \`undefined\`.
 - A component from \`${THEMED}\` is styled, and the app loads \`${THEMED}/default.css\` once. The same name from \`${HEADLESS}\` has no styles, no \`themed props\`, and other defaults where a line says so.
-- \`as GhostName\` stands for what the entry of that component says at the same place.
 - \`styles\` is a stylesheet to load after \`default.css\`, which does not contain it.
 - \`requires\` is a component that has to be around this one.
 - A template ref offers \`element\`, \`focus()\` and \`blur()\`, unless \`exposed\` lists something else.
@@ -192,38 +191,6 @@ function componentLines(component, headless) {
     ...exposedLine(component.exposed ?? []),
     ...listLine('requires', component.setup?.providers),
   ]
-}
-
-/** A slot with its props. Shorter than a reference to the same one is rare. */
-const SLOT = /([\w:${}.-]+)\(([^()]*(?:\([^()]*\)[^()]*)*)\)/gu
-
-/**
- * Parts that an application can arrange itself take the same props and slots as
- * the component that arranges them, which the family states once.
- *
- * @param {readonly string[]} lines Of the part.
- * @param {readonly string[]} rootLines
- * @param {string} root
- */
-function withoutRepeats(lines, rootLines, root) {
-  const reference = `as ${root}`
-  const rootSlots = new Set(
-    rootLines.find((line) => line.startsWith('slots: '))?.match(SLOT),
-  )
-  return lines.map((line) => {
-    const label = line.slice(0, line.indexOf(': '))
-    if (label === 'slots') {
-      return line.replace(SLOT, (slot, name, props) =>
-        rootSlots.has(slot) && props.length > reference.length
-          ? `${name}(${reference})`
-          : slot,
-      )
-    }
-    return rootLines.includes(line) &&
-      line.length > label.length + 2 * reference.length
-      ? `${label}: ${reference}`
-      : line
-  })
 }
 
 /**
@@ -404,10 +371,6 @@ export async function renderComponentSignatures(repositoryRoot) {
         if (root === undefined) {
           throw new Error(`No package exports ${place.root}.`)
         }
-        const rootLines = componentLines(
-          root.component,
-          headless?.get(place.root)?.component,
-        )
         const entries = place.names.flatMap((name) => {
           const entry = components.get(name)
           if (entry === undefined) return []
@@ -416,13 +379,7 @@ export async function renderComponentSignatures(repositoryRoot) {
           const from = isPart && pkg === root.package ? '' : ` from '${pkg}'`
           return [
             `${isPart ? '###' : '##'} ${name}${from}: ${component.summary}`,
-            ...(isPart
-              ? withoutRepeats(
-                  componentLines(component, headless?.get(name)?.component),
-                  rootLines,
-                  place.root,
-                )
-              : rootLines),
+            ...componentLines(component, headless?.get(name)?.component),
           ]
         })
         const styles = catalog.stylesheets.recipes.filter(

@@ -49,7 +49,7 @@ async function openReference(page: Page, playgroundUrl: string) {
   await gotoPlaygroundSection(page, playgroundUrl, 'Gantt')
   const section = page.getByTestId('gantt-reference')
   await section.scrollIntoViewIfNeeded()
-  const chart = section.getByRole('treegrid', { name: 'GhostGantt' })
+  const chart = section.getByRole('treegrid', { name: 'Release plan' })
   await expect(chart).toBeVisible()
   return {
     section,
