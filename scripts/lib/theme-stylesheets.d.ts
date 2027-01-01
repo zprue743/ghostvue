@@ -11,6 +11,10 @@ export interface RecipeRecord {
   family: string
   includedInDefault: boolean
   scope: 'self' | 'host'
+  /** The recipe that has all of this one already. Load one of the two. */
+  partOf?: string
+  /** With `partOf`: the components that it styles. */
+  components?: string[]
   requires: RequiredStylesheet[]
 }
 
@@ -24,6 +28,15 @@ export interface RecipeSource {
   >
   /** The recipe that an opt-in recipe restyles, by its own file name. */
   readonly variants?: Readonly<Record<string, string>> | undefined
+  /** The recipe that an opt-in recipe is a piece of, by its own file name. */
+  readonly parts?:
+    | Readonly<
+        Record<
+          string,
+          { readonly of: string; readonly components: readonly string[] }
+        >
+      >
+    | undefined
   /** Component family by recipe slug. */
   readonly families: ReadonlyMap<string, string>
 }
@@ -43,6 +56,10 @@ export function buildRecipeRecords(source: RecipeSource): RecipeRecords
 export function readThemeStylesheets(
   repositoryRoot: string,
 ): Promise<ThemeStylesheets>
+/** The records as the published collection has them, without the pieces. */
+export function publishedRecipes(
+  recipes: readonly RecipeRecord[],
+): Omit<RecipeRecord, 'partOf' | 'components'>[]
 export function checkPublishedStylesheets(
   dist: string,
   stylesheets: Pick<ThemeStylesheets, 'palettes' | 'recipes'>,

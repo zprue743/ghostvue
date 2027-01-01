@@ -35,6 +35,9 @@ const pages: Record<string, string> = {
   'query-builder': '/query-builder-recipe.html',
   'scatter-chart': '/chart-recipe.html?chart=scatter',
   scheduler: '/scheduler-recipe.html',
+  'scheduler-agenda': '/examples.html?id=scheduler/month-overview',
+  'scheduler-base': '/scheduler-recipe.html',
+  'scheduler-timeline': '/scheduler-recipe.html',
   sparkline: '/chart-recipe.html?chart=sparkline',
 }
 
@@ -170,7 +173,7 @@ for (const [slug, path] of Object.entries(pages)) {
     await expect(
       page.locator('[data-part], [data-shape], [data-layout]').first(),
     ).toBeVisible()
-    if (slug === 'scheduler') {
+    if (slug === 'scheduler' || slug === 'scheduler-base') {
       // The editor has a date field in the frame of the input group.
       await page.locator('[data-event-id="workshop"]').focus()
       await page.keyboard.press('Enter')
@@ -202,6 +205,35 @@ for (const [slug, path] of Object.entries(pages)) {
       [recipe, defaultCss, ...[...included].reverse()],
     ]) {
       expect(difference(after, await readStyles(page, sheets))).toEqual([])
+    }
+  })
+}
+
+for (const path of [
+  '/scheduler-recipe.html',
+  '/scheduler-days.html',
+  '/examples.html?id=scheduler/month-overview',
+]) {
+  test(`the pieces of scheduler.css look like all of it on ${path}`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { defaultCss, optIn } = await readPublished()
+    const all = [defaultCss, optIn['scheduler'] ?? '']
+    const pieces = ['base', 'timeline', 'agenda'].map(
+      (piece) => optIn[`scheduler-${piece}`] ?? '',
+    )
+    await page.goto(new URL(path, playgroundUrl).href)
+    await expect(page.locator('[data-event-id]').first()).toBeVisible()
+    await removeTheme(page)
+    const whole = await readStyles(page, all)
+    for (const sheets of [
+      [defaultCss, ...pieces],
+      [...[...pieces].reverse(), defaultCss],
+      // Together with the whole, as on two pages of one application.
+      [...pieces, ...all],
+    ]) {
+      expect(difference(whole, await readStyles(page, sheets))).toEqual([])
     }
   })
 }

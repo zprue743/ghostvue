@@ -401,7 +401,10 @@ describe('get_component stylesheets', () => {
     for (const pkg of ['@ghostvue/vue', '@ghostvue/themes'] as const) {
       for (const name of exported[pkg]) {
         const [family] = (await get({ name, package: pkg })).families
-        const all = recipes.filter((recipe) => recipe.family === family?.family)
+        const all = recipes.filter(
+          (recipe) =>
+            recipe.family === family?.family && recipe.partOf === undefined,
+        )
         const inDefault = all.filter((recipe) => recipe.includedInDefault)
         const own = inDefault.length > 0 ? inDefault : all
         const optIn = own.some((recipe) => !recipe.includedInDefault)

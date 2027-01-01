@@ -5,7 +5,7 @@ import type { Component, ComponentInternalInstance, VNode } from 'vue'
 
 import { componentKeys, visitExamples } from './component-hosts'
 
-/** Every `ghost-<slug>.css` of `@ghostvue/themes`, by slug. */
+/** Every `ghost-<slug>.css` of `@ghostvue/themes` as published, by slug. */
 export async function readRecipeFiles(
   repositoryRoot: string,
 ): Promise<Record<string, string>> {
@@ -17,10 +17,21 @@ export async function readRecipeFiles(
     await Promise.all(
       files.map(async (file) => [
         file.slice('ghost-'.length, -'.css'.length),
-        await readFile(join(directory, file), 'utf8'),
+        await readRecipe(directory, file),
       ]),
     ),
   ) as Record<string, string>
+}
+
+/** A recipe with the pieces that it imports, such as `ghost-scheduler.css`. */
+async function readRecipe(directory: string, file: string): Promise<string> {
+  const css = await readFile(join(directory, file), 'utf8')
+  const pieces = await Promise.all(
+    [...css.matchAll(/^@import '\.\/([^']+)';$/gmu)].map(([, piece = '']) =>
+      readRecipe(directory, piece),
+    ),
+  )
+  return [css.replaceAll(/^@import .*$/gmu, ''), ...pieces].join('\n')
 }
 
 /**
@@ -131,7 +142,9 @@ const passes = ({ props }: VNode, type: VNode['type']) =>
 
 /** The component a consumer wrote that led to this vnode. */
 function writtenComponent(vnode: VNode): string | undefined {
-  let written: string | undefined
+  // After an update of the parent, Vue keeps the component's own vnode here.
+  let written =
+    typeof vnode.type === 'object' ? componentKeys.get(vnode.type) : undefined
   let current = vnode
   for (;;) {
     const creator = (

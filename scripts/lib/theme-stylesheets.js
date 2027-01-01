@@ -9,6 +9,10 @@
  * component of another recipe, such as the progress ring, names that recipe in
  * `themesCssVariants`. It then requires it and belongs to the same family.
  *
+ * An opt-in recipe can also come in pieces, for an app that arranges the parts of
+ * the component itself. `themesCssParts` names the recipe that has the piece
+ * already, and the components that the piece styles.
+ *
  * tests/integration/theme-stylesheets.test.ts mounts every example and compares
  * the records with the stylesheets that style what each component renders.
  */
@@ -38,6 +42,7 @@ export function buildRecipeRecords({
   optIn,
   requires,
   variants = {},
+  parts = {},
   families,
 }) {
   const files = [...inDefault, ...optIn]
@@ -52,6 +57,14 @@ export function buildRecipeRecords({
   for (const file of Object.keys(variants)) {
     if (!optIn.includes(file)) {
       violations.push(`${file} is a variant, but not an opt-in recipe.`)
+    }
+  }
+
+  for (const [file, { of }] of Object.entries(parts)) {
+    for (const recipe of [file, of]) {
+      if (!optIn.includes(recipe)) {
+        violations.push(`${recipe} is in parts, but is not an opt-in recipe.`)
+      }
     }
   }
 
@@ -107,7 +120,8 @@ export function buildRecipeRecords({
 
   const order = [...resolved.keys()]
   const recipes = order.flatMap((file) => {
-    const styled = variants[file] ?? file
+    const part = parts[file]
+    const styled = part?.of ?? variants[file] ?? file
     const family = families.get(slugOf(styled))
     if (family === undefined) {
       if (!UTILITY_RECIPES.has(file)) {
@@ -126,6 +140,12 @@ export function buildRecipeRecords({
         // An opt-in recipe styles headless parts, which bring no theme scope.
         // A variant styles the same component as the recipe it restyles.
         scope: /** @type {const} */ (included.has(styled) ? 'self' : 'host'),
+        ...(part === undefined
+          ? {}
+          : {
+              partOf: specifierOf(part.of),
+              components: [...part.components],
+            }),
         requires: [
           { specifier: BASE },
           ...order
@@ -177,6 +197,7 @@ export async function readThemeStylesheets(repositoryRoot) {
     optIn: registry.themesOptInCssRecipes,
     requires: registry.themesCssRequires,
     variants: registry.themesCssVariants,
+    parts: registry.themesCssParts,
     families: new Map(families),
   })
   return {
@@ -189,6 +210,21 @@ export async function readThemeStylesheets(repositoryRoot) {
     violations: violations.map((violation) => `${REGISTRY}: ${violation}`),
   }
 }
+
+/**
+ * The records as the published collection has them. Which pieces a recipe has is
+ * for our own tools, and not in the schema of the collection.
+ *
+ * @param {readonly import('./theme-stylesheets.js').RecipeRecord[]} recipes
+ */
+export const publishedRecipes = (recipes) =>
+  recipes.map(({ specifier, family, includedInDefault, scope, requires }) => ({
+    specifier,
+    family,
+    includedInDefault,
+    scope,
+    requires,
+  }))
 
 /**
  * Compares the records with the stylesheets in the built package.

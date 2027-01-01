@@ -128,14 +128,17 @@ function importsFor(
  * base, and its parts take the styles of the component around them. The
  * recipes do not style headless parts, except the opt-in ones. An opt-in recipe
  * beside one of `default.css` restyles the same component, like the progress
- * ring, and only an app that wants that look loads it, so it is left out.
+ * ring, and only an app that wants that look loads it, so it is left out. So is
+ * a piece of another recipe, like the base of the scheduler.
  */
 function stylesOf(
   { stylesheets }: ComponentCatalog,
   pkg: ComponentPackage,
   family: string,
 ): Styles | undefined {
-  const own = stylesheets.recipes.filter((recipe) => recipe.family === family)
+  const own = stylesheets.recipes.filter(
+    (recipe) => recipe.family === family && recipe.partOf === undefined,
+  )
   const inDefault = own.filter((recipe) => recipe.includedInDefault)
   const recipes = inDefault.length > 0 ? inDefault : own
   if (pkg === '@ghostvue/vue' && (inDefault.length > 0 || own.length === 0)) {

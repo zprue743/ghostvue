@@ -362,7 +362,9 @@ export async function renderComponentSignatures(repositoryRoot) {
         })
         const styles = catalog.stylesheets.recipes.filter(
           (recipe) =>
-            recipe.family === place.family && !recipe.includedInDefault,
+            recipe.family === place.family &&
+            !recipe.includedInDefault &&
+            recipe.partOf === undefined,
         )
         const usage = await smallestUsage(
           repositoryRoot,

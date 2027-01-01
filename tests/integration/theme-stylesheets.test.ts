@@ -163,7 +163,46 @@ describe('recipe records', () => {
     })
   })
 
+  it('give a piece the family of the whole recipe, and its components', () => {
+    const { recipes, violations } = buildRecipeRecords(
+      source({
+        optIn: ['ghost-grid.css', 'ghost-grid-rows.css'],
+        requires: { 'ghost-grid-rows.css': [{ recipe: 'ghost-button.css' }] },
+        parts: {
+          'ghost-grid-rows.css': {
+            of: 'ghost-grid.css',
+            components: ['GhostGridRows'],
+          },
+        },
+      }),
+    )
+
+    expect(violations).toEqual([])
+    expect(recipes.at(-1)).toEqual({
+      specifier: recipe('grid-rows'),
+      family: 'grid',
+      includedInDefault: false,
+      scope: 'host',
+      partOf: recipe('grid'),
+      components: ['GhostGridRows'],
+      requires: [
+        { specifier: '@ghostvue/themes/base.css' },
+        { specifier: recipe('button') },
+      ],
+    })
+  })
+
   it.each<[string, Partial<RecipeSource>, string]>([
+    [
+      'a piece of a recipe that is not opt-in',
+      {
+        optIn: ['ghost-link-round.css'],
+        parts: {
+          'ghost-link-round.css': { of: 'ghost-link.css', components: [] },
+        },
+      },
+      'themesCssRequires: ghost-link.css is in parts, but is not an opt-in recipe.',
+    ],
     [
       'a variant that default.css already has',
       { variants: { 'ghost-link.css': 'ghost-button.css' } },
@@ -244,7 +283,7 @@ describe('stylesheets of @ghostvue/themes', () => {
     expect(requiredBy('progress-ring')).toEqual([['base'], ['progress']])
     expect(
       recipes
-        .filter(({ scope }) => scope === 'host')
+        .filter(({ scope, partOf }) => scope === 'host' && !partOf)
         .map(({ family }) => family),
     ).toEqual([
       'bar-chart',

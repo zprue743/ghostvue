@@ -6,22 +6,30 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /*
- * Static guarantees of the opt-in scheduler recipe
- * (docs/components/scheduler-spec.md#scheduler-recipe-contract) that
- * screenshots cannot show: every rule is in the `ghostvue-theme` layer, starts
- * at a theme scope and has zero specificity, `--ghost-scheduler-gutter` is
- * read with a fallback but never declared, the hour size is declared once on
- * the root, colors come from semantic tokens (system colors only under forced
- * colors), insets are logical, nothing animates, the built-in controls are
- * not restyled, and print is one block. Rendering, the cascade against
- * consumer CSS, drags, page keys, print, axe and contrast are covered in
- * tests/e2e/scheduler-recipe.spec.ts.
+ * Static guarantees of the opt-in scheduler recipes
+ * (docs/components/scheduler-spec.md#scheduler-recipe-contract and
+ * #scheduler-0-12-styles) that screenshots cannot show: `scheduler.css` is the
+ * base with the timeline and the agenda and nothing else, every rule is in the
+ * `ghostvue-theme` layer, starts at a theme scope and has zero specificity,
+ * `--ghost-scheduler-gutter` is read with a fallback but never declared, the hour
+ * size is declared once on the root, colors come from semantic tokens (system
+ * colors only under forced colors), insets are logical, nothing animates, the
+ * built-in controls are not restyled, and each file has one print block.
+ * Rendering, the cascade against consumer CSS, drags, page keys, print, axe and
+ * contrast are covered in tests/e2e/scheduler-recipe.spec.ts, and the order of
+ * the files in tests/e2e/theme-recipe-order.spec.ts.
  */
 
-const css = readFileSync(
-  resolve(process.cwd(), 'packages/themes/src/ghost-scheduler.css'),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//g, '')
+const pieces = ['base', 'timeline', 'agenda'] as const
+
+const readSource = (name: string) =>
+  readFileSync(
+    resolve(process.cwd(), `packages/themes/src/${name}.css`),
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//g, '')
+
+const sources = pieces.map((piece) => readSource(`ghost-scheduler-${piece}`))
+const css = sources.join('\n')
 
 interface Block {
   prelude: string
@@ -86,24 +94,56 @@ const editorScope = compact(
 )
 const declarations = rules.flatMap((rule) => rule.declarations)
 
+const topLevelRules = (source: string) =>
+  blocks(source).filter(
+    ({ prelude, ancestors }) =>
+      !prelude.startsWith('@') &&
+      ancestors.every((ancestor) => ancestor.startsWith('@')),
+  )
+
 describe('@ghostvue/themes recipes/scheduler.css', () => {
-  it('puts every rule in the ghostvue-theme layer', () => {
-    expect(all[0]?.prelude).toBe('@layer ghostvue-theme')
-    expect(all.filter((block) => block.ancestors.length === 0)).toHaveLength(1)
+  it('is the base with the timeline and the agenda, in that order', () => {
+    expect(readSource('ghost-scheduler').trim().split('\n')).toEqual(
+      pieces.map((piece) => `@import './ghost-scheduler-${piece}.css';`),
+    )
+  })
+
+  it.each(pieces.map((piece, index) => [piece, sources[index] ?? ''] as const))(
+    'puts every rule of the %s in the ghostvue-theme layer',
+    (piece, source) => {
+      const all = blocks(source)
+      expect(all[0]?.prelude).toBe('@layer ghostvue-theme')
+      expect(all.filter((block) => block.ancestors.length === 0)).toHaveLength(
+        1,
+      )
+      // Only the base has the editor.
+      expect(
+        topLevelRules(source).map(({ prelude }) => compact(prelude)),
+      ).toEqual(piece === 'base' ? [rootScope, editorScope] : [rootScope])
+    },
+  )
+
+  /*
+   * A view can be in an element of the application, and that has components with
+   * parts of the same names, such as the rows of a table.
+   */
+  it('names a part of the Scheduler or an event in every selector', () => {
+    const shared = new Set(['empty', 'item', 'row', 'title'])
     for (const rule of rules) {
-      expect(rule.ancestors[0], rule.prelude).toBe('@layer ghostvue-theme')
+      for (const selector of splitSelectorList(rule.prelude)) {
+        const parts = [...selector.matchAll(/\[data-part='([^']+)'\]/gu)]
+        if (parts.length === 0) continue
+        expect(
+          parts.some(([, part = '']) => !shared.has(part)) ||
+            /\[data-(?:event-id|selected)\]/u.test(selector),
+          selector,
+        ).toBe(true)
+      }
     }
   })
 
   it('starts every rule at a theme scope with zero specificity', () => {
     const scopes = new Set([rootScope, editorScope])
-    const topLevel = rules.filter(
-      (rule) => !rule.ancestors.some((prelude) => !prelude.startsWith('@')),
-    )
-    expect(topLevel.map((rule) => compact(rule.prelude))).toEqual([
-      rootScope,
-      editorScope,
-    ])
     for (const rule of rules) {
       const nested = rule.ancestors.some((prelude) => !prelude.startsWith('@'))
       if (!nested) {
@@ -260,18 +300,24 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
   })
 
   describe('print block', () => {
-    const printBlocks = all.filter((block) => block.prelude === '@media print')
     const print = rules.filter((rule) =>
       rule.ancestors.includes('@media print'),
     )
     const lines = print.flatMap((rule) => rule.declarations)
 
-    it('is one @media print block inside the root rule', () => {
-      expect(printBlocks).toHaveLength(1)
-      expect(printBlocks[0]?.ancestors.map(compact)).toEqual([
-        compact('@layer ghostvue-theme'),
-        rootScope,
-      ])
+    it('is one block inside the root rule of a file', () => {
+      for (const source of sources) {
+        const own = blocks(source).filter(
+          (block) => block.prelude === '@media print',
+        )
+        expect(own.length).toBeLessThanOrEqual(1)
+        for (const block of own) {
+          expect(block.ancestors.map(compact)).toEqual([
+            compact('@layer ghostvue-theme'),
+            rootScope,
+          ])
+        }
+      }
     })
 
     it('drops the scroll limit, prints fills and hides the buttons', () => {

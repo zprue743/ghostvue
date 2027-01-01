@@ -30,6 +30,19 @@ function optInRecipeFiles(): string[] {
   return list
 }
 
+/** Pieces of an opt-in recipe (`themesCssParts`), by file name. */
+function recipePieces(): Record<string, { of: string; components: string[] }> {
+  const registry = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), 'packages/vue/registry/primitives.registry.json'),
+      'utf8',
+    ),
+  ) as {
+    themesCssParts: Record<string, { of: string; components: string[] }>
+  }
+  return registry.themesCssParts
+}
+
 function importedRecipeFiles(): string[] {
   const css = readFileSync(
     resolve(themesSrc, '.registries/component-imports.generated.css'),
@@ -107,8 +120,13 @@ describe('@ghostvue/themes opt-in stylesheets (#386)', () => {
     for (const file of readdirSync(themesSrc).filter((name) =>
       /^ghost-[\w-]+\.css$/.test(name),
     )) {
-      // Published as standalone recipes/<slug>.css files.
-      expect(localImports(file), file).toEqual([])
+      // Published as standalone recipes/<slug>.css files. Only one that also
+      // comes in pieces is made of those.
+      expect(localImports(file), file).toEqual(
+        Object.entries(recipePieces())
+          .filter(([, { of }]) => of === file)
+          .map(([piece]) => `./${piece}`),
+      )
     }
   })
 })
@@ -125,6 +143,8 @@ describe('getting started import table', () => {
     )
     const components: string[] = []
     for (const file of optInRecipeFiles()) {
+      // The page of the component has the recipes for its parts.
+      if (recipePieces()[file]) continue
       const slug = file.replace(/^ghost-/, '').replace(/\.css$/, '')
       const manifestPath = resolve(
         process.cwd(),
@@ -180,12 +200,14 @@ describe('default theme recipe import table', () => {
     for (const file of optInRecipeFiles()) {
       const slug = file.replace(/^ghost-/, '').replace(/\.css$/, '')
       if (shape?.includes(`\`${slug}.css\``)) continue
-      const hasComponent = existsSync(
-        resolve(
-          process.cwd(),
-          `packages/vue/manifests/ghost-${slug}.manifest.json`,
-        ),
-      )
+      const hasComponent =
+        recipePieces()[file] !== undefined ||
+        existsSync(
+          resolve(
+            process.cwd(),
+            `packages/vue/manifests/ghost-${slug}.manifest.json`,
+          ),
+        )
       expect(hasComponent ? headless : plain, file).toContain(`\`${slug}.css\``)
     }
   })
