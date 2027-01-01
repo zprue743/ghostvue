@@ -1,7 +1,7 @@
 import type { MarkdownRenderer } from 'vitepress'
 
-/** The longest word that fits the title of a page on a 375px phone. */
-const LONGEST_WORD = 19
+/** The longest word that always fits the title of a page on a 375px phone. */
+const LONGEST_WORD = 16
 
 /**
  * Let a long component name in a page title break between its parts.
