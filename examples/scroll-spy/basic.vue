@@ -122,4 +122,14 @@ import {
   color: var(--ghost-text-default, CanvasText);
   font-weight: 600;
 }
+
+@media (forced-colors: active) {
+  .scroll-spy-basic [data-part='link'] {
+    border-inline-start-color: Canvas;
+  }
+
+  .scroll-spy-basic [data-part='link'][data-state='active'] {
+    border-inline-start-color: Highlight;
+  }
+}
 </style>

@@ -540,5 +540,6 @@ function onStatusChange(event: Event): void {
 .server-invoices__pager :deep(button[aria-current='page']) {
   background: Highlight;
   color: HighlightText;
+  forced-color-adjust: none;
 }
 </style>

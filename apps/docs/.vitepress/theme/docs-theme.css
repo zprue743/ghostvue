@@ -139,8 +139,9 @@ html[data-ghost-theme] {
     font-family: var(--docs-font-display);
   }
 
+  /* On a phone the longest component name has to fit on one line. */
   .vp-doc h1 {
-    font-size: var(--docs-type-step-3);
+    font-size: clamp(1.25rem, 6.8vw, var(--docs-type-step-3));
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.15;

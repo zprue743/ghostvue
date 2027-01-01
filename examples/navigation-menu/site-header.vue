@@ -53,6 +53,6 @@ import {
   align-content: start;
   gap: 0.5rem 1.5rem;
   /* Room for the open panel in this preview. */
-  min-block-size: 12rem;
+  min-block-size: 16rem;
 }
 </style>
