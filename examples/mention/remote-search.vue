@@ -76,6 +76,8 @@ async function search({ query, requestId }: GhostMentionSearch): Promise<void> {
 
 .loading {
   color: var(--ghost-text-muted);
+  /* The options' size, so the status does not look like a heading. */
+  font-size: var(--ghost-control-size-sm-font);
   margin: 0;
   padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
 }
