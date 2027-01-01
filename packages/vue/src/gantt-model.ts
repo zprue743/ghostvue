@@ -20,6 +20,7 @@ import type {
   GanttDependencyTextContext,
   GanttGestureKind,
   GanttMessages,
+  GanttOutcomeContext,
   GanttTaskDetailsContext,
   GanttTimeScale,
 } from './ghost-gantt'
@@ -793,9 +794,46 @@ export const defaultGanttMessages: GanttMessages = {
   canceled: (_title, gesture) => `${gestureWord(gesture)} canceled.`,
   scheduleUpdated: (task, format) =>
     `${task.title}: ${briefDates(effectiveGanttSchedule(task), format)}.`,
+  outcome: describeOutcome,
+  pending: 'The last change is being saved. Try again in a moment.',
+  requestFailed: ({ tasks: [task, second] }) =>
+    task && !second
+      ? `${task.title} was not changed. Try again.`
+      : 'The change was not saved. Try again.',
   splitLabel: 'Table width',
   splitOnlyChart: 'Only the chart',
   splitOnlyTable: 'Only the table',
+}
+
+function describeOutcome({
+  request: { changes, taskIds },
+  tasks,
+  format,
+}: GanttOutcomeContext): string {
+  const dated = new Set(
+    changes.flatMap((change) =>
+      change.kind === 'set-task' && change.values.schedule
+        ? [change.taskId]
+        : [],
+    ),
+  )
+  const [task, second] = tasks
+  const deleted = changes.find(
+    (change) =>
+      change.kind === 'remove-task' && taskIds.includes(change.task.id),
+  )
+  const own = !task
+    ? deleted?.kind === 'remove-task' && taskIds.length === 1
+      ? `${deleted.task.title} deleted.`
+      : 'Saved.'
+    : second
+      ? `${String(tasks.length)} tasks changed.`
+      : taskIds.some((id) => dated.has(id))
+        ? defaultGanttMessages.scheduleUpdated(task, format)
+        : `${task.title} changed.`
+  for (const id of taskIds) dated.delete(id)
+  if (dated.size === 0) return own
+  return `${own} ${String(dated.size)} more ${dated.size === 1 ? 'task' : 'tasks'} moved.`
 }
 
 /** Defaults merged with consumer overrides; `undefined` members keep the default. */

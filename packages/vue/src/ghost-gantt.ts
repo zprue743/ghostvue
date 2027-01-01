@@ -1,8 +1,15 @@
 import type {
+  GanttAssignment,
+  GanttCalendar,
+  GanttChange,
+  GanttChangeAction,
+  GanttChangeRequest,
   GanttDependency,
   GanttDependencyType,
   GanttEditRequest,
+  GanttOutcome,
   GanttRange,
+  GanttResource,
   GanttSchedule,
   GanttScheduledDates,
   GanttTask,
@@ -12,6 +19,7 @@ import type {
 import type { CalendarDate } from '@internationalized/date'
 import type { MaybeRefOrGetter } from 'vue'
 
+import type { ChartFeature } from './chart-features'
 import type { GhostPortalTarget } from './ghost-portal'
 
 /*
@@ -21,20 +29,38 @@ import type { GhostPortalTarget } from './ghost-portal'
  * `@ghostvue/core/gantt`, so a server can use them.
  */
 export type {
+  GanttAssignment,
+  GanttCalendar,
+  GanttChange,
+  GanttChangeAction,
+  GanttChangeRequest,
+  GanttConstraints,
   GanttDependency,
   GanttDependencyType,
   GanttEditIntent,
   GanttEditRequest,
   GanttMilestone,
+  GanttOutcome,
+  GanttPlan,
+  GanttPosition,
+  GanttProject,
   GanttRange,
+  GanttResource,
   GanttSchedule,
   GanttScheduledDates,
   GanttSpan,
   GanttTask,
   GanttTaskError,
   GanttTaskId,
+  GanttTaskValues,
   GanttUnscheduled,
 } from '@ghostvue/core/gantt'
+
+/**
+ * What a composable for the `features` prop returns. Only GhostVue's composables make
+ * one. Your own part of a chart uses `useGhostGantt`.
+ */
+export type GanttFeature = ChartFeature<'GhostGantt'>
 
 /**
  * Attributes for a task's row and its lane in the timeline. Only `class` and `data-*` names are accepted,
@@ -81,6 +107,14 @@ export interface GanttTaskDetailsContext {
   readonly progress: number | undefined
   /** `task.baseline`, or `undefined` when its finish is before its start. */
   readonly baseline: GanttScheduledDates | undefined
+  readonly format: GanttDateFormatter
+}
+
+/** What the text about the outcome of a request is built from. */
+export interface GanttOutcomeContext {
+  readonly request: GanttChangeRequest
+  /** The tasks that the person acted on, as they are now. Without those that are gone. */
+  readonly tasks: readonly GanttTask[]
   readonly format: GanttDateFormatter
 }
 
@@ -157,6 +191,22 @@ export interface GanttMessages {
   canceled: (title: string, gesture: GanttGestureKind) => string
   /** Acceptance of an outstanding request. Default: "Design: June 3 to June 5." */
   scheduleUpdated: (task: GanttTask, format: GanttDateFormatter) => string
+  /**
+   * Announced after the application accepted a change. Default: "Design: June 3 to
+   * June 5.", "Design changed." or "3 tasks changed.", and then how many other tasks
+   * moved.
+   */
+  outcome: (context: GanttOutcomeContext) => string
+  /**
+   * For someone who starts a change while the one before it waits for its answer.
+   * Default: "The last change is being saved. Try again in a moment."
+   */
+  pending: string
+  /**
+   * `requestChange` threw, rejected, or returned no outcome. Shown at the task, and
+   * announced. Default: "Design was not changed. Try again."
+   */
+  requestFailed: (context: GanttOutcomeContext) => string
   /** Name of the divider. Default: "Table width". */
   splitLabel: string
   /** Value of the divider when the table is closed. Default: "Only the chart". */
@@ -177,7 +227,7 @@ export interface GanttTaskSlotProps {
   readonly selected: boolean | undefined
   /** Preview dates while this task is being edited by a gesture. */
   readonly preview: GanttScheduledDates | undefined
-  /** Message of this task's `taskErrors` entry, if any. */
+  /** Why the last change of this task was rejected, or its `taskErrors` entry. */
   readonly error: string | undefined
 }
 
@@ -211,6 +261,15 @@ export interface GanttExposed {
   focusTask: (id: GanttTaskId) => boolean
   /** Sends a polite message through the chart's status element. */
   announce: (message: string) => void
+  /**
+   * Sends changes of your own controls through `requestChange`, as one request. They
+   * are shown at once, and the outcome is announced. Resolves with the outcome, once
+   * the chart shows it. `canceled` while another change waits for its answer.
+   */
+  request: (
+    action: GanttChangeAction,
+    changes: readonly GanttChange[],
+  ) => Promise<GanttOutcome>
 }
 
 /**
@@ -256,12 +315,41 @@ export interface GhostGanttProps {
    * dangling dependencies. A link whose `type` is unknown is left out.
    * @default []
    */
-  dependencies?: readonly GanttDependency[]
+  dependencies?: readonly GanttDependency[] | undefined
   /**
-   * Turns on handles beside each bar and milestone, from which people draw a
-   * link to another task. Called once for each link drawn; the chart keeps
-   * none, so add it to `dependencies`. The pressed task is always the
+   * Gets every change that a person makes, and answers whether it counts. Dates from a
+   * drag or from **Edit dates**, links, and the changes of each feature come through it,
+   * one action at a time. Update your data before you accept, and return `accepted`,
+   * `rejected` with a sentence, or `canceled`. Until a promise settles, the chart shows
+   * the change as pending.
+   *
+   * With it, `edit-request` is not emitted and `startDependency` is not called.
+   * @default undefined
+   */
+  requestChange?:
+    | ((
+        request: GanttChangeRequest,
+      ) => GanttOutcome | PromiseLike<GanttOutcome>)
+    | undefined
+  /**
+   * What the chart can do besides showing tasks and their dates: pass what the
+   * composables of its features return, in any order. Read once, in the first render.
+   * @default []
+   */
+  features?: readonly GanttFeature[] | undefined
+  /**
+   * Handles beside each bar and milestone, from which people draw a link to another
+   * task. Without a value they are there with `startDependency`, and with
+   * `requestChange` when the table has a column to write links in. With `true` and no
+   * such column, also offer a form that adds a link, for people who cannot drag.
+   * @default undefined
+   */
+  linkHandles?: boolean | undefined
+  /**
+   * Turns on the handles for links, and is called once for each link drawn. The chart
+   * keeps none, so add it to `dependencies`. The pressed task is always the
    * predecessor. Also offer a form that adds a link, for people who cannot drag.
+   * @deprecated Use `requestChange` and `linkHandles`. Works through all of 1.x.
    * @default undefined
    */
   startDependency?: ((link: GanttDependencyDraft) => void) | undefined
@@ -280,6 +368,22 @@ export interface GhostGanttProps {
    * each render is asked again each time.
    */
   isNonWorkingDay?: ((date: CalendarDate) => boolean) | undefined
+  /**
+   * Working days of single tasks, which name one with `calendarId`. The chart counts
+   * the `duration` of such a task in its calendar.
+   * @default []
+   */
+  calendars?: readonly GanttCalendar[] | undefined
+  /**
+   * People, teams, rooms or machines. Handed to the features and to `useGhostGantt`.
+   * @default []
+   */
+  resources?: readonly GanttResource[] | undefined
+  /**
+   * Who works on which task. Handed to the features and to `useGhostGantt`.
+   * @default []
+   */
+  assignments?: readonly GanttAssignment[] | undefined
   /**
    * The columns after Task and Dates, in order. `[]` shows none. Without
    * `'dependencies'` that column is hidden from view, and still describes each
@@ -373,7 +477,11 @@ export interface GhostGanttProps {
 
 /** Events emitted by {@link GhostGantt} and {@link GhostGanttRoot}. */
 export interface GhostGanttEmits {
-  /** A completed, changed edit; at most once per edit. The handler's return value is ignored. */
+  /**
+   * A completed, changed edit; at most once per edit. The handler's return value is
+   * ignored. Not emitted with `requestChange`.
+   * @deprecated Use `requestChange`. Works through all of 1.x.
+   */
   editRequest: [request: GanttEditRequest]
   /** The full next expanded parent IDs after a key or pointer toggle. */
   'update:expanded': [expanded: GanttTaskId[]]

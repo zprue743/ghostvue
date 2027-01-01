@@ -381,6 +381,11 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST306'
       // Reserved range GHOST310–GHOST319: GhostGantt
       | 'GHOST310'
+      | 'GHOST311'
+      | 'GHOST312'
+      | 'GHOST313'
+      | 'GHOST314'
+      | 'GHOST315'
     >()
   })
 

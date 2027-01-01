@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { shallowRef, useTemplateRef } from 'vue'
 
+import { applyGanttChanges } from '@ghostvue/core/gantt'
 import {
   CalendarDate,
   GhostGantt,
+  type GanttChangeRequest,
   type GanttColumn,
   type GanttDependency,
   type GanttDependencyDraft,
   type GanttEditRequest,
+  type GanttOutcome,
   type GanttTask,
   type GanttTaskError,
   type GanttTimeScale,
@@ -31,6 +34,9 @@ import {
  * `?links` turns on link handles, and `?scale=` sets the time scale. Requests
  * and drawn links are listed below the chart and never applied, and
  * `window.ganttFixture` changes the tasks in the middle of a gesture.
+ *
+ * `?request` sends every change to `requestChange` and lists it as JSON. The chart
+ * waits until `window.ganttFixture.answer()` is called, which also applies it.
  *
  * `?split=` sets where the divider is at first, and nothing (`?split`) leaves it to
  * the recipe. The list then also has each new position and the end of each change.
@@ -113,12 +119,12 @@ const link = (id: string, from: string, to: string): GanttDependency => ({
   successorId: to,
 })
 
-const dependencies: readonly GanttDependency[] = [
+const dependencies = shallowRef<readonly GanttDependency[]>([
   link('design-build', 'design', 'build'),
   link('build-review', 'build', 'review'),
   link('review-launch', 'review', 'launch'),
   link('qa-launch', 'qa', 'launch'),
-]
+])
 
 const taskErrors: readonly GanttTaskError[] = [
   { taskId: 'review', message: 'Overlaps the launch freeze.' },
@@ -164,6 +170,30 @@ const startDependency = query.has('links')
 function onEditRequest({ taskId, intent }: GanttEditRequest): void {
   log.value = [...log.value, `edit ${taskId} ${intent}`]
 }
+
+let answerLast: ((outcome: GanttOutcome) => void) | undefined
+const requestChange = query.has('request')
+  ? (request: GanttChangeRequest) => {
+      const text = JSON.stringify(request, (_key, value: unknown) =>
+        value instanceof CalendarDate ? value.toString() : value,
+      )
+      log.value = [...log.value, text]
+      return new Promise<GanttOutcome>((resolve) => {
+        answerLast = (outcome) => {
+          if (outcome.status === 'accepted') {
+            const next = applyGanttChanges(
+              { tasks: tasks.value, dependencies: dependencies.value },
+              request.changes,
+            )
+            tasks.value = next.tasks
+            dependencies.value = next.dependencies ?? []
+          }
+          resolve(outcome)
+        }
+      })
+    }
+  : undefined
+
 const splitQuery = query.get('split')
 const split = shallowRef(splitQuery ? Number(splitQuery) : undefined)
 function onSplit(name: string, value: number): void {
@@ -171,6 +201,9 @@ function onSplit(name: string, value: number): void {
     log.value = [...log.value, `${name} ${String(value)}`]
 }
 const fixture = {
+  answer: (outcome: GanttOutcome) => {
+    answerLast?.(outcome)
+  },
   setSplit: (next?: number) => {
     split.value = next
   },
@@ -226,6 +259,8 @@ const selected = shallowRef<readonly string[]>(['build'])
       :columns="columns"
       :time-scale="timeScale"
       :start-dependency="startDependency"
+      :request-change="requestChange"
+      :link-handles="startDependency && requestChange ? true : undefined"
       :range="range"
       :today="today"
       :task-errors="taskErrors"
@@ -238,7 +273,10 @@ const selected = shallowRef<readonly string[]>(['build'])
         <template v-if="level > 1">{{ task.title }}</template>
       </template>
     </GhostGantt>
-    <ol v-if="startDependency || splitQuery !== null" data-testid="gantt-log">
+    <ol
+      v-if="startDependency || requestChange || splitQuery !== null"
+      data-testid="gantt-log"
+    >
       <li v-for="(entry, index) in log" :key="index">{{ entry }}</li>
     </ol>
     <div v-if="nested" ref="portalHost" />

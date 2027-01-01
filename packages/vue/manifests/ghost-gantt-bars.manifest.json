@@ -177,6 +177,11 @@
         "description": "Present on rows and lanes with a taskErrors entry."
       },
       {
+        "name": "data-gantt-pending",
+        "values": [],
+        "description": "Present on rows and lanes with a change that requestChange has not answered yet."
+      },
+      {
         "name": "data-gantt-hover",
         "values": [],
         "description": "Present on the row and the lane under the pointer, because :hover reaches only one of them."

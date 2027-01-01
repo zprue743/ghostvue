@@ -21,7 +21,7 @@ defineSlots<{
   default?(): unknown
 }>()
 
-const { gantt, props, split, treegridAttrs, viewListeners } =
+const { gantt, split, treegridAttrs, viewListeners } =
   useGanttContext('GhostGanttView')
 
 /* The name of the chart, which the table has too. */
@@ -32,7 +32,7 @@ const name = computed(() => ({
 
 /* Inherited by the table, the divider and the timeline. */
 const viewStyle = computed(() => ({
-  '--ghost-gantt-range-days': String(rangeDays(props.range)),
+  '--ghost-gantt-range-days': String(rangeDays(gantt.range.value)),
   '--ghost-gantt-split':
     split.split.value === undefined ? undefined : String(split.split.value),
 }))

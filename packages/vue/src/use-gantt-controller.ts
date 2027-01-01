@@ -1,13 +1,16 @@
 import {
+  applyGanttChanges,
   buildGanttHierarchy,
   checkGanttDependencies,
   deriveGanttEditIntent,
   effectiveGanttSchedule,
   isSameGanttSchedule,
   isValidGanttRange,
+  setGanttTask,
+  type GanttChange,
   type GanttHierarchy,
+  type GanttProject,
   type GanttRowEntry,
-  type GanttDependency,
   type GanttDependencyEdge,
   type GanttEditRequest,
   type GanttRange,
@@ -25,6 +28,8 @@ import {
   intersectDataGridRanges,
   type DataGridVerticalRange,
 } from './data-grid-navigation'
+import { createGanttId } from './gantt-change-model'
+import type { GanttFeatureHooks } from './gantt-features'
 import {
   buildDependencyLines,
   canDragAtScale,
@@ -64,6 +69,7 @@ import type {
   GanttSelectionMode,
   GanttTaskSlotProps,
   GanttTimeScale,
+  GhostGanttProps,
 } from './ghost-gantt'
 import {
   startPointerDragSession,
@@ -75,6 +81,7 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
 import { isImeComposing } from './is-ime-composing'
 import { resolveTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
+import { useGanttRequests } from './use-gantt-requests'
 import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
 
 /*
@@ -100,11 +107,13 @@ import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
  */
 
 export interface GanttControllerOptions {
-  tasks: () => readonly GanttTask[]
-  dependencies: () => readonly GanttDependency[]
+  /** The data of the application. */
+  project: () => GanttProject
+  requestChange: () => GhostGanttProps['requestChange']
+  features: () => readonly GanttFeatureHooks[]
+  linkHandles: () => boolean | undefined
   range: () => GanttRange
   timeScale: () => GanttTimeScale
-  isNonWorkingDay: () => ((date: CalendarDate) => boolean) | undefined
   /** `isNonWorkingDay` threw. The date counts as worked. */
   onNonWorkingDayError: (error: unknown) => void
   expanded: () => readonly GanttTaskId[] | undefined
@@ -264,7 +273,36 @@ export function useGanttController(options: GanttControllerOptions) {
   const format = computed<GanttDateFormatter>(() =>
     createGanttDateFormatter(options.locale()),
   )
-  const hierarchy = computed(() => buildGanttHierarchy(options.tasks()))
+
+  // ---- Data and changes -------------------------------------------------------------
+
+  const requests = useGanttRequests({
+    project: options.project,
+    requestChange: options.requestChange,
+    features: options.features,
+    messages: () => messages.value,
+    format: () => format.value,
+    announce: (message) => {
+      announceOwn(message)
+    },
+    findError: (id) => errorsByTask.value.get(id),
+    onStart: () => {
+      cancelGesture()
+    },
+    onRename: renameRows,
+  })
+  /* Each on its own, so that what reads one is not computed for the others. */
+  const tasks = computed(() => requests.project.value.tasks)
+  const links = computed(() => requests.project.value.dependencies ?? [])
+  const isNonWorkingDay = computed(() => requests.project.value.isNonWorkingDay)
+  /** The days that are drawn. */
+  const range = computed(() =>
+    options
+      .features()
+      .reduce((days, hooks) => hooks.range?.(days) ?? days, options.range()),
+  )
+
+  const hierarchy = computed(() => buildGanttHierarchy(tasks.value))
 
   /*
    * The hierarchy reads only IDs and parents. Applications may also change a
@@ -288,9 +326,7 @@ export function useGanttController(options: GanttControllerOptions) {
     }
     return parts.join('\u0001')
   })
-  const dependencyData = computed(() =>
-    checkGanttDependencies(options.dependencies()),
-  )
+  const dependencyData = computed(() => checkGanttDependencies(links.value))
 
   // ---- Expansion and selection ----------------------------------------------------
 
@@ -408,15 +444,15 @@ export function useGanttController(options: GanttControllerOptions) {
     layoutConnectors(
       visibleRows.value,
       dependencyData.value.dependencies,
-      options.range(),
+      range.value,
       drawnSchedule,
     ),
   )
-  const hasTimeline = computed(() => isValidGanttRange(options.range()))
+  const hasTimeline = computed(() => isValidGanttRange(range.value))
   /** The two rows of the timeline's header. */
   const units = computed(() =>
     timelineLabels(
-      options.range(),
+      range.value,
       options.timeScale(),
       options.locale(),
       messages.value.quarter,
@@ -430,7 +466,7 @@ export function useGanttController(options: GanttControllerOptions) {
     return map
   })
 
-  const getError = (id: GanttTaskId) => errorsByTask.value.get(id)?.message
+  const getError = requests.getError
 
   const getSchedule = (task: GanttTask) => effectiveGanttSchedule(task)
 
@@ -441,10 +477,53 @@ export function useGanttController(options: GanttControllerOptions) {
   const preview = shallowRef<GanttPreview | null>(null)
   const gesture = shallowRef<GanttGestureState | null>(null)
 
-  function getPreview(id: GanttTaskId): GanttScheduledDates | undefined {
-    const current = preview.value
-    return current?.taskId === id ? current.dates : undefined
+  /**
+   * The request that a release would send now, with the tasks that follow. Computed
+   * from the data and not kept, so an update during the drag counts at once.
+   */
+  const draft = computed(() => {
+    const shown = preview.value
+    const task = shown && hierarchy.value.byId.get(shown.taskId)
+    return task
+      ? requests.complete('edit', [changeDates(task, shown.dates)])
+      : null
+  })
+  const draftDates = computed(() => {
+    const dates = new Map<GanttTaskId, GanttScheduledDates>()
+    for (const change of draft.value?.changes ?? []) {
+      const schedule = change.kind === 'set-task' && change.values.schedule
+      if (schedule && schedule.kind !== 'unscheduled') {
+        dates.set(change.taskId, schedule)
+      }
+    }
+    return dates
+  })
+
+  /** New dates, and the `duration` that they mean when the task has one. */
+  function changeDates(
+    task: GanttTask,
+    schedule: GanttScheduledDates,
+  ): GanttChange {
+    if (task.duration === undefined || schedule.kind !== 'span') {
+      return setGanttTask(task, { schedule })
+    }
+    const calendar = options
+      .project()
+      .calendars?.find(({ id }) => id === task.calendarId)
+    const isOff = calendar?.isNonWorkingDay ?? isNonWorkingDay.value
+    const days = countWorkingDays(
+      schedule,
+      findNonWorkingDays(
+        schedule,
+        [],
+        isOff ?? (() => false),
+        options.onNonWorkingDayError,
+      ),
+    )
+    return setGanttTask(task, { schedule, duration: Math.max(1, days ?? 1) })
   }
+
+  const getPreview = (id: GanttTaskId) => draftDates.value.get(id)
 
   function drawnSchedule(task: GanttTask): GanttSchedule {
     return getPreview(task.id) ?? getSchedule(task)
@@ -461,13 +540,13 @@ export function useGanttController(options: GanttControllerOptions) {
    * drag preview or a change of scale does not.
    */
   const nonWorkingDays = computed(() => {
-    const isNonWorkingDay = options.isNonWorkingDay()
+    const isOff = isNonWorkingDay.value
     return (
-      isNonWorkingDay &&
+      isOff &&
       findNonWorkingDays(
-        options.range(),
-        options.tasks(),
-        isNonWorkingDay,
+        range.value,
+        tasks.value,
+        isOff,
         options.onNonWorkingDayError,
       )
     )
@@ -475,7 +554,7 @@ export function useGanttController(options: GanttControllerOptions) {
   /** Shaded runs. A day is too narrow for them in the other scales. */
   const shadedDays = computed(() =>
     nonWorkingDays.value && canDragAtScale(options.timeScale())
-      ? nonWorkingRuns(options.range(), nonWorkingDays.value)
+      ? nonWorkingRuns(range.value, nonWorkingDays.value)
       : [],
   )
 
@@ -485,17 +564,23 @@ export function useGanttController(options: GanttControllerOptions) {
       nonWorkingDays.value && countWorkingDays(schedule, nonWorkingDays.value)
     const progress = readProgress(task)
     const baseline = readBaseline(task)
-    if (workingDays === undefined && progress === undefined && !baseline) {
-      return ''
-    }
-    return messages.value.taskDetails({
-      task,
-      schedule,
-      workingDays,
-      progress,
-      baseline,
-      format: format.value,
-    })
+    const isPlain =
+      workingDays === undefined && progress === undefined && !baseline
+    return [
+      isPlain
+        ? ''
+        : messages.value.taskDetails({
+            task,
+            schedule,
+            workingDays,
+            progress,
+            baseline,
+            format: format.value,
+          }),
+      ...options.features().map((hooks) => hooks.details?.(task)),
+    ]
+      .filter(Boolean)
+      .join(' ')
   }
 
   /* One pass for each change: a row's text is read by its cell and its ID list. */
@@ -515,13 +600,13 @@ export function useGanttController(options: GanttControllerOptions) {
     const schedule = drawnSchedule(task)
     const progress = readProgress(task)
     return schedule.kind === 'span' && progress !== undefined
-      ? progressFill(schedule, bar, options.range(), progress)
+      ? progressFill(schedule, bar, range.value, progress)
       : 0
   }
 
   function getBaselineBar(task: GanttTask): GanttBarLayout | undefined {
     const baseline = readBaseline(task)
-    return baseline && layoutBar(baseline, options.range())
+    return baseline && layoutBar(baseline, range.value)
   }
 
   const getDependencyLines = (id: GanttTaskId): GanttDependencyLine[] =>
@@ -533,17 +618,20 @@ export function useGanttController(options: GanttControllerOptions) {
       : messages.value.dependencyBefore(line.context)
 
   const getBar = (task: GanttTask): GanttBarLayout | undefined =>
-    layoutBar(drawnSchedule(task), options.range())
+    layoutBar(drawnSchedule(task), range.value)
+
+  /** Whether people can give the task dates. */
+  const canEditDates = (task: GanttTask) =>
+    Boolean(task.editable) &&
+    !options.features().some((hooks) => hooks.isFixed?.(task))
 
   /* A day is only a few pixels wide in the other scales (D10). */
   const canDrag = (task: GanttTask) =>
-    Boolean(task.editable) && canDragAtScale(options.timeScale())
+    canEditDates(task) && canDragAtScale(options.timeScale())
 
   /* Targets follow the authoritative dates, so a preview never adds one. */
   const getGestureTargets = (task: GanttTask): GanttGestureTargets =>
-    canDrag(task)
-      ? gestureTargets(getSchedule(task), options.range())
-      : NO_TARGETS
+    canDrag(task) ? gestureTargets(getSchedule(task), range.value) : NO_TARGETS
 
   /* A task without dates has no bar to press: its empty timeline cell is. */
   const canDraw = (task: GanttTask) =>
@@ -840,7 +928,10 @@ export function useGanttController(options: GanttControllerOptions) {
       if (usedWindow.value) focusOnceMounted(id, reveals)
       return
     }
-    row.focus({ preventScroll: true })
+    const isTaken = options
+      .features()
+      .some((hooks) => hooks.focusTask?.(id, row))
+    if (!isTaken) row.focus({ preventScroll: true })
     if (!reveals) return
     // An active gesture owns horizontal scrolling (spec "Reveal").
     if (gesture.value?.phase === 'active') return
@@ -987,7 +1078,7 @@ export function useGanttController(options: GanttControllerOptions) {
       case 'Enter':
       case 'F2':
         if (ctrl || event.shiftKey) return
-        if (!entry.task.editable) return
+        if (!canEditDates(entry.task)) return
         openEditor(entry.id)
         break
       case ' ':
@@ -1049,8 +1140,8 @@ export function useGanttController(options: GanttControllerOptions) {
 
   function openEditor(id: GanttTaskId): void {
     const task = hierarchy.value.byId.get(id)
-    if (!task?.editable || editor.value) return
-    if (gesture.value?.phase === 'active') return
+    if (!task || !canEditDates(task) || editor.value) return
+    if (gesture.value?.phase === 'active' || !requests.canStart()) return
     // A press that never activated (its release was lost outside the
     // window, for example) yields to the keyboard.
     cancelGesture()
@@ -1136,18 +1227,27 @@ export function useGanttController(options: GanttControllerOptions) {
     if (!state || !task) return
     const proposed = validateDraft(state)
     if (!proposed) return
+    if (!requests.canStart()) {
+      // The application asked for another change while the dialog was open.
+      editorNotice.value = messages.value.pending
+      return
+    }
     await closeEditor(returnRowFor(state.taskId))
     emitRequest(task, proposed)
   }
 
   /**
-   * Emits one request when `proposed` differs from the task's authoritative
+   * Asks the application once when `proposed` differs from the task's authoritative
    * dates. The editor and gestures share this path, so the same dates always
-   * produce the same payload (spec "edit-request").
+   * produce the same request (spec "edit-request" and "Changes").
    */
   function emitRequest(task: GanttTask, proposed: GanttScheduledDates): void {
     const intent = deriveGanttEditIntent(getSchedule(task), proposed)
     if (intent === undefined) return
+    if (requests.isOn()) {
+      void requests.request('edit', [changeDates(task, proposed)])
+      return
+    }
     const request: GanttEditRequest = { taskId: task.id, intent, proposed }
     outstanding.set(task.id, { snapshot: errorsByTask.value.get(task.id) })
     options.onEditRequest(request)
@@ -1191,7 +1291,7 @@ export function useGanttController(options: GanttControllerOptions) {
   ) =>
     ((direction === 'rtl' ? box.right - clientX : clientX - box.left) /
       box.width) *
-    rangeDays(options.range())
+    rangeDays(range.value)
 
   function datesAt(state: GanttGestureState, days: number) {
     if (state.kind === 'link') return undefined
@@ -1339,7 +1439,8 @@ export function useGanttController(options: GanttControllerOptions) {
     event.button === 0 &&
     event.isPrimary &&
     gesture.value?.phase !== 'active' &&
-    !editor.value
+    !editor.value &&
+    !requests.pending.value
 
   /**
    * Primary press on a gesture target: the body (`move`), an edge, or the empty
@@ -1377,18 +1478,18 @@ export function useGanttController(options: GanttControllerOptions) {
       {
         axis: 'x',
         activate: (box) => {
-          const range = options.range()
-          dayWidth = box.width / rangeDays(range)
+          const days = range.value
+          dayWidth = box.width / rangeDays(days)
           if (!drawing) return {}
           // The edges belong to the first and the last day. In RTL a press on the
           // left edge is otherwise in the day after the range.
           pressed = clamp(
             dayColumnAt(event.clientX, box, direction),
             0,
-            rangeDays(range) - 1e-6,
+            rangeDays(days) - 1e-6,
           )
           return {
-            drawnFrom: range.start.add({ days: Math.floor(pressed) }),
+            drawnFrom: days.start.add({ days: Math.floor(pressed) }),
           }
         },
         follow: (point) => {
@@ -1406,7 +1507,7 @@ export function useGanttController(options: GanttControllerOptions) {
             // A schedule the app changed in its own `pointerup` handler is not yet
             // seen by the update watcher (spec "Source data changes mid-gesture").
             if (endChangedGesture(state, current)) return
-            if (!current.editable) return
+            if (!canEditDates(current)) return
             const proposed = datesAt(state, days)
             if (proposed) emitRequest(current, proposed)
           }
@@ -1437,7 +1538,7 @@ export function useGanttController(options: GanttControllerOptions) {
       schedule?.kind === undefined ||
       schedule.kind === 'unscheduled'
       ? undefined
-      : { day: edgeDay(schedule, from.edge, options.range()), row }
+      : { day: edgeDay(schedule, from.edge, range.value), row }
   })
 
   /*
@@ -1482,11 +1583,10 @@ export function useGanttController(options: GanttControllerOptions) {
       const box = measureLane(id)
       const index = visibleIndex.value.get(id)
       if (!box || index === undefined) return
-      const range = options.range()
       const day = dayColumnAt(clientX, box, direction)
       // Kept on the chart, or the line would make it longer and scroll for ever.
       linkEnd = {
-        day: clamp(day, 0, rangeDays(range)),
+        day: clamp(day, 0, rangeDays(range.value)),
         row:
           clamp(
             index + (clientY - box.top) / box.height,
@@ -1506,7 +1606,7 @@ export function useGanttController(options: GanttControllerOptions) {
           ? null
           : {
               taskId: target.id,
-              edge: nearestEdge(schedule, day, range),
+              edge: nearestEdge(schedule, day, range.value),
             }
       const shown = linkTarget.value
       if (shown?.taskId !== next?.taskId || shown?.edge !== next?.edge) {
@@ -1529,7 +1629,7 @@ export function useGanttController(options: GanttControllerOptions) {
           const target = linkTarget.value
           return () => {
             if (!target || !hasDates(id)) return
-            options.startDependency()?.({
+            addLink({
               predecessorId: id,
               successorId: target.taskId,
               type: `${edge}-to-${target.edge}`,
@@ -1540,12 +1640,42 @@ export function useGanttController(options: GanttControllerOptions) {
     )
   }
 
+  function addLink(drawn: GanttDependencyDraft): void {
+    if (!requests.isOn()) {
+      options.startDependency()?.(drawn)
+      return
+    }
+    const isThere = links.value.some(
+      ({ predecessorId, successorId, type }) =>
+        predecessorId === drawn.predecessorId &&
+        successorId === drawn.successorId &&
+        type === drawn.type,
+    )
+    if (isThere) return
+    const own = options.features().find((hooks) => hooks.createId)?.createId
+    const dependency = { id: (own ?? createGanttId)(), ...drawn }
+    // The same request as from a cell of the task that waits.
+    void requests.request('link', [
+      { kind: 'add-dependency', dependency, beforeId: null },
+    ])
+  }
+
+  const hasLinkHandles = computed(() => {
+    const isOn = requests.isOn()
+    return (
+      (isOn || options.startDependency() !== undefined) &&
+      (options.linkHandles() ??
+        (options.startDependency() !== undefined ||
+          options.features().some((hooks) => hooks.hasLinkColumn?.())))
+    )
+  })
+
   /** The ends of a drawn bar or milestone that have a handle. */
   function getLinkEdges(
     task: GanttTask,
     bar: GanttBarLayout,
   ): readonly GanttDependencyEdge[] {
-    if (!options.startDependency() || !hasDates(task.id)) return []
+    if (!hasLinkHandles.value || !hasDates(task.id)) return []
     if (bar.kind === 'milestone') return ['start', 'finish']
     const edges: GanttDependencyEdge[] = []
     if (!bar.clippedStart) edges.push('start')
@@ -1594,27 +1724,27 @@ export function useGanttController(options: GanttControllerOptions) {
    * update is a copy, because an application often changes both at once.
    */
   watch(
-    () => ({ scale: options.timeScale(), range: { ...options.range() } }),
-    (current, { scale, range }) => {
+    () => ({ scale: options.timeScale(), range: { ...range.value } }),
+    (current, { scale, range: before }) => {
       const state = gesture.value
       // Drawing a link or first dates ends when the days it is drawn over change.
       if (
         (state?.kind === 'link' || state?.drawnFrom) &&
-        (current.range.start.compare(range.start) !== 0 ||
-          current.range.finish.compare(range.finish) !== 0)
+        (current.range.start.compare(before.start) !== 0 ||
+          current.range.finish.compare(before.finish) !== 0)
       ) {
         cancelGesture()
       }
       if (current.scale === scale) return
       // The drag measured the old day width when it began.
       cancelGesture()
-      const before = measureTimeline(range)
-      if (!before) return
+      const place = measureTimeline(before)
+      if (!place) return
       const task =
         activeId.value !== null && visibleIndex.value.has(activeId.value)
           ? hierarchy.value.byId.get(activeId.value)
           : undefined
-      const bar = task && layoutBar(getSchedule(task), range)
+      const bar = task && layoutBar(getSchedule(task), before)
       let day =
         bar?.kind === 'milestone'
           ? bar.offset + 0.5
@@ -1623,13 +1753,13 @@ export function useGanttController(options: GanttControllerOptions) {
             : bar?.offset
       if (
         day === undefined ||
-        before.xOf(day) < before.left ||
-        before.xOf(day) > before.right
+        place.xOf(day) < place.left ||
+        place.xOf(day) > place.right
       ) {
-        day = before.dayAt((before.left + before.right) / 2)
+        day = place.dayAt((place.left + place.right) / 2)
       }
-      const x = before.xOf(day)
-      const shown = day - current.range.start.compare(range.start)
+      const x = place.xOf(day)
+      const shown = day - current.range.start.compare(before.start)
       void nextTick(() => {
         const after = measureTimeline(current.range)
         // Relative and instant: the same sign in both directions, and no
@@ -1739,7 +1869,7 @@ export function useGanttController(options: GanttControllerOptions) {
       return
     }
     if (endChangedGesture(state, task)) return
-    if (!task.editable || !visibleNow.has(state.taskId)) {
+    if (!canEditDates(task) || !visibleNow.has(state.taskId)) {
       cancelGesture(
         active ? messages.value.canceled(task.title, state.kind) : undefined,
       )
@@ -1848,7 +1978,7 @@ export function useGanttController(options: GanttControllerOptions) {
             recoveryTarget(previousOrder, state.taskId, visibleNow),
           )
           announceOwn(messages.value.noLongerShown(title))
-        } else if (!task.editable) {
+        } else if (!canEditDates(task)) {
           void closeEditor(returnRowForIn(current, rows, state.taskId))
         } else {
           refreshEditor(state, task)
@@ -1898,14 +2028,38 @@ export function useGanttController(options: GanttControllerOptions) {
       const target = recoveryTarget(previousOrder, remembered, visibleNow)
       activeId.value = target
       if (rowHadFocus) {
-        const title = previous.byId.get(remembered)?.title ?? remembered
-        announceOwn(messages.value.noLongerShown(title))
+        // The outcome of a request says it better.
+        if (!requests.isOwnId(remembered)) {
+          const title = previous.byId.get(remembered)?.title ?? remembered
+          announceOwn(messages.value.noLongerShown(title))
+        }
         void nextTick(() => {
           moveFocusTo(target, reveals)
         })
       }
     },
   )
+
+  /** Rows whose tasks were saved under other IDs stay what they were. */
+  function renameRows(saved: (id: GanttTaskId) => GanttTaskId): void {
+    const before = activeId.value
+    const id = before === null ? null : saved(before)
+    if (before !== null && id !== before) {
+      const hadFocus = focusWithin(rowElements.get(before) ?? null)
+      activeId.value = id
+      if (hadFocus) {
+        void nextTick(() => {
+          moveFocusTo(activeId.value, false)
+        })
+      }
+    }
+    const isRenamed = (value: GanttTaskId) => saved(value) !== value
+    if (expandedIds.value.some(isRenamed)) {
+      expandedIds.value = expandedIds.value.map(saved)
+    }
+    const selected = selectedIds.value
+    if (selected?.some(isRenamed)) setSelected(selected.map(saved))
+  }
 
   function returnRowForIn(
     current: GanttHierarchy,
@@ -1949,9 +2103,20 @@ export function useGanttController(options: GanttControllerOptions) {
   /** Marks this chart's editor so field lookups never reach another chart's. */
   const editorKey = computed(options.editorKey)
 
+  /** What the chart shows, with a drag as if it was released now. */
+  const shown = computed(() =>
+    draft.value
+      ? applyGanttChanges(requests.project.value, draft.value.changes)
+      : requests.project.value,
+  )
+
   return {
     messages,
     format,
+    requests,
+    shown,
+    draft,
+    range,
     hierarchy,
     visibleRows,
     mountedRows,
@@ -1984,6 +2149,7 @@ export function useGanttController(options: GanttControllerOptions) {
     getProgressFill,
     shadedDays,
     getBar,
+    canEditDates,
     canDrag,
     canDraw,
     getGestureTargets,
@@ -2009,9 +2175,11 @@ export function useGanttController(options: GanttControllerOptions) {
     moveFocusTo,
     onRowKeydown,
     onRowFocus,
+    setExpanded,
     onToggleClick,
     onEditButtonClick,
     onGesturePointerDown,
+    hasLinkHandles,
     getLinkEdges,
     getLinkTarget,
     linkStart,

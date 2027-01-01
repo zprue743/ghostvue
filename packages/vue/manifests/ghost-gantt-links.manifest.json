@@ -79,6 +79,11 @@
           "start-to-finish"
         ],
         "description": "On connectors: the dependency's type."
+      },
+      {
+        "name": "data-gantt-pending",
+        "values": [],
+        "description": "Present on a new connector that requestChange has not answered yet."
       }
     ]
   },

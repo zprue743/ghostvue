@@ -19,7 +19,7 @@ defineSlots<{
   default?(): unknown
 }>()
 
-const { gantt, props, split } = useGanttContext('GhostGanttTimeline')
+const { gantt, split } = useGanttContext('GhostGanttTimeline')
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const { gantt, props, split } = useGanttContext('GhostGanttTimeline')
     v-if="gantt.hasTimeline.value && split.only.value !== 'table'"
     aria-hidden="true"
     data-part="timeline"
-    :data-gantt-link-handles="flag(props.startDependency !== undefined)"
+    :data-gantt-link-handles="flag(gantt.hasLinkHandles.value)"
     :style="{ '--ghost-gantt-rows': String(gantt.visibleRows.value.length) }"
   >
     <div data-part="header">

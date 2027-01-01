@@ -120,6 +120,11 @@
       z-index: 1;
     }
 
+    /* One that the application has not accepted yet. */
+    & :where([data-part='connector'][data-gantt-pending]) {
+      border-style: dashed;
+    }
+
     /*
      * The arrow sits on the vertical run (the inline-end border, or the
      * inline-start one for a backward link) and points toward the bar. Its

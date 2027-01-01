@@ -19,7 +19,7 @@
     "export { default as GhostGanttTable } from './GhostGanttTable.vue'",
     "export { default as GhostGanttTimeline } from './GhostGanttTimeline.vue'",
     "export { default as GhostGanttView } from './GhostGanttView.vue'",
-    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttTimelinePositions,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
+    "export type {\n  GanttAssignment,\n  GanttCalendar,\n  GanttCellSlotProps,\n  GanttChange,\n  GanttChangeAction,\n  GanttChangeRequest,\n  GanttColumn,\n  GanttConstraints,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttFeature,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttOutcome,\n  GanttOutcomeContext,\n  GanttPlan,\n  GanttPosition,\n  GanttProject,\n  GanttRange,\n  GanttResource,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTaskValues,\n  GanttTimeScale,\n  GanttTimelinePositions,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
     "export { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'",
     "export {\n  useGhostGantt,\n  type UseGhostGanttReturn,\n} from './use-ghost-gantt'"
   ],
@@ -34,6 +34,12 @@
       "id": "gantt/split-view",
       "title": "Table, chart or both",
       "description": "Drag the divider, or focus it and use the arrow keys, Home, End and Enter, to go from only the table to only the chart. The control above sets the same number, and the page saves it. With only the chart in view, the rows can still be reached and are read aloud.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/save-changes",
+      "title": "Save each change",
+      "description": "Drag a bar or press Enter on its row, and the chart asks one function for the change. The server takes a second: the new dates show at once with a dashed line, and nothing else can change until it answers. It refuses dates from June 25 on, and the reason appears at the task. The button sends the same request.",
       "layer": "themed"
     },
     {
