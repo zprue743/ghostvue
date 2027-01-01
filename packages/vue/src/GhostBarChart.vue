@@ -232,12 +232,18 @@ const totals = computed(() => {
 
 // ---- Layout ----------------------------------------------------------------------------
 
-const { size, geometry, dir, measure } = useChartMeasurement({
+const { size, geometry, dir, tickWidths, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
   defaultGeometry: BAR_CHART_GEOMETRY,
   readGeometry: readBarChartGeometry,
+  pointLabels: {
+    axis: 'axis-point',
+    ticks: (): readonly { readonly key: string }[] =>
+      vertical.value ? (drawing.value.axes[1]?.ticks ?? []) : [],
+    data: (): unknown => index.value,
+  },
   labelAxes: [
     [
       '--ghost-bar-chart-value-axis-size',
@@ -332,6 +338,7 @@ const plan = computed(() =>
     referenceBands: referenceBands.value,
     valueLabels: valueLabels.value,
     textSize: (part, label) => textSizes.value.get(sizeKey(part, label)),
+    tickWidths: tickWidths.value,
     formatAxis,
   }),
 )

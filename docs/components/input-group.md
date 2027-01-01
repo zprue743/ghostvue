@@ -108,7 +108,8 @@ Visual props exist only on the themed group:
 
 <!-- @generated docs-api:themes/ghost-input-group end -->
 
-Long text wraps in its own space, and the input keeps at least half of the width.
+Long text wraps in its own space, and the input keeps at least half of the width. In a
+narrow group it gives up some of that, down to `4rem`, before a word such as `https://` breaks.
 Put anything longer than a word or two in the label or the hint.
 
 ## What can go in a group

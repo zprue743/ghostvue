@@ -412,6 +412,9 @@ stays inside the chart. It takes at most half of the width. Set
 chart](./line-chart.md#long-value-labels) for a shorter format. The names beside rows
 get no more room by themselves: set `--ghost-bar-chart-point-axis-size` for them.
 
+The names below columns are centered on them. When the first or last one is wider than its
+column, the plot gets a few pixels narrower so that the name stays inside the chart.
+
 ## Height and printing {#height-and-printing}
 
 Give the plot a height of at least `10rem`, or `12rem` with axis titles. The axis labels

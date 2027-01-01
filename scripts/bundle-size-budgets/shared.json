@@ -1,8 +1,8 @@
 {
   "limits": {
     "@ghostvue/core/board": 900,
-    "@ghostvue/core/chart": 8550,
-    "@ghostvue/core/chart-parts": 9100,
+    "@ghostvue/core/chart": 8900,
+    "@ghostvue/core/chart-parts": 9300,
     "@ghostvue/core/diff": 1280,
     "@ghostvue/core/gantt": 6650,
     "@ghostvue/core/query": 6900,

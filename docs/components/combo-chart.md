@@ -59,7 +59,8 @@ Give `line-axis`, and the lines get their own scale at the end side:
   it belongs to. `formatValue` gets the observation for a value, and nothing for a tick or a
   total, so ticks can be shorter.
 - **Long labels get more room.** Each axis is as wide as its longest label needs, up to 40%
-  of the width. The two variables for the axis sizes set a size of your own.
+  of the width. The two variables for the axis sizes set a size of your own. When the first or
+  last name below the plot is wider than its column, the plot gets a few pixels narrower.
 - **Zero is one line.** Both axes include 0, and both zeros are at the same height. When only
   one of them has negative values, the other one gets empty room below 0.
 
