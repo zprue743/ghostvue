@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-scheduler.manifest.json
 sections:
@@ -86,7 +86,7 @@ unresolvedQuestions: []
 > manual screen reader check is not done yet. See
 > [Shaded times under their day in the agenda](#scheduler-agenda-shaded).
 
-> **Additions (proposed 2027-01-01 for 0.12.0, not approved):** a view with a row for each person or room, groups, zoom,
+> **Additions (approved 2027-01-01 for 0.12.0, not built yet):** a view with a row for each person or room, groups, zoom,
 > a reason for places where an event may not go, parts for own layouts, and a new look for every view. See
 > [0.12.0 additions](#scheduler-additions-0-12).
 
@@ -134,7 +134,7 @@ removal, selection, and a comparison with a date-only Gantt move.
 
 ## Non-goals
 
-The [0.12.0 additions](#scheduler-additions-0-12), once approved, narrow this list: resource rows, virtualization and the shared time axis.
+The [0.12.0 additions](#scheduler-additions-0-12) narrow this list: resource rows, virtualization and the shared time axis.
 
 - **Booking policy.** No availability search, suggested free slots, rules
   about working hours, conflict prevention, capacity, or resource and room
@@ -4210,11 +4210,11 @@ than once in the agenda, and it is inside `day`. The Changeset and the upgrade p
 **S33: Under each day, without an option.** Alternative: one closed "Shaded times (11)" above the agenda. It saves the same room, but
 a planner then has to open it and match each line with its day.
 
-## 0.12.0 additions: a row for each person or room, and parts (proposed) {#scheduler-additions-0-12}
+## 0.12.0 additions: a row for each person or room, and parts (approved) {#scheduler-additions-0-12}
 
 > [!IMPORTANT]
-> **Proposed on 2027-01-01. Not approved.** Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
-> [S18](#scheduler-additions-decisions) or the [0.10.0 answers](#scheduler-additions-0-10-answers), this section applies once it is approved.
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1483](https://github.com/zprue743/ghostvue/pull/1483), with decisions S34 to S40. Nothing is built yet. Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
+> [S18](#scheduler-additions-decisions) or the [0.10.0 answers](#scheduler-additions-0-10-answers), this section applies.
 > Each part ships as its own change.
 
 People who plan rooms or a team want each of them as a row and time from left to right. This section adds that view, with groups, zoom and very long lists, opens the
