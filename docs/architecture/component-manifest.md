@@ -511,7 +511,9 @@ The build takes the records from `packages/vue/registry/primitives.registry.json
 When a recipe builds on another one, name the other one in
 `themesCssRequires`. An opt-in recipe that restyles the component of another
 recipe, such as `progress-ring.css`, goes in `themesCssVariants` instead: it
-then requires that recipe and has the same `family` and `scope`.
+then requires that recipe and has the same `family` and `scope`. An opt-in
+recipe that contains others and takes their place, such as `gantt-all.css`, goes
+in `themesCssBundles` with their names, and comes after them in the list.
 `tests/integration/theme-stylesheets.test.ts` mounts every
 example and fails when the records differ from the stylesheets that style what
 each component renders.

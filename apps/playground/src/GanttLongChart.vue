@@ -158,7 +158,7 @@ body {
 }
 
 /* Leaves room for the tests to resize the chart on both axes. */
-.long-chart [data-part='treegrid'] {
+.long-chart {
   max-block-size: 60dvh;
 }
 </style>

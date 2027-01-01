@@ -17,7 +17,7 @@ import {
  * docs/components/gantt-spec.md#gantt-print-tests): the worked example rendered
  * through the `gantt/print-preview` example, which imports
  * `@ghostvue/themes/recipes/gantt.css` and carries no consumer CSS for the
- * chart except a `@media screen` cap of the treegrid at 12 rows.
+ * chart except a `@media screen` cap of its height at 12 rows.
  *
  * Unlike the examples host, an attribute is written only when its query
  * parameter names it, so by default no `data-ghost-mode` is set and print

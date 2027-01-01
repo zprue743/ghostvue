@@ -163,7 +163,37 @@ describe('recipe records', () => {
     })
   })
 
+  it('give a bundle the family and the needs of the recipes it contains', () => {
+    const { recipes, violations } = buildRecipeRecords(
+      source({
+        optIn: ['ghost-grid.css', 'ghost-grid-all.css'],
+        requires: { 'ghost-grid.css': [{ recipe: 'ghost-button.css' }] },
+        bundles: { 'ghost-grid-all.css': ['ghost-grid.css'] },
+      }),
+    )
+
+    expect(violations).toEqual([])
+    expect(recipes.at(-1)).toEqual({
+      specifier: recipe('grid-all'),
+      family: 'grid',
+      includedInDefault: false,
+      scope: 'host',
+      requires: [
+        { specifier: '@ghostvue/themes/base.css' },
+        { specifier: recipe('button') },
+      ],
+    })
+  })
+
   it.each<[string, Partial<RecipeSource>, string]>([
+    [
+      'a bundle before the recipes it contains',
+      {
+        optIn: ['ghost-grid-all.css', 'ghost-grid.css'],
+        bundles: { 'ghost-grid-all.css': ['ghost-grid.css'] },
+      },
+      'themesCssRequires: ghost-grid-all.css has to be an opt-in recipe, after the opt-in recipes it contains.',
+    ],
     [
       'a variant that default.css already has',
       { variants: { 'ghost-link.css': 'ghost-button.css' } },
@@ -252,6 +282,8 @@ describe('stylesheets of @ghostvue/themes', () => {
       'bullet-chart',
       'combo-chart',
       'data-grid',
+      'gantt',
+      // `gantt-all.css`
       'gantt',
       'heatmap',
       'line-chart',

@@ -604,7 +604,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostGantt row window without a limited height',
     message:
-      'GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give its [data-part="treegrid"] a max-block-size and overflow: auto.',
+      'GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give the chart a max-block-size. Without the recipe, give it to its [data-part="view"], with overflow: auto.',
     relatedDocs: './components/gantt.md#long-charts',
   },
   GHOST086: {
@@ -1606,6 +1606,29 @@ export const ghostCodes = {
       'GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.',
     relatedDocs: './components/select.md#lazy',
   },
+  // Reserved range GHOST305–GHOST309: Features of GhostGantt and GhostScheduler
+  GHOST305: {
+    level: 'warn',
+    title: 'Second feature of a kind left out',
+    message:
+      '{component} leaves out the second {feature} in its features, because it uses one of each kind.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST306: {
+    level: 'warn',
+    title: 'Feature is in use by another chart',
+    message:
+      '{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.',
+    relatedDocs: './components/gantt.md',
+  },
+  // Reserved range GHOST310–GHOST319: GhostGantt
+  GHOST310: {
+    level: 'warn',
+    title: 'GhostGanttRoot without a GhostGanttTable',
+    message:
+      'GhostGanttRoot has no GhostGanttTable inside, so its tasks have no text and no keys for people who use a keyboard or a screen reader. Put one in the GhostGanttView. To show only the chart, keep it and set split to 0.',
+    relatedDocs: './components/gantt.md#parts',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1740,6 +1763,15 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // Labels before the options exist
   // (docs/components/select-spec.md#lazy-options-amendment).
   { component: 'GhostSelect', first: 'GHOST300', last: 'GHOST304' },
+  // The prop that both charts have
+  // (docs/components/gantt-spec.md#gantt-0-12-features).
+  {
+    component: 'Features of GhostGantt and GhostScheduler',
+    first: 'GHOST305',
+    last: 'GHOST309',
+  },
+  // Parts (docs/components/gantt-spec.md#gantt-0-12-parts). The first range is full.
+  { component: 'GhostGantt', first: 'GHOST310', last: 'GHOST319' },
 ]
 
 /**

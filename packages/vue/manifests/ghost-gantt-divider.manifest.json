@@ -1,0 +1,189 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttDivider",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The line between the table and the timeline of a Gantt chart. It moves with a mouse, pen or finger, with the arrow keys, and to both ends with Home, End and Enter. Less than 48px from an end it snaps there. Its value is the width of the table in percent.",
+  "summary": "Movable line between the table and timeline of a Gantt chart.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "divider",
+        "description": "The line between table and timeline, a focusable role=\"separator\". Give it a target of at least 24×24 CSS pixels."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-dragging",
+        "values": [],
+        "description": "Present on the divider during a drag."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "separator",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
+    "keyboard": {
+      "Tab": "From the rows to the divider, and from there out of the chart.",
+      "Shift+Tab": "From the divider back to the remembered row.",
+      "ArrowRight": "Moves the line right by 5 percent, in both text directions.",
+      "ArrowLeft": "Moves the line left by 5 percent, in both text directions.",
+      "Home": "Only the chart.",
+      "End": "Only the table.",
+      "Enter": "With both sides in view, to the nearest end. From an end, back to the last width with both.",
+      "Escape": "During a drag, returns to the width before it."
+    },
+    "requiredAriaAttributes": [
+      "aria-valuenow",
+      "aria-controls",
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (ltr) @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › keyboard: Tab, arrows, Home, End and Enter (rtl) @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/gantt-divider.spec.ts",
+              "title": "GhostGantt divider @component:GhostGantt › Escape cancels a drag, and the table is as wide as before @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/split-view"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

@@ -207,82 +207,181 @@ function onEditRequest(request: GanttEditRequest) {
   --ghost-gantt-day-width: 1.75rem;
   /* Tall enough for a cell with three wrapped lines of 0.75rem text. */
   --ghost-gantt-row-height: 4rem;
-  --gantt-demo-columns: 9rem 12rem 16rem;
-  --gantt-demo-list-width: 37rem;
   --gantt-demo-header-height: 3rem;
+  /* Room for the handle of a bar that starts on the first day. */
+  --gantt-demo-gutter: 1.5rem;
 
   color: var(--ghost-surface-fg, CanvasText);
   font-size: 0.875rem;
   max-inline-size: 100%;
 }
 
-/* The named treegrid is the one scroll surface for the list and timeline. */
-.gantt-demo [data-part='treegrid'] {
+/* ---- One scroll surface for the table and the timeline ---- */
+
+.gantt-demo [data-part='view'] {
   border: 1px solid var(--ghost-border-default, GrayText);
   border-radius: var(--ghost-radius-md, 0.375rem);
+  /* Makes 1cqi one percent of the visible width. */
+  container-type: inline-size;
+  isolation: isolate;
   max-block-size: 28rem;
   overflow: auto;
+}
+
+.gantt-demo [data-part='body'] {
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+/*
+ * The table stays at the start while the timeline scrolls. It clips instead of
+ * scrolling, or its header would no longer stick to the top of the view. Until
+ * someone moves the divider, --ghost-gantt-split is not set and the table is as
+ * wide as its columns, up to 60% of the chart.
+ */
+.gantt-demo [data-part='treegrid'] {
+  background-color: var(--ghost-surface-bg, Canvas);
+  box-sizing: border-box;
+  flex: none;
+  inline-size: calc(var(--ghost-gantt-split) * 1cqi);
+  inset-inline-start: 0;
+  max-inline-size: max(60cqi, var(--ghost-gantt-split, 0) * 1cqi);
+  overflow: clip;
+  position: sticky;
+  z-index: 2;
+}
+
+/* A target of 1.5rem over the edge of the table, with a line in the middle. */
+.gantt-demo [data-part='divider'] {
+  --gantt-demo-divider: var(--ghost-border-default, GrayText);
+
+  background: linear-gradient(
+      var(--gantt-demo-divider),
+      var(--gantt-demo-divider)
+    )
+    center / 1px 100% no-repeat;
+  cursor: col-resize;
+  flex: none;
+  inline-size: 1.5rem;
+  inset-inline-start: clamp(
+    0px,
+    var(--ghost-gantt-table-width, 0px) - 0.75rem,
+    100cqi - 1.5rem
+  );
+  margin-inline: -0.75rem;
+  outline: none;
+  position: sticky;
+  z-index: 3;
+}
+
+.gantt-demo[data-gantt-split='chart'] [data-part='divider'] {
+  margin-inline: 0 -1.5rem;
+}
+
+.gantt-demo[data-gantt-split='table'] [data-part='divider'] {
+  margin-inline: -1.5rem 0;
+}
+
+.gantt-demo [data-part='divider']:is(:hover, :focus-visible, [data-dragging]) {
+  --gantt-demo-divider: var(--ghost-focus-ring-color, Highlight);
+
+  background-size: 4px 100%;
+}
+
+/* ---- The table ---- */
+
+.gantt-demo [role='row'] {
+  box-sizing: border-box;
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
   position: relative;
 }
 
-.gantt-demo [role='row'] {
-  display: grid;
-  grid-template-columns:
-    var(--gantt-demo-columns)
-    calc(var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width));
-  inline-size: max-content;
-}
+/* A row and its bar are two elements, so both need the same fixed height. */
+.gantt-demo :is([data-part='row'], [data-part='lane']) {
+  --gantt-demo-fill: var(--ghost-surface-bg, Canvas);
 
-/* Fixed row height, so connectors line up with --ghost-gantt-row-height. */
-.gantt-demo [data-part='row'] {
   block-size: var(--ghost-gantt-row-height);
 }
 
 .gantt-demo [data-part='header'] {
-  background-color: var(--ghost-surface-muted-bg, Canvas);
+  --gantt-demo-fill: var(--ghost-surface-muted-bg, Canvas);
+
+  background-color: var(--gantt-demo-fill);
   block-size: var(--gantt-demo-header-height);
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  box-sizing: border-box;
   font-weight: 600;
   inset-block-start: 0;
   position: sticky;
   z-index: 3;
 }
 
-.gantt-demo :is([data-part='header'], [data-part='row']) > * {
+.gantt-demo [role='row'] > * {
   align-items: center;
-  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  background-color: var(--gantt-demo-fill);
   box-sizing: border-box;
   align-content: center;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
+  inline-size: 12rem;
   overflow: hidden;
   padding: 0.25rem 0.5rem;
+  /* Moved by the scrollbar of a table that is narrower than its columns. */
+  translate: var(--ghost-gantt-table-offset, 0);
 }
 
-/* The Task column stays put while the timeline scrolls. */
-.gantt-demo :is([data-part='header'], [data-part='row']) > [data-part='title'] {
+.gantt-demo [data-part='row'] > * {
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+}
+
+/* Task stays in view and takes the space that is left. */
+.gantt-demo [role='row'] > [data-part='title'] {
+  flex: 1 0 auto;
+  inline-size: 9rem;
+  position: relative;
+  translate: none;
+  z-index: 1;
+}
+
+.gantt-demo [role='row'] > [data-part='dependencies'] {
+  inline-size: 16rem;
+}
+
+.gantt-demo [data-part='table-scrollbar'] {
   background-color: var(--ghost-surface-bg, Canvas);
-  inset-inline-start: 0;
+  inset-block-end: 0;
+  overflow: auto hidden;
   position: sticky;
   z-index: 2;
-}
-
-.gantt-demo [data-part='header'] > [data-part='title'] {
-  background-color: var(--ghost-surface-muted-bg, Canvas);
 }
 
 .gantt-demo [data-part='row'][data-level='2'] > [data-part='title'] {
   padding-inline-start: 1.75rem;
 }
 
-.gantt-demo [data-part='row']:focus-visible {
-  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
-  outline-offset: -2px;
+/* The chart marks both elements of the row with the focus. */
+.gantt-demo [data-part='row'] {
+  outline: none;
 }
 
-.gantt-demo [data-part='row'][data-selected] > * {
-  /* A tint, as the Gantt recipe uses, so primary bars stay visible on it. */
-  background-color: color-mix(
+.gantt-demo [data-gantt-focus]::after {
+  border: solid var(--ghost-focus-ring-color, Highlight);
+  border-width: 2px 0;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+
+/* A tint, as the Gantt recipe uses, so primary bars stay visible on it. */
+.gantt-demo :is([data-part='row'], [data-part='lane'])[data-selected] {
+  --gantt-demo-fill: color-mix(
     in oklch,
     var(--ghost-action-primary-bg, Highlight)
       calc(100% * var(--ghost-state-mix-soft, 0.12)),
@@ -305,7 +404,7 @@ function onEditRequest(request: GanttEditRequest) {
   content: '▾';
 }
 
-.gantt-demo [data-part='dependencies'] {
+.gantt-demo [data-part='row'] > [data-part='dependencies'] {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
   line-height: 1.25;
@@ -332,27 +431,24 @@ function onEditRequest(request: GanttEditRequest) {
   font-size: 0.75rem;
 }
 
-/* Timeline cells: no per-day elements; the day grid is a background. */
+/* ---- The timeline ---- */
+
 .gantt-demo [data-part='timeline'] {
-  background-image: linear-gradient(
-    to right,
-    var(--ghost-border-muted, GrayText) 1px,
-    transparent 1px
-  );
-  background-size: var(--ghost-gantt-day-width) 100%;
-  padding: 0;
-  position: relative;
+  flex: 1 0 auto;
+  isolation: isolate;
+  overflow: clip;
+  padding-inline: var(--gantt-demo-gutter);
 }
 
-.gantt-demo [data-part='header'] > [data-part='timeline'] {
-  background-image: none;
+.gantt-demo [data-part='timeline'] > [data-part='header'] {
+  margin-inline: calc(-1 * var(--gantt-demo-gutter));
 }
 
-.gantt-demo [data-gantt-month],
-.gantt-demo [data-gantt-day] {
+.gantt-demo :is([data-gantt-month], [data-gantt-day]) {
   inline-size: calc(var(--ghost-gantt-days) * var(--ghost-gantt-day-width));
   inset-inline-start: calc(
-    var(--ghost-gantt-offset) * var(--ghost-gantt-day-width)
+    var(--gantt-demo-gutter) + var(--ghost-gantt-offset) *
+      var(--ghost-gantt-day-width)
   );
   position: absolute;
   text-align: center;
@@ -372,6 +468,80 @@ function onEditRequest(request: GanttEditRequest) {
   inset-block-end: 0.25rem;
 }
 
+/* As wide as the days of the range. Everything in it is placed from its start. */
+.gantt-demo [data-part='plot'] {
+  inline-size: calc(
+    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
+  );
+  isolation: isolate;
+  position: relative;
+}
+
+.gantt-demo :is([data-part='grid'], [data-part='links']) {
+  inset: 0;
+  position: absolute;
+}
+
+/* No elements for days: the day grid is a background. */
+.gantt-demo [data-part='grid'] {
+  background-image: linear-gradient(
+    to right,
+    var(--ghost-border-muted, GrayText) 1px,
+    transparent 1px
+  );
+  background-size: var(--ghost-gantt-day-width) 100%;
+}
+
+.gantt-demo [data-part='today'] {
+  border-inline-start: 2px solid var(--ghost-status-danger-fg, CanvasText);
+  inset-block: 0;
+  inset-inline-start: calc(
+    (var(--ghost-gantt-offset) + 0.5) * var(--ghost-gantt-day-width)
+  );
+  position: absolute;
+}
+
+/* An elbow from the predecessor's finish edge down to the successor's start. */
+.gantt-demo [data-part='connector'] {
+  block-size: calc(
+    (var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row)) *
+      var(--ghost-gantt-row-height)
+  );
+  border-block-start: 1px solid var(--ghost-text-muted, GrayText);
+  border-inline-end: 1px solid var(--ghost-text-muted, GrayText);
+  inline-size: max(
+    0.375rem,
+    calc(
+      (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
+        var(--ghost-gantt-day-width) + 0.375rem
+    )
+  );
+  inset-block-start: calc(
+    (var(--ghost-gantt-from-row) + 0.5) * var(--ghost-gantt-row-height)
+  );
+  inset-inline-start: calc(
+    var(--ghost-gantt-from-day) * var(--ghost-gantt-day-width)
+  );
+  position: absolute;
+}
+
+/* ---- A lane for each row, with its bar ---- */
+
+.gantt-demo [data-part='lane'] {
+  position: relative;
+}
+
+/* Goes on to both ends of the timeline, under the day grid. */
+.gantt-demo [data-part='lane']::before {
+  background-color: var(--gantt-demo-fill);
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  content: '';
+  inset-block: 0;
+  inset-inline: -100vw;
+  position: absolute;
+  z-index: -1;
+}
+
 .gantt-demo [data-part='bar'] {
   background-color: var(--ghost-action-primary-bg, Highlight);
   block-size: 1.25rem;
@@ -384,7 +554,7 @@ function onEditRequest(request: GanttEditRequest) {
   position: absolute;
 }
 
-.gantt-demo [data-part='row'][data-level='1'] [data-part='bar'] {
+.gantt-demo [data-gantt-parent] > [data-part='bar'] {
   background-color: var(--ghost-text-muted, GrayText);
   block-size: 0.5rem;
   inset-block-start: calc(50% - 0.25rem);
@@ -421,8 +591,8 @@ function onEditRequest(request: GanttEditRequest) {
   cursor: grab;
 }
 
-/* Docs has no dates yet: dragging in its empty row draws them. */
-.gantt-demo [data-kind='unscheduled'][data-editable] > [data-part='timeline'] {
+/* Docs has no dates yet: dragging in its empty lane draws them. */
+.gantt-demo [data-part='lane'][data-kind='unscheduled'][data-editable] {
   cursor: crosshair;
 }
 
@@ -447,53 +617,6 @@ function onEditRequest(request: GanttEditRequest) {
   cursor: grabbing;
   outline: 2px dashed var(--ghost-focus-ring-color, Highlight);
   outline-offset: 2px;
-  z-index: 1;
-}
-
-/* Today marker and connectors share one layer over the timeline column. */
-.gantt-demo [data-gantt-layer] {
-  block-size: calc(var(--ghost-gantt-rows) * var(--ghost-gantt-row-height));
-  inline-size: calc(
-    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
-  );
-  inset-block-start: var(--gantt-demo-header-height);
-  inset-inline-start: var(--gantt-demo-list-width);
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-}
-
-.gantt-demo [data-part='today'] {
-  border-inline-start: 2px solid var(--ghost-status-danger-fg, CanvasText);
-  inset-block: 0;
-  inset-inline-start: calc(
-    (var(--ghost-gantt-offset) + 0.5) * var(--ghost-gantt-day-width)
-  );
-  position: absolute;
-}
-
-/* An elbow from the predecessor's finish edge down to the successor's start. */
-.gantt-demo [data-part='connector'] {
-  block-size: calc(
-    (var(--ghost-gantt-to-row) - var(--ghost-gantt-from-row)) *
-      var(--ghost-gantt-row-height)
-  );
-  border-block-start: 1px solid var(--ghost-text-muted, GrayText);
-  border-inline-end: 1px solid var(--ghost-text-muted, GrayText);
-  inline-size: max(
-    0.375rem,
-    calc(
-      (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
-        var(--ghost-gantt-day-width) + 0.375rem
-    )
-  );
-  inset-block-start: calc(
-    (var(--ghost-gantt-from-row) + 0.5) * var(--ghost-gantt-row-height)
-  );
-  inset-inline-start: calc(
-    var(--ghost-gantt-from-day) * var(--ghost-gantt-day-width)
-  );
-  position: absolute;
 }
 
 [data-ghost-gantt-editor-overlay] {

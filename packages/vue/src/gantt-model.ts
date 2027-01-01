@@ -793,6 +793,9 @@ export const defaultGanttMessages: GanttMessages = {
   canceled: (_title, gesture) => `${gestureWord(gesture)} canceled.`,
   scheduleUpdated: (task, format) =>
     `${task.title}: ${briefDates(effectiveGanttSchedule(task), format)}.`,
+  splitLabel: 'Table width',
+  splitOnlyChart: 'Only the chart',
+  splitOnlyTable: 'Only the table',
 }
 
 /** Defaults merged with consumer overrides; `undefined` members keep the default. */
@@ -800,31 +803,12 @@ export function resolveGanttMessages(
   overrides: Partial<GanttMessages> | undefined,
 ): GanttMessages {
   if (!overrides) return defaultGanttMessages
-  const d = defaultGanttMessages
-  return {
-    columnTask: overrides.columnTask ?? d.columnTask,
-    columnDates: overrides.columnDates ?? d.columnDates,
-    columnDependencies: overrides.columnDependencies ?? d.columnDependencies,
-    editDates: overrides.editDates ?? d.editDates,
-    editDatesButton: overrides.editDatesButton ?? d.editDatesButton,
-    editDatesButtonLabel:
-      overrides.editDatesButtonLabel ?? d.editDatesButtonLabel,
-    fieldStart: overrides.fieldStart ?? d.fieldStart,
-    fieldFinish: overrides.fieldFinish ?? d.fieldFinish,
-    fieldDate: overrides.fieldDate ?? d.fieldDate,
-    save: overrides.save ?? d.save,
-    cancel: overrides.cancel ?? d.cancel,
-    taskDetails: overrides.taskDetails ?? d.taskDetails,
-    dateRequired: overrides.dateRequired ?? d.dateRequired,
-    finishBeforeStart: overrides.finishBeforeStart ?? d.finishBeforeStart,
-    dates: overrides.dates ?? d.dates,
-    quarter: overrides.quarter ?? d.quarter,
-    dependencyBefore: overrides.dependencyBefore ?? d.dependencyBefore,
-    dependencyAfter: overrides.dependencyAfter ?? d.dependencyAfter,
-    changedDuringEdit: overrides.changedDuringEdit ?? d.changedDuringEdit,
-    editorRefreshed: overrides.editorRefreshed ?? d.editorRefreshed,
-    noLongerShown: overrides.noLongerShown ?? d.noLongerShown,
-    canceled: overrides.canceled ?? d.canceled,
-    scheduleUpdated: overrides.scheduleUpdated ?? d.scheduleUpdated,
+  const messages = { ...defaultGanttMessages }
+  const entries = Object.entries(overrides) as [string, unknown][]
+  for (const [name, message] of entries) {
+    if (message != null && name in messages) {
+      Object.assign(messages, { [name]: message })
+    }
   }
+  return messages
 }

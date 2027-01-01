@@ -111,7 +111,7 @@ describe('GhostGantt SSR', () => {
       { taskId: 'design', message: 'Design not moved.' },
     ])
     const describedBy =
-      /aria-describedby="([^"]+ [^"]+)"[^>]*data-invalid/.exec(html)?.[1] ?? ''
+      /data-invalid[^>]*aria-describedby="([^"]+ [^"]+)"/.exec(html)?.[1] ?? ''
     const errorId = describedBy.split(' ')[1] ?? 'missing'
     expect(html).toMatch(
       new RegExp(

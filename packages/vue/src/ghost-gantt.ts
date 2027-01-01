@@ -37,7 +37,7 @@ export type {
 } from '@ghostvue/core/gantt'
 
 /**
- * Attributes for a task's row. Only `class` and `data-*` names are accepted,
+ * Attributes for a task's row and its lane in the timeline. Only `class` and `data-*` names are accepted,
  * and the chart's own `data-*` names are protected: a protected name is
  * dropped, with a warning in development.
  */
@@ -157,6 +157,12 @@ export interface GanttMessages {
   canceled: (title: string, gesture: GanttGestureKind) => string
   /** Acceptance of an outstanding request. Default: "Design: June 3 to June 5." */
   scheduleUpdated: (task: GanttTask, format: GanttDateFormatter) => string
+  /** Name of the divider. Default: "Table width". */
+  splitLabel: string
+  /** Value of the divider when the table is closed. Default: "Only the chart". */
+  splitOnlyChart: string
+  /** Value of the divider when the timeline is closed. Default: "Only the table". */
+  splitOnlyTable: string
 }
 
 /** Props of the `task` and `bar` slots. */
@@ -241,7 +247,7 @@ export interface GanttRowWindow {
   readonly [rowWindowBrand]: true
 }
 
-/** Props for {@link GhostGantt}. */
+/** Props for {@link GhostGantt} and {@link GhostGanttRoot}. */
 export interface GhostGanttProps {
   /** App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated. */
   tasks: readonly GanttTask[]
@@ -262,7 +268,7 @@ export interface GhostGanttProps {
   /**
    * Mounts only the rows near the visible ones, for charts with hundreds of tasks
    * or more. Pass what `useGhostGanttRowWindow()` returns, from the first render on.
-   * The treegrid needs a limited height.
+   * The chart needs a limited height.
    * @default undefined
    */
   rowWindow?: GanttRowWindow | undefined
@@ -317,8 +323,8 @@ export interface GhostGanttProps {
    */
   taskErrors?: readonly GanttTaskError[]
   /**
-   * Adds a `class` and `data-*` attributes to each task's row, for application
-   * CSS. Called during render, on the server too, so it must be pure. Any
+   * Adds a `class` and `data-*` attributes to each task's row and to its lane in
+   * the timeline, for application CSS. Called during render, on the server too, so it must be pure. Any
    * other name, and the chart's own `data-*` names, are dropped.
    * @default undefined
    */
@@ -330,6 +336,19 @@ export interface GhostGanttProps {
    * @default 'day'
    */
   timeScale?: GanttTimeScale
+  /**
+   * Controlled width of the table, in percent of the chart (`v-model:split`). 0
+   * shows only the timeline and 100 only the table.
+   * @default undefined
+   */
+  split?: number | undefined
+  /**
+   * First width of the table when `split` is omitted. Without it, the table is as
+   * wide as its columns, up to 60 percent, and in a narrow chart as wide as the
+   * Task column.
+   * @default undefined
+   */
+  defaultSplit?: number | undefined
   /** Optional today marker. Never computed with `new Date()`. */
   today?: CalendarDate | undefined
   /**
@@ -352,7 +371,7 @@ export interface GhostGanttProps {
   messages?: Partial<GanttMessages> | undefined
 }
 
-/** Events emitted by {@link GhostGantt}. */
+/** Events emitted by {@link GhostGantt} and {@link GhostGanttRoot}. */
 export interface GhostGanttEmits {
   /** A completed, changed edit; at most once per edit. The handler's return value is ignored. */
   editRequest: [request: GanttEditRequest]
@@ -360,14 +379,16 @@ export interface GhostGanttEmits {
   'update:expanded': [expanded: GanttTaskId[]]
   /** The full next selection after `Space`, when rows have a selection state. */
   'update:selected': [selected: GanttTaskId[]]
+  /** The width of the table in percent, while the divider moves and for each of its keys. */
+  'update:split': [split: number]
+  /** The width of the table once the divider is released, to save it. */
+  splitEnd: [split: number]
 }
 
-/** Slots of {@link GhostGantt}. */
-export interface GhostGanttSlots {
+/** Slots of {@link GhostGanttTable}. */
+export interface GhostGanttTableSlots {
   /** Title cell content. Must render text; the row's name is read from it. Default: `task.title`. */
   task?: (props: GanttTaskSlotProps) => unknown
-  /** Visual label inside a bar. `aria-hidden`; must not contain focusable content. */
-  bar?: (props: GanttTaskSlotProps) => unknown
   /**
    * Content of a cell of an application column. Must not contain focusable
    * content. Default: `column.text(task)`.
@@ -375,4 +396,40 @@ export interface GhostGanttSlots {
   cell?: (props: GanttCellSlotProps) => unknown
   /** Content of the empty chart. */
   empty?: () => unknown
+}
+
+/** Slots of {@link GhostGanttBars}. */
+export interface GhostGanttBarsSlots {
+  /** Visual label inside a bar. `aria-hidden`; must not contain focusable content. */
+  bar?: (props: GanttTaskSlotProps) => unknown
+}
+
+/** Slots of {@link GhostGantt}. */
+export interface GhostGanttSlots
+  extends GhostGanttTableSlots, GhostGanttBarsSlots {}
+
+/** A row of the chart, for an own part. */
+export interface GanttRow {
+  readonly task: GanttTask
+  /** Its place in the plan, such as "1.2". */
+  readonly number: string
+  /** From 1. */
+  readonly level: number
+  /** `undefined` without children. */
+  readonly expanded: boolean | undefined
+  /** Pixels from the top of the first row. 0 until the chart is in the page. */
+  readonly top: number
+  /** In pixels. 0 until the chart is in the page. */
+  readonly height: number
+}
+
+/** Positions on the timeline, for an own part. */
+export interface GanttTimelinePositions {
+  /**
+   * Pixels from the inline start of the range to the start of the date, as it is
+   * on the screen now. Reactive, and 0 until the chart is in the page.
+   */
+  xOf: (date: CalendarDate) => number
+  /** The date under a point of the screen, in the range. */
+  dateAtPoint: (clientX: number) => CalendarDate
 }

@@ -1,0 +1,451 @@
+/* A lane for each row, with its bar, baseline, edges and link handles. */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-gantt],
+    .ghost-themed-scope [data-ghost-gantt]
+  ) {
+    /* As high as its row, and as wide as the days of the range. */
+    & :where([data-part='bars'] > [data-part='lane']) {
+      block-size: var(--_ghost-gantt-row);
+      position: relative;
+    }
+
+    /* Its fill goes on to both ends of the timeline, under grid and links. */
+    & :where([data-part='bars'] > [data-part='lane'])::before {
+      background-color: var(--_ghost-gantt-fill, transparent);
+      border-block-end: var(--_ghost-gantt-line);
+      content: '';
+      inset-block: 0;
+      inset-inline: calc(var(--_ghost-gantt-gutter) * -1)
+        calc(var(--_ghost-gantt-rest) * -1);
+      position: absolute;
+      z-index: -1;
+    }
+
+    /* The end side of the ring that the row starts. */
+    & :where([data-part='lane'][data-gantt-focus])::after {
+      border-inline-end-width: var(--ghost-focus-ring-width);
+      /* Above the line under the row, as in the row itself. */
+      inset-block-end: var(--ghost-border-hairline-width);
+      inset-inline: calc(var(--_ghost-gantt-gutter) * -1)
+        calc(var(--_ghost-gantt-rest) * -1);
+    }
+
+    &:where([data-gantt-split='chart'])
+      :where([data-part='lane'][data-gantt-focus])::after {
+      border-inline-start-width: var(--ghost-focus-ring-width);
+    }
+
+    & :where([data-part='lane'] > [data-part='bar']) {
+      background-color: var(--ghost-action-primary-bg);
+      block-size: var(--_ghost-gantt-bar);
+      border-radius: var(--ghost-radius-sm);
+      box-sizing: border-box;
+      color: var(--ghost-action-primary-fg);
+      font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-medium);
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 2);
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+      );
+      line-height: var(--_ghost-gantt-bar);
+      /*
+       * Clip the label to the bar but keep edges that sit outside it: 1.5 edges,
+       * as a plain length, because Chromium rejects calc() here.
+       */
+      overflow: clip;
+      overflow-clip-margin: 2.25rem;
+      padding-inline: var(--ghost-space-inset-2xs);
+      position: absolute;
+      text-overflow: ellipsis;
+      /*
+       * The label's own direction decides its alignment and which end is
+       * truncated, so an LTR label in an RTL chart keeps its first letters.
+       */
+      unicode-bidi: plaintext;
+      white-space: nowrap;
+
+      @media (pointer: coarse) {
+        overflow-clip-margin: 4.125rem;
+      }
+    }
+
+    & :where([data-gantt-parent] > [data-part='bar']) {
+      background-color: var(--ghost-action-neutral-bg);
+      block-size: calc(var(--_ghost-gantt-bar) / 2);
+      color: var(--ghost-action-neutral-fg);
+      font-size: 0;
+      inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 4);
+    }
+
+    &
+      :where(
+        [data-part='lane'][data-invalid] > [data-part='bar'],
+        [data-part='lane'][data-invalid] > [data-part='milestone']
+      ) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-border-danger);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    /* A clipped end is square and dashed: the task continues off the range. */
+    & :where([data-part='lane'] > [data-part='bar'][data-clipped-start]) {
+      border-end-start-radius: 0;
+      border-inline-start: var(--ghost-focus-ring-width) dashed
+        var(--ghost-surface-bg);
+      border-start-start-radius: 0;
+    }
+
+    & :where([data-part='lane'] > [data-part='bar'][data-clipped-finish]) {
+      border-end-end-radius: 0;
+      border-inline-end: var(--ghost-focus-ring-width) dashed
+        var(--ghost-surface-bg);
+      border-start-end-radius: 0;
+    }
+
+    /*
+     * Progress is a line along the bar's block-end edge in the label's color,
+     * so it is told apart from the fill without color and leaves the label's
+     * contrast alone.
+     */
+    & :where([data-part='bar'] > [data-part='progress']) {
+      background-color: currentColor;
+      block-size: 0.1875rem;
+      border-radius: var(--ghost-radius-pill);
+      inline-size: calc(var(--ghost-gantt-progress) * 100%);
+      inset-block-end: 0.125rem;
+      inset-inline-start: 0;
+      position: absolute;
+    }
+
+    /* The baseline is below the bar, clear of the outline of its states. */
+    & :where([data-part='lane'] > [data-part='baseline']) {
+      background-color: var(--ghost-text-subtle);
+      block-size: 0.1875rem;
+      border-radius: var(--ghost-radius-pill);
+      box-sizing: border-box;
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inset-block-start: calc(
+        50% + var(--_ghost-gantt-bar) / 2 + var(--ghost-focus-ring-offset) +
+          var(--ghost-focus-ring-width) + 0.125rem
+      );
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+      );
+      position: absolute;
+    }
+
+    &
+      :where(
+        [data-part='lane'] > [data-part='baseline'][data-kind='milestone']
+      ) {
+      background-color: transparent;
+      block-size: 0.5rem;
+      border: 0.09375rem solid var(--ghost-text-subtle);
+      border-radius: 0;
+      inline-size: 0.5rem;
+      /* The corners of the turned square stay in a row of two lines. */
+      inset-block-start: min(
+        50% + var(--_ghost-gantt-bar) / 2 + var(--ghost-focus-ring-offset) +
+          var(--ghost-focus-ring-width) + 0.125rem,
+        100% - 0.625rem
+      );
+      inset-inline-start: calc(
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) - 0.25rem
+      );
+      rotate: 45deg;
+    }
+
+    /* The diamond is drawn behind any label, so the label is never rotated. */
+    & :where([data-part='lane'] > [data-part='milestone']) {
+      --_ghost-gantt-marker: max(
+        var(--_ghost-gantt-bar),
+        var(--_ghost-gantt-edge)
+      );
+
+      block-size: var(--_ghost-gantt-marker);
+      box-sizing: border-box;
+      font-size: var(--ghost-type-size-xs);
+      inset-block-start: calc(50% - var(--_ghost-gantt-marker) / 2);
+      inset-inline-start: calc(
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) -
+          var(--_ghost-gantt-marker) / 2
+      );
+      line-height: var(--_ghost-gantt-marker);
+      min-inline-size: var(--_ghost-gantt-marker);
+      padding-inline-start: calc(
+        var(--_ghost-gantt-marker) + var(--ghost-space-gap-xs)
+      );
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    & :where([data-part='lane'] > [data-part='milestone'])::before {
+      background-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      content: '';
+      inline-size: var(--_ghost-gantt-marker);
+      inset-block: 0;
+      inset-inline-start: 0;
+      position: absolute;
+    }
+
+    & :where([data-part='lane'] > [data-editable]) {
+      cursor: grab;
+    }
+
+    /* An empty lane in which the first dates can be drawn. */
+    &:where([data-time-scale='day'], [data-time-scale='week'])
+      :where([data-part='lane'][data-kind='unscheduled'][data-editable]) {
+      cursor: crosshair;
+    }
+
+    /*
+     * A day is 2 to 4 pixels wide here: bars cannot be dragged, and a short
+     * one keeps its true start and a visible width.
+     */
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='lane'] > [data-editable]) {
+      cursor: auto;
+    }
+
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='lane'] > [data-part='bar']) {
+      min-inline-size: 0.25rem;
+      padding-inline: 0;
+    }
+
+    /*
+     * Edges straddle the bar's ends. When the bar is too narrow to keep a
+     * body as wide as one edge between them, they move outward, and on a
+     * very short bar they sit fully outside it.
+     */
+    & :where([data-part='bar'] > [data-part$='-edge']) {
+      --_ghost-gantt-edge-offset: min(
+        var(--_ghost-gantt-edge) / -2,
+        var(--ghost-gantt-days) * var(--_ghost-gantt-day) / 2 - 1.5 *
+          var(--_ghost-gantt-edge)
+      );
+
+      block-size: max(100%, var(--_ghost-gantt-edge));
+      cursor: ew-resize;
+      inline-size: var(--_ghost-gantt-edge);
+      inset-block-start: calc(50% - max(100%, var(--_ghost-gantt-edge)) / 2);
+      position: absolute;
+    }
+
+    & :where([data-part='bar'] > [data-part='start-edge']) {
+      inset-inline-start: var(--_ghost-gantt-edge-offset);
+    }
+
+    & :where([data-part='bar'] > [data-part='finish-edge']) {
+      inset-inline-end: var(--_ghost-gantt-edge-offset);
+    }
+
+    /* A grip shows where an edge is while the bar is hovered or dragged. */
+    &
+      :where(
+        [data-part='bar']:hover > [data-part$='-edge'],
+        [data-part='bar'][data-state] > [data-part$='-edge']
+      )::before {
+      background-color: var(--ghost-surface-bg);
+      block-size: 60%;
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-strong);
+      border-radius: var(--ghost-radius-pill);
+      box-sizing: border-box;
+      content: '';
+      inline-size: var(--ghost-space-inset-2xs);
+      inset-block-start: 20%;
+      inset-inline-start: calc(50% - var(--ghost-space-inset-2xs) / 2);
+      position: absolute;
+    }
+
+    /*
+     * Link handles, beside the bar and past its edge targets, also where those
+     * move outward. `--_ghost-gantt-link` is from the middle of the bar to a
+     * handle.
+     */
+    & :where([data-part='lane'] > [data-part^='link-']) {
+      --_ghost-gantt-half: calc(
+        var(--ghost-gantt-days, 1) * var(--_ghost-gantt-day) / 2
+      );
+      --_ghost-gantt-link: max(
+        var(--_ghost-gantt-half) + var(--_ghost-gantt-edge) / 2,
+        1.5 * var(--_ghost-gantt-edge)
+      );
+
+      block-size: 1.5rem;
+      cursor: crosshair;
+      inline-size: 1.5rem;
+      inset-block-start: calc(50% - 0.75rem);
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+          var(--_ghost-gantt-half) + var(--_ghost-gantt-link)
+      );
+      opacity: 0;
+      position: absolute;
+    }
+
+    /* No edge targets at these scales. */
+    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+      :where([data-part='lane'] > [data-part^='link-']) {
+      --_ghost-gantt-link: max(var(--_ghost-gantt-half), 0.25rem);
+    }
+
+    & :where([data-part^='link-'][data-kind='milestone']) {
+      --_ghost-gantt-link: calc(
+        max(var(--_ghost-gantt-bar), var(--_ghost-gantt-edge)) / 2
+      );
+    }
+
+    /* A milestone's text makes room for the handle beside its marker. */
+    @media not print {
+      & :where([data-part='milestone']:has(+ [data-part='link-start'])) {
+        padding-inline-start: calc(
+          var(--_ghost-gantt-marker) + 1.5rem + var(--ghost-space-gap-xs)
+        );
+      }
+    }
+
+    & :where([data-part='lane'] > [data-part='link-start']) {
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+          var(--_ghost-gantt-half) - var(--_ghost-gantt-link) - 1.5rem
+      );
+    }
+
+    & :where([data-part='lane'] > [data-part^='link-'])::before {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-focus-ring-width) solid var(--ghost-border-strong);
+      border-radius: var(--ghost-radius-pill);
+      content: '';
+      inset: 0.375rem;
+      position: absolute;
+    }
+
+    &
+      :where(
+        [data-gantt-hover] > [data-part^='link-'],
+        [data-gantt-focus] > [data-part^='link-'],
+        [data-link-target='start'] > [data-part='link-start'],
+        [data-link-target='finish'] > [data-part='link-finish']
+      ) {
+      opacity: 1;
+    }
+
+    /* The handle under the pointer, and the end that a drawn link would join. */
+    &
+      :where(
+        [data-part^='link-']:hover,
+        [data-link-target='start'] > [data-part='link-start'],
+        [data-link-target='finish'] > [data-part='link-finish']
+      )::before {
+      background-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
+      border-color: var(
+        --_ghost-accent-primary,
+        var(--ghost-action-primary-bg)
+      );
+    }
+
+    @media (pointer: coarse) {
+      & :where([data-part='lane'] > [data-part^='link-']) {
+        opacity: 1;
+      }
+    }
+
+    /* The bar or marker being dragged, drawn at its preview dates. */
+    & :where([data-part='lane'] > [data-state='previewing']) {
+      box-shadow: var(--ghost-elevation-2-shadow);
+      cursor: grabbing;
+      outline: var(--ghost-focus-ring-width) dashed
+        var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &
+        :where(
+          [data-part='lane'] > [data-part='bar'],
+          [data-part='lane'] > [data-part='milestone']
+        ) {
+        transition-duration: var(--ghost-motion-duration-fast);
+        transition-property: inset-inline-start, inline-size, box-shadow;
+        transition-timing-function: var(--ghost-motion-easing-standard);
+      }
+
+      /* Follow the pointer without lag while dragging. */
+      & :where([data-part='lane'] > [data-state='previewing']) {
+        transition-property: box-shadow;
+      }
+    }
+
+    /*
+     * Forced colors: fills become system colors with `forced-color-adjust:
+     * none`, so bars, milestones, the drag preview and the baseline stay visible
+     * and differ by shape and line style.
+     */
+    @media (forced-colors: active) {
+      & :where([data-part='lane'] > [data-part='bar']) {
+        background-color: CanvasText;
+        border-color: Canvas;
+        color: Canvas;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='lane'] > [data-part='milestone'])::before {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='lane'] > [data-state='previewing']) {
+        outline-color: Highlight;
+      }
+
+      &
+        :where(
+          [data-part^='link-']:hover,
+          [data-link-target='start'] > [data-part='link-start'],
+          [data-link-target='finish'] > [data-part='link-finish']
+        )::before {
+        background-color: Highlight;
+        border-color: Highlight;
+      }
+
+      & :where([data-part='lane'][data-selected])::before {
+        background-color: Highlight;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='lane'] > [data-part='baseline']) {
+        background-color: CanvasText;
+        border-color: CanvasText;
+        forced-color-adjust: none;
+      }
+
+      &
+        :where(
+          [data-part='lane'] > [data-part='baseline'][data-kind='milestone']
+        ) {
+        background-color: transparent;
+      }
+    }
+
+    /* Controls; an edge grip means nothing on paper. */
+    @media print {
+      &
+        :where(
+          [data-part='bar'] > [data-part$='-edge'],
+          [data-part='lane'] > [data-part^='link-']
+        ) {
+        display: none;
+      }
+    }
+  }
+}

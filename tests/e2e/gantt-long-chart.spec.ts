@@ -25,6 +25,8 @@ declare global {
 test.use({ viewport: { width: 1100, height: 700 } })
 
 const grid = '[role="treegrid"]'
+/** What scrolls: the rows and, beside them, a lane for each. */
+const view = '[data-part="view"]'
 
 async function openChart(
   page: Page,
@@ -43,16 +45,17 @@ testLongList({
     openChart(page, playgroundUrl, `count=${String(count)}`),
   openFlat: (page, playgroundUrl, count) =>
     openChart(page, playgroundUrl, `count=${String(count)}&flat`),
-  viewport: grid,
-  item: '[data-key]',
+  viewport: view,
+  item: '[data-part="row"]',
   keyAttribute: 'data-key',
   positionAttribute: 'aria-rowindex',
   countAttribute: 'aria-rowcount',
   countElement: grid,
   header: '[data-part="header"]',
+  emptyStop: grid,
   overscan: 5,
   lastKey: 'End',
-  outside: '[data-testid="long-outside"]',
+  outside: '[data-part="divider"]',
 })
 
 /** Waits for the frames that an update of the chart may need. */
@@ -72,7 +75,7 @@ async function settle(page: Page): Promise<void> {
 }
 
 async function scrollTo(page: Page, top: number): Promise<void> {
-  await page.locator(grid).evaluate((element, top) => {
+  await page.locator(view).evaluate((element, top) => {
     element.scrollTop = top
   }, top)
   await settle(page)
@@ -83,26 +86,26 @@ const row = (page: Page, key: string) =>
 
 /** Rows in view below the header, with their distance from it. */
 function readVisible(page: Page) {
-  return page.locator(grid).evaluate((element) => {
+  return page.locator(view).evaluate((element) => {
     const frame = element.getBoundingClientRect()
     const header =
       element.querySelector('[data-part="header"]')?.getBoundingClientRect()
         .bottom ?? 0
-    return [...element.querySelectorAll<HTMLElement>('[data-key]')].flatMap(
-      (node) => {
-        const box = node.getBoundingClientRect()
-        // Engines snap the scroll position, so a pixel or two do not count.
-        return box.bottom > header + 2 && box.top < frame.bottom - 2
-          ? [{ key: node.dataset['key'] ?? '', top: box.top - header }]
-          : []
-      },
-    )
+    return [
+      ...element.querySelectorAll<HTMLElement>('[data-part="row"]'),
+    ].flatMap((node) => {
+      const box = node.getBoundingClientRect()
+      // Engines snap the scroll position, so a pixel or two do not count.
+      return box.bottom > header + 2 && box.top < frame.bottom - 2
+        ? [{ key: node.dataset['key'] ?? '', top: box.top - header }]
+        : []
+    })
   })
 }
 
 /** The focused row, and whether all of it is in view below the header. */
 function readFocus(page: Page) {
-  return page.locator(grid).evaluate((element) => {
+  return page.locator(view).evaluate((element) => {
     const node = document.activeElement as HTMLElement
     const header = element.querySelector('[data-part="header"]')
     const box = node.getBoundingClientRect()
@@ -225,7 +228,7 @@ test('connectors cross rows whose tasks are not mounted, and meet their bars', a
   playgroundUrl,
 }) => {
   await openChart(page, playgroundUrl)
-  const connectors = page.locator(`${grid} [data-part="connector"]`)
+  const connectors = page.locator(`${view} [data-part="connector"]`)
   // From 1 to 2, from 3 to 99 and from 1 to 9,999.
   await expect(connectors).toHaveCount(3)
   const height = (await row(page, 'item-1').boundingBox())?.height ?? 0
@@ -236,7 +239,7 @@ test('connectors cross rows whose tasks are not mounted, and meet their bars', a
   await expect(connectors).toHaveCount(3)
   await scrollTo(page, height * 4000)
   await expect(connectors).toHaveCount(3)
-  const { ends, bars } = await page.locator(grid).evaluate((element) => {
+  const { ends, bars } = await page.locator(view).evaluate((element) => {
     const bar = (key: string) =>
       element
         .querySelector(`[data-key="${key}"] [data-part="bar"]`)
@@ -293,8 +296,10 @@ test('a row that is dragged or edited stays mounted while the chart scrolls', as
   const log = page.getByTestId('long-log').getByRole('listitem')
   const from = row(page, 'item-2')
   await from.hover()
-  const handle = await from.locator('[data-part="link-finish"]').boundingBox()
-  const frame = await page.locator(grid).boundingBox()
+  const handle = await page
+    .locator('[data-part="lane"][data-key="item-2"] [data-part="link-finish"]')
+    .boundingBox()
+  const frame = await page.locator(view).boundingBox()
   if (!handle || !frame) throw new Error('The chart is not rendered')
   await page.mouse.move(handle.x + 12, handle.y + 12)
   await page.mouse.down()
@@ -304,7 +309,7 @@ test('a row that is dragged or edited stays mounted while the chart scrolls', as
     steps: 5,
   })
   await expect
-    .poll(() => page.locator(grid).evaluate((element) => element.scrollTop))
+    .poll(() => page.locator(view).evaluate((element) => element.scrollTop))
     .toBeGreaterThan(600)
   await expect(from).toHaveCount(1)
   await expect(from).toBeFocused()
@@ -312,7 +317,7 @@ test('a row that is dragged or edited stays mounted while the chart scrolls', as
   // has dates.
   await page.mouse.move(handle.x + 60, frame.y + frame.height / 2)
   await settle(page)
-  const middle = await page.locator(grid).evaluate((element) => {
+  const middle = await page.locator(view).evaluate((element) => {
     const { top, height } = element.getBoundingClientRect()
     for (const bar of element.querySelectorAll('[data-part="bar"]')) {
       const box = bar.closest('[data-key]')?.getBoundingClientRect()
@@ -325,7 +330,7 @@ test('a row that is dragged or edited stays mounted while the chart scrolls', as
   await expect(target).toHaveCount(1)
   const id = await target.getAttribute('data-key')
   expect(Number(id?.split('-')[1])).toBeGreaterThan(10)
-  await expect(page.locator(`${grid} [data-part="link-preview"]`)).toHaveCount(
+  await expect(page.locator(`${view} [data-part="link-preview"]`)).toHaveCount(
     1,
   )
   await page.mouse.up()

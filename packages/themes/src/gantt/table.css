@@ -1,0 +1,541 @@
+/* The treegrid: header, rows, cells, and the states of a row. */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-gantt],
+    .ghost-themed-scope [data-ghost-gantt]
+  ) {
+    /*
+     * Held at the inline start while the view scrolls. `clip` makes no scroll
+     * container, so the header sticks to the top of the view. Without `split` the
+     * width is invalid at computed-value time and falls back to `auto`: as wide as
+     * the columns, up to a limit. Never lower than its rows, also when an app
+     * limits the height of the treegrid, as it had to before 0.12.
+     */
+    & :where([data-part='body'] > [data-part='treegrid']) {
+      --_ghost-gantt-width: calc(var(--ghost-gantt-split) * 1cqi);
+
+      border-inline-end: var(--_ghost-gantt-line);
+      box-sizing: border-box;
+      flex: none;
+      inline-size: var(--_ghost-gantt-width);
+      inset-inline-start: 0;
+      max-inline-size: max(
+        var(--_ghost-gantt-table),
+        var(--ghost-gantt-split, 0) * 1cqi
+      );
+      min-block-size: max-content;
+      overflow: clip;
+      position: sticky;
+      z-index: 2;
+    }
+
+    &:where([data-gantt-split]) :where([data-part='body'] > *) {
+      border-inline-end-width: 0;
+    }
+
+    & :where([data-part='treegrid']:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(var(--ghost-focus-ring-width) * -1);
+    }
+
+    & :where([data-part='treegrid'] > [role='row']) {
+      /* What the cells, and the button that covers one, are filled with. */
+      --_ghost-gantt-fill: var(--ghost-surface-bg);
+
+      block-size: var(--_ghost-gantt-row);
+      border-block-end: var(--_ghost-gantt-line);
+      box-sizing: border-box;
+      /* Each cell has its own width, so that columns can be in any order. */
+      display: flex;
+      inline-size: max-content;
+      min-inline-size: 100%;
+      outline: none;
+      position: relative;
+    }
+
+    & :where([data-part='treegrid'] > [data-part='header']) {
+      --_ghost-gantt-fill: var(--ghost-surface-muted-bg);
+
+      block-size: var(--_ghost-gantt-header);
+      border-block-end-color: var(--ghost-border-default);
+      font-weight: var(--ghost-type-weight-semibold);
+      inset-block-start: 0;
+      position: sticky;
+      z-index: 3;
+    }
+
+    /* All but Task move when the table scrolls sideways on its own. */
+    & :where([data-part='treegrid'] > [role='row'] > *) {
+      align-content: center;
+      background-color: var(--_ghost-gantt-fill);
+      box-sizing: border-box;
+      flex: none;
+      inline-size: var(--ghost-gantt-column-width, 8rem);
+      overflow: hidden;
+      padding-inline: var(--ghost-space-inset-sm);
+      translate: var(--ghost-gantt-table-offset, 0);
+    }
+
+    & :where([role='row'] > [data-part='title']) {
+      align-items: center;
+      display: flex;
+      flex: 1 0 auto;
+      gap: var(--ghost-space-gap-xs);
+      inline-size: var(--_ghost-gantt-task);
+      /* No wider than a table that is pulled narrower than Task. */
+      max-inline-size: var(--_ghost-gantt-width);
+      padding-inline-start: calc(
+        var(--ghost-space-inset-sm) + var(--_ghost-gantt-indent, 0) *
+          var(--ghost-space-inset-md)
+      );
+      position: relative;
+      translate: none;
+      z-index: 1;
+    }
+
+    & :where([role='row'] > [data-part='dates']) {
+      inline-size: var(--_ghost-gantt-dates);
+    }
+
+    & :where([role='row'] > [data-part='dependencies']) {
+      inline-size: var(--_ghost-gantt-dependencies);
+    }
+
+    & :where([role='row'] > [data-part='cell']) {
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & :where([data-part='row'][data-level]) {
+      --_ghost-gantt-indent: 4;
+    }
+
+    & :where([data-part='row'][data-level='1']) {
+      --_ghost-gantt-indent: 0;
+    }
+
+    & :where([data-part='row'][data-level='2']) {
+      --_ghost-gantt-indent: 1;
+    }
+
+    & :where([data-part='row'][data-level='3']) {
+      --_ghost-gantt-indent: 2;
+    }
+
+    & :where([data-part='row'][data-level='4']) {
+      --_ghost-gantt-indent: 3;
+    }
+
+    /* Summary (parent) rows read heavier than their children. */
+    & :where([data-gantt-parent] > [data-part='title']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    /* A logical triangle, so it points to the inline end in LTR and RTL. */
+    & :where([data-part='title'] > [data-part='toggle']) {
+      align-items: center;
+      block-size: var(--_ghost-gantt-edge);
+      cursor: pointer;
+      display: inline-flex;
+      flex: none;
+      inline-size: var(--_ghost-gantt-edge);
+      justify-content: center;
+      margin-inline-start: calc(var(--_ghost-gantt-edge) / -4);
+    }
+
+    & :where([data-part='title'] > [data-part='toggle'])::before {
+      block-size: 0;
+      border-block: 0.3125rem solid transparent;
+      border-inline-start: 0.375rem solid currentColor;
+      content: '';
+      forced-color-adjust: none;
+      inline-size: 0;
+    }
+
+    &
+      :where(
+        [data-part='title'] > [data-part='toggle'][data-expanded]
+      )::before {
+      border-block-end: 0;
+      border-block-start: 0.375rem solid currentColor;
+      border-inline: 0.3125rem solid transparent;
+    }
+
+    & :where([data-part='row'] > [data-part='dates']) {
+      --_ghost-gantt-reserve: var(--_ghost-gantt-button);
+
+      align-items: flex-start;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    & :where([data-part='dates'] > [data-part='error']) {
+      --_ghost-gantt-extra: -1;
+
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-medium);
+      /* Content sets the direction, so LTR text keeps its period in RTL. */
+      unicode-bidi: plaintext;
+    }
+
+    /*
+     * Edit dates repeats on every row, so it takes the neutral outline look
+     * (the tokens of a themed outline GhostButton) instead of the solid
+     * default and never outweighs the page's primary action. Set only
+     * through the button recipe's inputs: hover, focus, disabled and forced
+     * colors stay the button recipe's, and a consumer rule still wins. It is
+     * filled like the row, because it can cover text.
+     *
+     * It covers the end of the cell instead of taking a line in every row. Only its
+     * paint goes, so assistive technology finds it at all times and the pointer
+     * never has to wait for it.
+     */
+    & :where([data-part='dates'] > [data-part='edit-button']) {
+      --ghost-button-background: var(--_ghost-gantt-fill);
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+
+      block-size: fit-content;
+      inset-block: 0;
+      inset-inline-end: var(--ghost-space-inset-2xs);
+      margin-block: auto;
+      opacity: 0;
+      position: absolute;
+    }
+
+    /* In a rejected row it stays above the reason, which is at the end. */
+    & :where([data-part='row'][data-invalid] > [data-part='dates']) {
+      justify-content: flex-end;
+      padding-block-end: 0.125rem;
+    }
+
+    & :where([data-invalid] > [data-part='dates'] > [data-part='edit-button']) {
+      margin-block: 0 auto;
+    }
+
+    &
+      :where([data-gantt-hover], [data-part='row']:focus-within)
+      > :where([data-part='dates'])
+      > :where([data-part='edit-button']) {
+      opacity: 1;
+    }
+
+    /* With a finger it has a line of its own, in a higher row. */
+    @media screen and (pointer: coarse) {
+      @container ghost-gantt (inline-size >= 40rem) {
+        & :where([data-part='row'] > [data-part='dates']) {
+          justify-content: center;
+          padding-block-end: 0;
+        }
+
+        &
+          :where(
+            [data-part='row'] > [data-part='dates'] > [data-part='edit-button']
+          ) {
+          margin-block: var(--ghost-space-gap-xs);
+          opacity: 1;
+          position: static;
+        }
+      }
+    }
+
+    /*
+     * Each dependency starts a line. The space around the lines is a border,
+     * because `overflow` clips at the padding edge: the lines that the clamp
+     * leaves over would show in padding.
+     */
+    & :where([data-part='row'] > [data-part='dependencies']) {
+      --_ghost-gantt-reserve: calc(2 * var(--ghost-space-inset-xs));
+
+      border: solid transparent;
+      border-width: calc(
+          (
+              var(--_ghost-gantt-row) - var(--ghost-border-hairline-width) -
+                round(
+                  down,
+                  var(--_ghost-gantt-row) - var(--_ghost-gantt-reserve),
+                  1lh
+                )
+            ) /
+            2
+        )
+        0;
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+    }
+
+    & :where([data-part='dependencies'] > *) {
+      display: block;
+      /* The end of the text is what goes, also for LTR text in RTL. */
+      unicode-bidi: plaintext;
+    }
+
+    & :where([data-part='dependencies'] > :nth-last-child(2):first-child) {
+      --_ghost-gantt-extra: 1;
+      --_ghost-gantt-share: 2;
+    }
+
+    & :where([data-part='dependencies'] > :nth-child(2):last-child) {
+      --_ghost-gantt-share: 2;
+    }
+
+    /*
+     * As many whole lines as the row has room for. `tan(atan2())` divides the
+     * room by the height of a line, which `/` cannot do in every browser. In a
+     * rejected row the dates leave two lines to the reason. Two dependencies
+     * share the lines, so that both show; more of them share one clamp.
+     */
+    &
+      :where(
+        [data-part='title'] > span[dir='auto'],
+        [data-part='row'] > [data-part='dependencies'],
+        [data-part='dependencies'] > :nth-last-child(2):first-child,
+        [data-part='dependencies'] > :nth-child(2):last-child,
+        [data-part='row'] > [data-part='dates'] > :first-child,
+        [data-part='dates'] > [data-part='error']
+      ) {
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: max(
+        1,
+        round(
+          down,
+          (
+              tan(
+                  atan2(
+                    var(--_ghost-gantt-row) - var(--_ghost-gantt-reserve),
+                    1lh
+                  )
+                ) +
+                var(--_ghost-gantt-extra, 0)
+            ) /
+            var(--_ghost-gantt-share, 1),
+          1
+        )
+      );
+      display: -webkit-box;
+      flex: none;
+      overflow: hidden;
+    }
+
+    /*
+     * The title that the chart writes. Other content of the `task` slot, such as
+     * a badge, keeps its own layout.
+     */
+    & :where([data-part='title'] > span[dir='auto']) {
+      --_ghost-gantt-reserve: calc(2 * var(--ghost-space-inset-xs));
+
+      flex: initial;
+      overflow-wrap: anywhere;
+    }
+
+    & :where([data-invalid] > [data-part='dates'] > :first-child) {
+      --_ghost-gantt-extra: -2;
+    }
+
+    /* Not color alone: a missing task is italic and dotted-underlined. */
+    & :where([data-part='dependencies'] > [data-dangling]) {
+      font-style: italic;
+      text-decoration: underline dotted;
+      text-underline-offset: 0.2em;
+    }
+
+    /*
+     * The details are in the row's description. A row has no room to show them,
+     * so an app with taller rows shows the part with its own rule.
+     */
+    & :where([data-part='dates'] > [data-part='details']) {
+      block-size: 1px;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      margin: -1px;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+    }
+
+    /* The text of an empty chart is as wide as the view, over both sides. */
+    &
+      :where(
+        [data-part='treegrid']:has(> [data-part='row'] > [data-part='empty'])
+      ) {
+      overflow: visible;
+
+      & > :where([data-part='header']) {
+        inline-size: 100%;
+        overflow: clip;
+      }
+
+      & > :where([data-part='row'] > [data-part='empty']) {
+        color: var(--ghost-text-muted);
+        inline-size: 100cqi;
+      }
+    }
+
+    /* The scrollbar of the columns that do not fit, at the end of the view. */
+    & :where([data-part='treegrid'] > [data-part='table-scrollbar']) {
+      background-color: var(--ghost-surface-bg);
+      inset-block-end: 0;
+      overflow: auto hidden;
+      position: sticky;
+      z-index: 3;
+    }
+
+    /* ---- Row states, here and on the lane ----------------------------------- */
+
+    & :where([data-gantt-hover], [data-link-target]) {
+      --_ghost-gantt-fill: var(--ghost-surface-subtle-bg);
+    }
+
+    /* Selected: a tinted row plus a bar at the Task column's inline start. */
+    & :where([data-part='row'], [data-part='lane']):where([data-selected]) {
+      --_ghost-gantt-fill: color-mix(
+        in oklab,
+        var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+          calc(100% * var(--ghost-state-mix-soft)),
+        var(--ghost-surface-bg)
+      );
+    }
+
+    & :where([data-part='row'][data-selected] > [data-part='title'])::before {
+      background-color: var(--ghost-border-primary);
+      content: '';
+      inline-size: calc(var(--ghost-focus-ring-width) + 1px);
+      inset-block: 0;
+      inset-inline-start: 0;
+      position: absolute;
+    }
+
+    /*
+     * One ring around a row and its lane, of which each draws its sides. Above the
+     * cells, which would cover an outline.
+     */
+    & :where([data-gantt-focus])::after {
+      border: solid var(--ghost-focus-ring-color);
+      border-width: var(--ghost-focus-ring-width) 0;
+      content: '';
+      inset: 0;
+      pointer-events: none;
+      position: absolute;
+      z-index: 2;
+    }
+
+    & :where([data-part='row'][data-gantt-focus])::after {
+      border-inline-start-width: var(--ghost-focus-ring-width);
+    }
+
+    &:where([data-gantt-split='table'])
+      :where([data-part='row'][data-gantt-focus])::after {
+      border-inline-end-width: var(--ghost-focus-ring-width);
+    }
+
+    /* Invalid: the title gets a wavy underline, the bar a danger outline. */
+    & :where([data-part='row'][data-invalid] > [data-part='title']) {
+      text-decoration: underline wavy var(--ghost-border-danger);
+      text-decoration-skip-ink: none;
+      text-underline-offset: 0.25em;
+    }
+
+    /* Room for the underline, which the clamp would cut off. With more room, the
+     * tops of a line that the clamp leaves over would show. */
+    & :where([data-invalid] > [data-part='title']) > :where(span[dir='auto']) {
+      margin-block-end: -0.1875rem;
+      padding-block-end: 0.1875rem;
+    }
+
+    @container ghost-gantt (inline-size < 60rem) {
+      &
+        :where(
+          [data-part='row'] > [data-part='dates'],
+          [data-part='row'] > [data-part='dependencies']
+        ) {
+        font-size: var(--ghost-type-size-xs);
+        padding-inline-end: var(--ghost-space-inset-2xs);
+        text-wrap: pretty;
+      }
+    }
+
+    @media (forced-colors: active) {
+      /* This border is only space; forced colors would paint it. */
+      & :where([data-part='row'] > [data-part='dependencies']) {
+        border-color: Canvas;
+      }
+
+      & :where([data-part='row'][data-selected]) {
+        --_ghost-gantt-fill: Highlight;
+        /* Muted text inside, also from an app, is on the highlight too. */
+        --ghost-text-muted: HighlightText;
+        --ghost-text-subtle: HighlightText;
+
+        color: HighlightText;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-part='row'][data-selected] > [data-part='dependencies']) {
+        border-color: transparent;
+      }
+
+      & :where([data-part='row'][data-selected] > [data-part='title'])::before {
+        background-color: HighlightText;
+      }
+
+      & :where([data-gantt-focus])::after {
+        border-color: Highlight;
+      }
+    }
+
+    @media print {
+      /* Still on top, so its background hides the rows that a window moves. */
+      & :where([data-part='body'] > [data-part='treegrid']) {
+        max-inline-size: none;
+        min-block-size: 0;
+        position: relative;
+      }
+
+      & :where([data-part='treegrid'] > [data-part='header']) {
+        position: relative;
+      }
+
+      & :where([data-part='treegrid'] > [data-part='row']) {
+        inset-block-start: var(--_ghost-gantt-window-shift);
+      }
+
+      &
+        :where(
+          [data-part='dates'] > [data-part='edit-button'],
+          [data-part='treegrid'] > [data-part='table-scrollbar']
+        ) {
+        display: none;
+      }
+
+      /* A hover or focus left over from the screen does not print. */
+      & :where([data-gantt-hover]:not([data-selected])) {
+        --_ghost-gantt-fill: var(--ghost-surface-bg);
+      }
+
+      & :where([data-gantt-focus])::after {
+        content: none;
+      }
+
+      /* A narrow page has Task alone, like a narrow screen. */
+      @container ghost-gantt (inline-size < 40rem) {
+        & :where([data-part='body'] > [data-part='treegrid']) {
+          max-inline-size: max(
+            var(--_ghost-gantt-task),
+            var(--ghost-gantt-split, 0) * 1cqi
+          );
+        }
+      }
+    }
+  }
+}

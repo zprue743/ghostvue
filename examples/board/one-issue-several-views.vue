@@ -276,7 +276,7 @@ const isGone = computed(
 
 /** The part of the view that scrolls. The chart has none. */
 const scroller = () =>
-  content.value?.querySelector('[data-part="region"], [data-part="treegrid"]')
+  content.value?.querySelector('[data-part="region"], [data-part="view"]')
 
 /** The current entry is already another one than the page shows. */
 const isBehind = computed(() => loading.value || failed.value)
@@ -697,7 +697,7 @@ function remove(): void {
 
 /* Low enough to scroll, which shows that Back restores the place. */
 .views__content :deep([data-part='region']),
-.views__content :deep([data-part='treegrid']) {
+.views__content :deep([data-part='view']) {
   max-block-size: 18rem;
 }
 </style>

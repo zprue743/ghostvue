@@ -1,9 +1,19 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import type { Component, ComponentInternalInstance, VNode } from 'vue'
 
 import { componentKeys, visitExamples } from './component-hosts'
+
+/** A source sheet with its relative imports in place. */
+async function readSheet(path: string): Promise<string> {
+  let css = await readFile(path, 'utf8')
+  for (const [statement, file = ''] of css.matchAll(/@import '(\.[^']+)';/gu)) {
+    const imported = await readSheet(resolve(dirname(path), file))
+    css = css.replace(statement, () => imported)
+  }
+  return css
+}
 
 /** Every `ghost-<slug>.css` of `@ghostvue/themes`, by slug. */
 export async function readRecipeFiles(
@@ -17,7 +27,7 @@ export async function readRecipeFiles(
     await Promise.all(
       files.map(async (file) => [
         file.slice('ghost-'.length, -'.css'.length),
-        await readFile(join(directory, file), 'utf8'),
+        await readSheet(join(directory, file)),
       ]),
     ),
   ) as Record<string, string>

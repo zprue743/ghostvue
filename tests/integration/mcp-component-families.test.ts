@@ -403,7 +403,8 @@ describe('get_component stylesheets', () => {
         const [family] = (await get({ name, package: pkg })).families
         const all = recipes.filter((recipe) => recipe.family === family?.family)
         const inDefault = all.filter((recipe) => recipe.includedInDefault)
-        const own = inDefault.length > 0 ? inDefault : all
+        // `gantt-all.css` takes the place of `gantt.css`.
+        const own = inDefault.length > 0 ? inDefault : all.slice(0, 1)
         const optIn = own.some((recipe) => !recipe.includedInDefault)
         if (pkg === '@ghostvue/vue' && !optIn) {
           expect(family?.styles, name).toBeUndefined()

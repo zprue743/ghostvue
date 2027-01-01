@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -30,13 +31,16 @@ async function openChart(
 
 /**
  * How far the lines are from what they belong to, in pixels along the inline
- * axis: the start of the timeline from the end of the last visible column, the
- * first connector from the end of Design, and the today line from the middle of
- * June 4.
+ * axis: the start of the timeline from the end of the table, the end of the last
+ * column from there too, the first connector from the end of Design, and the
+ * today line from the middle of June 4.
  */
-function distances(chart: Locator): Promise<Record<string, number>> {
-  return chart.evaluate((treegrid) => {
-    const isRtl = getComputedStyle(treegrid).direction === 'rtl'
+function distances(
+  chart: Locator,
+  lastColumn?: string,
+): Promise<Record<string, number>> {
+  return ganttView(chart).evaluate((view, last) => {
+    const isRtl = getComputedStyle(view).direction === 'rtl'
     const box = (element: Element | null | undefined) => {
       if (!element) throw new Error('Part is not rendered')
       const { left, right } = element.getBoundingClientRect()
@@ -44,32 +48,34 @@ function distances(chart: Locator): Promise<Record<string, number>> {
         ? { start: -right, finish: -left }
         : { start: left, finish: right }
     }
-    const row = (title: string) =>
-      [...treegrid.querySelectorAll('[data-part="row"]')].find(
-        (element) =>
-          element.querySelector('[data-part="title"]')?.textContent.trim() ===
-          title,
-      )
-    const bar = (title: string) =>
-      box(row(title)?.querySelector('[data-part="bar"]'))
-    const header = treegrid.querySelector('[data-part="header"]')
-    const columns = [
-      ...(header?.querySelectorAll('[role="columnheader"]') ?? []),
-    ]
-      .map(box)
-      .filter(({ start, finish }) => finish - start > 1.5)
-    const june4 = box(header?.querySelectorAll('[data-gantt-day]')[3])
-    const today = box(treegrid.querySelector('[data-part="today"]'))
-    const connector = box(treegrid.querySelector('[data-part="connector"]'))
+    const design = [...view.querySelectorAll('[data-part="row"]')].findIndex(
+      (element) =>
+        element.querySelector('[data-part="title"]')?.textContent.trim() ===
+        'Design',
+    )
+    const lane = view.querySelectorAll('[data-part="lane"]')[design]
+    const bar = lane?.querySelector('[data-part="bar"]')
+    const table = box(view.querySelector('[role="treegrid"]'))
+    // A hidden column has a box of one pixel.
+    const columns = [...view.querySelectorAll('[role="columnheader"]')].filter(
+      (element) =>
+        last
+          ? element.textContent.trim() === last
+          : element.getBoundingClientRect().width > 1.5,
+    )
+    const june4 = box(view.querySelectorAll('[data-gantt-day]')[3])
+    const today = box(view.querySelector('[data-part="today"]'))
+    const connector = box(view.querySelector('[data-part="connector"]'))
     return {
       timeline:
-        box(header?.querySelector('[data-part="timeline"]')).start -
-        Math.max(...columns.map(({ finish }) => finish)),
-      connectorStart: connector.start - bar('Design').finish,
+        box(view.querySelector('[data-part="timeline"]')).start - table.finish,
+      lastColumn:
+        Math.max(...columns.map((column) => box(column).finish)) - table.finish,
+      connectorStart: connector.start - box(bar).finish,
       today:
         (today.start + today.finish) / 2 - (june4.start + june4.finish) / 2,
     }
-  })
+  }, lastColumn)
 }
 
 test.describe('Gantt columns @component:GhostGantt', () => {
@@ -89,7 +95,8 @@ test.describe('Gantt columns @component:GhostGantt', () => {
           })
           const chart = await openChart(page, playgroundUrl, { columns, dir })
           for (const [name, distance] of Object.entries(
-            await distances(chart),
+            // A narrow chart shows the Task column.
+            await distances(chart, layout === 'narrow' ? 'Task' : undefined),
           )) {
             expect(
               Math.abs(distance),
@@ -141,7 +148,10 @@ test.describe('Gantt columns @component:GhostGantt', () => {
     const owner = launch.getByRole('gridcell', {
       name: 'The design systems team',
     })
-    await expect(owner).toHaveCSS('width', '1px')
+    const table = await chart.boundingBox()
+    expect((await owner.boundingBox())?.x).toBeGreaterThanOrEqual(
+      (table?.x ?? Number.NaN) + (table?.width ?? Number.NaN) - 1,
+    )
     await expect(
       chart.getByRole('columnheader', { name: 'Owner' }),
     ).toHaveCount(1)

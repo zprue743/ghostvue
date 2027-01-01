@@ -333,6 +333,14 @@ describe('get_component stylesheets', () => {
       scope: 'host',
       requires: [base, { specifier: recipe('button') }],
     },
+    // Takes the place of board.css, so no family lists it.
+    {
+      specifier: recipe('board-all'),
+      family: 'board',
+      includedInDefault: false,
+      scope: 'host',
+      requires: [base, { specifier: recipe('button') }],
+    },
   ]
   const families = {
     button: ['GhostButton'],

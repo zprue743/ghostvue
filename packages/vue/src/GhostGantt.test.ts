@@ -216,6 +216,12 @@ function mountGantt(
 }
 
 const treegrid = () => document.querySelector<HTMLElement>('[role="treegrid"]')
+/** The element that scrolls. */
+const view = () => {
+  const found = document.querySelector<HTMLElement>('[data-part="view"]')
+  if (!found) throw new Error('No view')
+  return found
+}
 const rows = () => [
   ...document.querySelectorAll<HTMLElement>('[role="row"][data-part="row"]'),
 ]
@@ -225,6 +231,15 @@ const row = (title: string) => {
       element.querySelector('[role="rowheader"]')?.textContent.trim() === title,
   )
   if (!found) throw new Error(`No row ${title}`)
+  return found
+}
+/* Lanes are mounted from the same list as rows. */
+const lanes = () => [
+  ...document.querySelectorAll<HTMLElement>('[data-part="lane"]'),
+]
+const lane = (title: string) => {
+  const found = lanes()[rows().indexOf(row(title))]
+  if (!found) throw new Error(`No lane ${title}`)
   return found
 }
 const titles = () =>
@@ -348,20 +363,20 @@ describe('GhostGantt rendering', () => {
   it('exposes bars, milestones, and connectors as aria-hidden styling hooks', () => {
     mountGantt()
     const designBar =
-      row('Design').querySelector<HTMLElement>('[data-part="bar"]')
+      lane('Design').querySelector<HTMLElement>('[data-part="bar"]')
     expect(designBar?.closest('[aria-hidden="true"]')).not.toBeNull()
     expect(designBar?.dataset['kind']).toBe('span')
     expect(designBar?.style.getPropertyValue('--ghost-gantt-offset')).toBe('0')
     expect(designBar?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
     const reviewBar =
-      row('Review').querySelector<HTMLElement>('[data-part="bar"]')
+      lane('Review').querySelector<HTMLElement>('[data-part="bar"]')
     expect(reviewBar?.style.getPropertyValue('--ghost-gantt-days')).toBe('1')
     expect(
-      row('Launch')
+      lane('Launch')
         .querySelector('[data-part="milestone"]')
         ?.getAttribute('data-kind'),
     ).toBe('milestone')
-    expect(row('Docs').querySelector('[data-part="bar"]')).toBeNull()
+    expect(lane('Docs').querySelector('[data-part="bar"]')).toBeNull()
     // Three connectors: none for the dangling qa link.
     expect(document.querySelectorAll('[data-part="connector"]')).toHaveLength(3)
     expect(row('Release').hasAttribute('data-editable')).toBe(false)
@@ -385,7 +400,7 @@ describe('GhostGantt rendering', () => {
     expect(document.querySelectorAll('[data-part="connector"]')).toHaveLength(3)
     expect(document.querySelector('[data-invalid]')).toBeNull()
     expect(
-      row('Release').querySelector('[data-part="bar"]')?.getAttribute('style'),
+      lane('Release').querySelector('[data-part="bar"]')?.getAttribute('style'),
     ).toContain('--ghost-gantt-days: 10')
   })
 
@@ -402,7 +417,7 @@ describe('GhostGantt rendering', () => {
       } satisfies GanttTask,
     ]
     mountGantt({ tasks: clipped })
-    const bar = row('Design').querySelector<HTMLElement>('[data-part="bar"]')
+    const bar = lane('Design').querySelector<HTMLElement>('[data-part="bar"]')
     expect(bar?.hasAttribute('data-clipped-start')).toBe(true)
     expect(bar?.hasAttribute('data-clipped-finish')).toBe(false)
     expect(bar?.style.getPropertyValue('--ghost-gantt-days')).toBe('2')
@@ -1124,12 +1139,11 @@ describe('GhostGantt focus recovery', () => {
 
 describe('GhostGantt gestures', () => {
   /*
-   * jsdom has no layout: every day column is DAY pixels wide because the
-   * timeline cell (the one element measured at activation) reports
-   * 30 × DAY pixels.
+   * jsdom has no layout: every day column is DAY pixels wide because a lane (the
+   * one element measured at activation) and the plot report 30 × DAY pixels.
    */
   const DAY = 28
-  /** Where the treegrid is on screen; a sideways page scroll moves it. */
+  /** Where the chart is on screen; a sideways page scroll moves it. */
   let gridLeft = 0
   let nextPointerId = 0
 
@@ -1137,9 +1151,9 @@ describe('GhostGantt gestures', () => {
     gridLeft = 0
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
-        const width =
-          this.getAttribute('data-part') === 'timeline' ? 30 * DAY : 0
-        const left = this.getAttribute('role') === 'treegrid' ? gridLeft : 0
+        const part = this.getAttribute('data-part') ?? ''
+        const width = ['lane', 'plot'].includes(part) ? 30 * DAY : 0
+        const left = part === 'view' ? gridLeft : 0
         return {
           x: left,
           y: 0,
@@ -1155,12 +1169,11 @@ describe('GhostGantt gestures', () => {
     )
   }
 
-  /* A wide treegrid, so the test pointer stays out of the auto-scroll zones. */
+  /* A wide chart, so the test pointer stays out of the auto-scroll zones. */
   function mountForGestures(options: Parameters<typeof mountGantt>[0] = {}) {
     layoutTimeline()
     const harness = mountGantt(options)
-    const grid = treegrid()
-    if (grid) Object.defineProperty(grid, 'clientWidth', { value: 2000 })
+    Object.defineProperty(view(), 'clientWidth', { value: 2000 })
     return harness
   }
 
@@ -1191,9 +1204,10 @@ describe('GhostGantt gestures', () => {
   }
 
   const timelineElement = (title: string, part = 'bar') => {
-    const element = row(title).querySelector<HTMLElement>(
-      `[data-part="${part}"]`,
-    )
+    const element =
+      part === 'lane'
+        ? lane(title)
+        : lane(title).querySelector<HTMLElement>(`[data-part="${part}"]`)
     if (!element) throw new Error(`No ${part} for ${title}`)
     return element
   }
@@ -1330,7 +1344,7 @@ describe('GhostGantt gestures', () => {
     expect(details()).toBe(
       '2 working days. 20% complete. Baseline June 3 to June 4, 2 days.',
     )
-    const baseline = row('Build').querySelector<HTMLElement>(
+    const baseline = lane('Build').querySelector<HTMLElement>(
       '[data-part="baseline"]',
     )
     expect(baseline?.style.getPropertyValue('--ghost-gantt-offset')).toBe('2')
@@ -1493,8 +1507,7 @@ describe('GhostGantt gestures', () => {
     ],
     [
       'lost capture',
-      (id: number) =>
-        pointer('lostpointercapture', treegrid() ?? window, { pointerId: id }),
+      (id: number) => pointer('lostpointercapture', view(), { pointerId: id }),
     ],
   ])('cancels on %s and emits nothing', async (_name, interrupt) => {
     const harness = mountForGestures()
@@ -1521,16 +1534,14 @@ describe('GhostGantt gestures', () => {
     await new Promise((resolve) => setTimeout(resolve, 520))
     await flushPromises()
     expect(design.getAttribute('data-state')).toBe('previewing')
-    // A touch press is implicitly captured by the bar; the treegrid taking
-    // capture makes the bar lose it, and that loss bubbles to the treegrid.
+    // A touch press is implicitly captured by the bar; the view taking capture
+    // makes the bar lose it, and that loss bubbles to the view.
     design.dispatchEvent(
       new PointerEvent('lostpointercapture', { pointerId, bubbles: true }),
     )
     await flushPromises()
     expect(design.getAttribute('data-state')).toBe('previewing')
-    treegrid()?.dispatchEvent(
-      new PointerEvent('lostpointercapture', { pointerId }),
-    )
+    view().dispatchEvent(new PointerEvent('lostpointercapture', { pointerId }))
     await flushPromises()
     expect(design.hasAttribute('data-state')).toBe(false)
     pointer('pointerup', window, {
@@ -1549,15 +1560,13 @@ describe('GhostGantt gestures', () => {
     'follows chart scrolling by other means during a gesture, and stops listening after it (%s)',
     async (dir, days, scroll) => {
       const harness = mountForGestures({ dir })
-      const grid = treegrid()
-      if (!grid) throw new Error('No treegrid')
-      const removed = vi.spyOn(grid, 'removeEventListener')
+      const removed = vi.spyOn(view(), 'removeEventListener')
       const design = timelineElement('Design')
       const pointerId = await startDrag(design, days)
       expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
       // A wheel or the app scrolls the chart one day later; the pointer is still.
-      grid.scrollLeft += scroll
-      grid.dispatchEvent(new Event('scroll'))
+      view().scrollLeft += scroll
+      view().dispatchEvent(new Event('scroll'))
       await frame()
       await flushPromises()
       expect(datesText('Design')).toBe('June 4 to June 6, 3 days')
@@ -1606,10 +1615,8 @@ describe('GhostGantt gestures', () => {
     const design = timelineElement('Design')
     const pointerId = await startDrag(design, 2)
     expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
-    const grid = treegrid()
-    if (!grid) throw new Error('No treegrid')
     const observer = new MutationObserver(() => undefined)
-    observer.observe(grid, {
+    observer.observe(view(), {
       subtree: true,
       attributes: true,
       childList: true,
@@ -1663,7 +1670,7 @@ describe('GhostGantt gestures', () => {
     const pointerId = await startDrag(timelineElement('Design'), 2)
     // Runs on the way up from the chart, before the session's window
     // listener, so no update has been watched when the release is handled.
-    treegrid()?.addEventListener(
+    view().addEventListener(
       'pointerup',
       () => {
         const design = tasks.find((task) => task.id === 'design')
@@ -1965,13 +1972,13 @@ describe('GhostGantt gestures', () => {
       intent: 'schedule',
       proposed: { kind: 'span', start: june(start), finish: june(finish) },
     })
-    const timeline = (title = 'Docs') => timelineElement(title, 'timeline')
+    const emptyLane = (title = 'Docs') => timelineElement(title, 'lane')
     const docsBar = () =>
-      row('Docs').querySelector<HTMLElement>('[data-part="bar"]')
+      lane('Docs').querySelector<HTMLElement>('[data-part="bar"]')
 
     it('previews the span and emits the request of Edit dates on release', async () => {
       const harness = mountForGestures()
-      const pointerId = await startDrag(timeline(), 2)
+      const pointerId = await startDrag(emptyLane(), 2)
       expect(document.activeElement).toBe(row('Docs'))
       expect(docsBar()?.dataset['state']).toBe('previewing')
       expect(docsBar()?.style.getPropertyValue('--ghost-gantt-offset')).toBe(
@@ -2004,7 +2011,7 @@ describe('GhostGantt gestures', () => {
       'draws %s with the start before the finish',
       async (_name, days, dir, request) => {
         const harness = mountForGestures({ dir })
-        const pointerId = await startDrag(timeline(), days)
+        const pointerId = await startDrag(emptyLane(), days)
         await release(pointerId, days)
         expect(harness.requests).toEqual([request])
       },
@@ -2018,7 +2025,7 @@ describe('GhostGantt gestures', () => {
       'draws from the last day in RTL when a press on the left edge %s',
       async (_name, moved, request) => {
         const harness = mountForGestures({ dir: 'rtl' })
-        pointer('pointerdown', timeline(), { pointerId: 98, clientX: 0 })
+        pointer('pointerdown', emptyLane(), { pointerId: 98, clientX: 0 })
         pointer('pointermove', window, { pointerId: 98, clientX: moved })
         await frame()
         expect(docsBar()).not.toBeNull()
@@ -2030,7 +2037,7 @@ describe('GhostGantt gestures', () => {
 
     it('ends without a request when other days come into view', async () => {
       const harness = mountForGestures()
-      const pointerId = await startDrag(timeline(), 2)
+      const pointerId = await startDrag(emptyLane(), 2)
       harness.range.value = { start: june(10), finish: june(30) }
       await nextTick()
       expect(docsBar()).toBeNull()
@@ -2041,7 +2048,7 @@ describe('GhostGantt gestures', () => {
 
     it('goes on when the application passes the same dates in a new range', async () => {
       const harness = mountForGestures()
-      const pointerId = await startDrag(timeline(), 2)
+      const pointerId = await startDrag(emptyLane(), 2)
       harness.range.value = { start: june(1), finish: june(30) }
       await nextTick()
       await release(pointerId, 2)
@@ -2050,7 +2057,7 @@ describe('GhostGantt gestures', () => {
 
     it('draws one day when the pointer stays in the day of the press', async () => {
       const harness = mountForGestures()
-      const pointerId = await startDrag(timeline(), 0.3)
+      const pointerId = await startDrag(emptyLane(), 0.3)
       expect(datesText('Docs')).toBe('June 4, 1 day')
       await release(pointerId, 0.3)
       expect(harness.requests).toEqual([drawn(4, 4)])
@@ -2058,7 +2065,7 @@ describe('GhostGantt gestures', () => {
 
     it('does nothing on a click', async () => {
       const harness = mountForGestures()
-      pointer('pointerdown', timeline(), { pointerId: 90, clientX: 100 })
+      pointer('pointerdown', emptyLane(), { pointerId: 90, clientX: 100 })
       pointer('pointermove', window, { pointerId: 90, clientX: 103 })
       pointer('pointerup', window, { pointerId: 90, clientX: 103 })
       await flushPromises()
@@ -2077,8 +2084,8 @@ describe('GhostGantt gestures', () => {
           tasks: [...TASKS.slice(0, -1), docs],
           timeScale,
         })
-        expect(timeline().hasAttribute('style')).toBe(false)
-        const pointerId = await startDrag(timeline(), 2)
+        expect(emptyLane().hasAttribute('style')).toBe(false)
+        const pointerId = await startDrag(emptyLane(), 2)
         await release(pointerId, 2)
         expect(harness.requests).toEqual([])
       },
@@ -2086,16 +2093,16 @@ describe('GhostGantt gestures', () => {
 
     it('is drawn in the week scale, and only an empty row blocks scrolling', async () => {
       const harness = mountForGestures({ timeScale: 'week' })
-      expect(timeline().style.userSelect).toBe('none')
-      expect(timeline('Design').hasAttribute('style')).toBe(false)
-      const pointerId = await startDrag(timeline(), 1)
+      expect(emptyLane().style.userSelect).toBe('none')
+      expect(emptyLane('Design').hasAttribute('style')).toBe(false)
+      const pointerId = await startDrag(emptyLane(), 1)
       await release(pointerId, 1)
       expect(harness.requests).toEqual([drawn(4, 5)])
     })
 
     it('leaves the task without dates on Escape', async () => {
       const harness = mountForGestures()
-      const pointerId = await startDrag(timeline(), 2)
+      const pointerId = await startDrag(emptyLane(), 2)
       await press(row('Docs'), 'Escape')
       expect(docsBar()).toBeNull()
       expect(datesText('Docs')).toBe('Not scheduled')
@@ -2106,7 +2113,7 @@ describe('GhostGantt gestures', () => {
 
     it('cancels like a move when the task gets dates or is removed', async () => {
       const harness = mountForGestures()
-      let pointerId = await startDrag(timeline(), 2)
+      let pointerId = await startDrag(emptyLane(), 2)
       harness.tasks.value = [
         ...TASKS.slice(0, -1),
         { ...DOCS, schedule: span(20, 21) },
@@ -2120,7 +2127,7 @@ describe('GhostGantt gestures', () => {
 
       harness.tasks.value = TASKS
       await flushPromises()
-      pointerId = await startDrag(timeline(), 2)
+      pointerId = await startDrag(emptyLane(), 2)
       harness.tasks.value = TASKS.slice(0, -1)
       await flushPromises()
       expect(status()).toBe('Docs is no longer shown.')
@@ -2133,13 +2140,13 @@ describe('GhostGantt gestures', () => {
       vi.useFakeTimers()
       try {
         const touch = { pointerId: 95, pointerType: 'touch' }
-        pointer('pointerdown', timeline(), { ...touch, clientX: 100 })
+        pointer('pointerdown', emptyLane(), { ...touch, clientX: 100 })
         pointer('pointermove', window, { ...touch, clientX: 100, clientY: 20 })
         vi.advanceTimersByTime(600)
         expect(docsBar()).toBeNull()
 
         touch.pointerId = 96
-        const down = pointer('pointerdown', timeline(), {
+        const down = pointer('pointerdown', emptyLane(), {
           ...touch,
           clientX: 100,
         })
@@ -2172,7 +2179,7 @@ describe('GhostGantt gestures', () => {
       const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
       const measure = spy.getMockImplementation()
       spy.mockImplementation(function (this: HTMLElement) {
-        const index = rows().indexOf(this)
+        const index = Math.max(rows().indexOf(this), lanes().indexOf(this))
         const box = measure?.call(this) ?? new DOMRect()
         return index === -1
           ? box
@@ -2192,7 +2199,7 @@ describe('GhostGantt gestures', () => {
 
     const handles = (title: string) =>
       [
-        ...row(title).querySelectorAll<HTMLElement>(
+        ...lane(title).querySelectorAll<HTMLElement>(
           '[data-part="link-start"], [data-part="link-finish"]',
         ),
       ].map((element) => element.dataset['part'])
@@ -2494,9 +2501,7 @@ describe('GhostGantt gestures', () => {
   it('removes its listeners when the chart unmounts mid-gesture', async () => {
     const harness = mountForGestures()
     const removed = vi.spyOn(window, 'removeEventListener')
-    const grid = treegrid()
-    if (!grid) throw new Error('No treegrid')
-    const removedFromGrid = vi.spyOn(grid, 'removeEventListener')
+    const removedFromView = vi.spyOn(view(), 'removeEventListener')
     const pointerId = await startDrag(timelineElement('Design'), 2)
     harness.wrapper.unmount()
     mounted = undefined
@@ -2511,9 +2516,9 @@ describe('GhostGantt gestures', () => {
     ]) {
       expect(types.has(type)).toBe(true)
     }
-    const gridTypes = new Set(removedFromGrid.mock.calls.map(([type]) => type))
+    const viewTypes = new Set(removedFromView.mock.calls.map(([type]) => type))
     for (const type of ['scroll', 'lostpointercapture']) {
-      expect(gridTypes.has(type)).toBe(true)
+      expect(viewTypes.has(type)).toBe(true)
     }
     await release(pointerId, 2)
     expect(harness.requests).toEqual([])
@@ -2530,7 +2535,7 @@ describe('GhostGantt timeScale', () => {
   const lines = () =>
     [
       ...document.querySelectorAll<HTMLElement>(
-        '[data-gantt-layer] > [data-part="unit-line"]',
+        '[data-part="grid"] > [data-part="unit-line"]',
       ),
     ].map((element) => element.style.getPropertyValue('--ghost-gantt-offset'))
   const scaleOf = () =>
@@ -2564,7 +2569,7 @@ describe('GhostGantt timeScale', () => {
     const harness = mountGantt({ timeScale: 'quarter' })
     expect(labels('data-gantt-month')).toEqual([['2027', '0', '30']])
     expect(labels('data-gantt-day')).toEqual([['Q2', '0', '30']])
-    const bar = row('Build').querySelector<HTMLElement>('[data-part="bar"]')
+    const bar = lane('Build').querySelector<HTMLElement>('[data-part="bar"]')
     expect(bar?.style.getPropertyValue('--ghost-gantt-offset')).toBe('3')
     expect(bar?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
     expect(row('Build').textContent).toContain('June 4 to June 6, 3 days')
@@ -2731,7 +2736,9 @@ describe('GhostGantt working days, progress and baseline', () => {
       .map((id) => document.getElementById(id)?.textContent.trim())
       .join(' ')
   const part = (title: string, name: string) =>
-    row(title).querySelector<HTMLElement>(`[data-part="${name}"]`)
+    [row(title), lane(title)]
+      .map((side) => side.querySelector<HTMLElement>(`[data-part="${name}"]`))
+      .find((element) => element !== null) ?? null
   const layout = (element: HTMLElement | null) =>
     ['--ghost-gantt-offset', '--ghost-gantt-days'].map((name) =>
       element?.style.getPropertyValue(name),
@@ -2773,7 +2780,7 @@ describe('GhostGantt working days, progress and baseline', () => {
       Number(progress?.style.getPropertyValue('--ghost-gantt-progress')),
     ).toBeCloseTo(0.4)
     const baseline = part('Build', 'baseline')
-    expect(baseline?.parentElement?.dataset['part']).toBe('timeline')
+    expect(baseline?.parentElement?.dataset['part']).toBe('lane')
     expect(baseline?.dataset['kind']).toBe('span')
     expect(layout(baseline)).toEqual(['2', '2'])
     for (const element of [progress, baseline]) {

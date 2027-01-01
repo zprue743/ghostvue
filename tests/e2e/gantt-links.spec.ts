@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { ganttBar as partOf, ganttLane, ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -57,9 +58,8 @@ async function openChart(
 
 const rowOf = (chart: Locator, title: string) =>
   chart.getByRole('row', { name: new RegExp(`^${title}\\b`) })
-const partOf = (chart: Locator, title: string, part: string) =>
-  rowOf(chart, title).locator(`[data-part="${part}"]`)
-const preview = (chart: Locator) => chart.locator('[data-part="link-preview"]')
+const preview = (chart: Locator) =>
+  ganttView(chart).locator('[data-part="link-preview"]')
 
 async function boxOf(target: Locator) {
   const box = await target.boundingBox()
@@ -250,7 +250,7 @@ test.describe('GhostGantt links', () => {
 
       await change(page, ['moveToLastDay', 'review'])
       const last = partOf(chart, 'Review', 'link-finish')
-      await chart.evaluate(
+      await ganttView(chart).evaluate(
         (element, sign) => {
           element.scrollLeft = sign * element.scrollWidth
         },
@@ -259,7 +259,7 @@ test.describe('GhostGantt links', () => {
       await drag(
         pointer,
         await pointAt(last),
-        await pointAt(partOf(chart, 'Build', 'timeline'), 0.95, dir),
+        await pointAt(ganttLane(chart, 'Build'), 0.95, dir),
       )
       await expect(log.last()).toHaveText('link review finish-to-finish build')
     })
@@ -348,17 +348,17 @@ test.describe('GhostGantt links', () => {
   }) => {
     const { chart, log } = await openChart(page, playgroundUrl)
     await page.addStyleTag({
-      content:
-        '.release-plan-chart [role="treegrid"] { max-block-size: 260px; }',
+      content: '.release-plan-chart { max-block-size: 260px; }',
     })
     const pointer = mouse(page)
     await rowOf(chart, 'Discovery').hover()
     await pointer.press(
       await pointAt(partOf(chart, 'Discovery', 'link-finish')),
     )
-    const box = await boxOf(chart)
-    const scrolled = () => chart.evaluate((element) => element.scrollTop)
-    const end = await chart.evaluate(
+    const view = ganttView(chart)
+    const box = await boxOf(view)
+    const scrolled = () => view.evaluate((element) => element.scrollTop)
+    const end = await view.evaluate(
       (element) => element.scrollHeight - element.clientHeight,
     )
     const x = (await pointAt(partOf(chart, 'Launch', 'milestone'))).x
@@ -429,7 +429,7 @@ test.describe('GhostGantt links', () => {
       .getByRole('list', { name: 'Links' })
       .getByRole('listitem')
     const pointer = mouse(page)
-    await chart.evaluate((element) => {
+    await ganttView(chart).evaluate((element) => {
       element.scrollLeft = 0
     })
     await drag(
@@ -466,6 +466,10 @@ test.describe('GhostGantt links', () => {
       await expect(choice).toBeHidden()
       await expect(select).toHaveText(option)
     }
+    await page.keyboard.press('Tab')
+    await expect(
+      example.getByRole('separator', { name: 'Table width' }),
+    ).toBeFocused()
     await page.keyboard.press('Tab')
     await choose('First task', 'Docs')
     await page.keyboard.press('Tab')

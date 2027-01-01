@@ -676,7 +676,7 @@ Related: [./components/gantt.md](./components/gantt.md)
 
 **Warning:** GhostGantt row window without a limited height
 
-GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give its [data-part="treegrid"] a max-block-size and overflow: auto.
+GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give the chart a max-block-size. Without the recipe, give it to its [data-part="view"], with overflow: auto.
 
 Related: [./components/gantt.md#long-charts](./components/gantt.md#long-charts)
 
@@ -1847,6 +1847,34 @@ Related: [./components/button.md#links](./components/button.md#links)
 GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.
 
 Related: [./components/select.md#lazy](./components/select.md#lazy)
+
+<!-- Reserved range GHOST305–GHOST309: Features of GhostGantt and GhostScheduler -->
+
+## GHOST305
+
+**Warning:** Second feature of a kind left out
+
+{component} leaves out the second {feature} in its features, because it uses one of each kind.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST306
+
+**Warning:** Feature is in use by another chart
+
+{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+<!-- Reserved range GHOST310–GHOST319: GhostGantt -->
+
+## GHOST310
+
+**Warning:** GhostGanttRoot without a GhostGanttTable
+
+GhostGanttRoot has no GhostGanttTable inside, so its tasks have no text and no keys for people who use a keyboard or a screen reader. Put one in the GhostGanttView. To show only the chart, keep it and set split to 0.
+
+Related: [./components/gantt.md#parts](./components/gantt.md#parts)
 
 ## Retired codes
 

@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttTimeline",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The days beside the table of a Gantt chart: their header, and a plot for what is drawn on them. Hidden from assistive technology as a whole, because the table says all of it. What you draw yourself goes in its slot, and its facts also in the table.",
+  "summary": "The days of a Gantt chart, with room for drawings.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "What is drawn on the days: `GhostGanttGrid`, `GhostGanttLinks`, `GhostGanttBars`."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "timeline",
+        "description": "The aria-hidden side with the days: its header, and the plot. It is not rendered when only the table is in view."
+      },
+      {
+        "name": "header",
+        "description": "The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days."
+      },
+      {
+        "name": "plot",
+        "description": "In the timeline, below its header and as wide as the days of range. What is drawn on the days is in it, one part over the other."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-rows",
+        "description": "Set on the timeline: the number of visible rows."
+      },
+      {
+        "name": "--ghost-gantt-offset",
+        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
+      },
+      {
+        "name": "--ghost-gantt-days",
+        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-gantt-link-handles",
+        "values": [],
+        "description": "Present on the timeline with startDependency. A stylesheet can leave room for the handles at both ends of the days."
+      },
+      {
+        "name": "data-gantt-month",
+        "values": [],
+        "description": "Present on the upper labels in the timeline header: months, or years in the month and quarter scales."
+      },
+      {
+        "name": "data-gantt-day",
+        "values": [],
+        "description": "Present on the lower labels in the timeline header: days, or the start of each week, months or quarters."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/own-bars"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

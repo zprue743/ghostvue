@@ -32,6 +32,9 @@ import {
  * and drawn links are listed below the chart and never applied, and
  * `window.ganttFixture` changes the tasks in the middle of a gesture.
  *
+ * `?split=` sets where the divider is at first, and nothing (`?split`) leaves it to
+ * the recipe. The list then also has each new position and the end of each change.
+ *
  * `?nested` puts the page in a theme scope of its own, dark calm inside the
  * light body, and opens the editor in that scope through `portalTo`.
  */
@@ -161,7 +164,16 @@ const startDependency = query.has('links')
 function onEditRequest({ taskId, intent }: GanttEditRequest): void {
   log.value = [...log.value, `edit ${taskId} ${intent}`]
 }
+const splitQuery = query.get('split')
+const split = shallowRef(splitQuery ? Number(splitQuery) : undefined)
+function onSplit(name: string, value: number): void {
+  if (splitQuery !== null)
+    log.value = [...log.value, `${name} ${String(value)}`]
+}
 const fixture = {
+  setSplit: (next?: number) => {
+    split.value = next
+  },
   remove: (id: string) => {
     tasks.value = tasks.value.filter((task) => task.id !== id)
   },
@@ -205,6 +217,7 @@ const selected = shallowRef<readonly string[]>(['build'])
     <h1 id="gantt-heading">Release plan</h1>
     <GhostGantt
       v-model:selected="selected"
+      v-model:split="split"
       class="release-plan-chart"
       aria-labelledby="gantt-heading"
       locale="en-US"
@@ -218,12 +231,14 @@ const selected = shallowRef<readonly string[]>(['build'])
       :task-errors="taskErrors"
       :portal-to="portalHost ?? 'body'"
       @edit-request="onEditRequest"
+      @update:split="onSplit('move', $event)"
+      @split-end="onSplit('end', $event)"
     >
       <template #bar="{ task, level }">
         <template v-if="level > 1">{{ task.title }}</template>
       </template>
     </GhostGantt>
-    <ol v-if="startDependency" data-testid="gantt-log">
+    <ol v-if="startDependency || splitQuery !== null" data-testid="gantt-log">
       <li v-for="(entry, index) in log" :key="index">{{ entry }}</li>
     </ol>
     <div v-if="nested" ref="portalHost" />

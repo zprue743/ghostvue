@@ -38,7 +38,7 @@ const HEADER = `# GhostVue component signatures
 > What you type to use each component: its package, props, models, events, slots and one small example cut from a tested file.
 
 - Import a component from the package in its heading. A part (\`###\`) comes from the package of its family unless its heading names another.
-- \`name?\` is optional and \`= value\` is its default. A slot lists its slot props in parentheses.
+- \`name?\` is optional and \`= value\` is its default. A slot lists its slot props in parentheses, where \`name?\` can be \`undefined\`.
 - A component from \`${THEMED}\` is styled, and the app loads \`${THEMED}/default.css\` once. The same name from \`${HEADLESS}\` has no styles, no \`themed props\`, and other defaults where a line says so.
 - \`styles\` is a stylesheet to load after \`default.css\`, which does not contain it.
 - \`requires\` is a component that has to be around this one.
@@ -104,6 +104,17 @@ function withoutDescription(line) {
 }
 
 /**
+ * Lists and objects as defaults are code, which the manifests keep as text.
+ *
+ * @param {string} line
+ */
+const withPlainDefault = (line) =>
+  line.replace(
+    / = ("[[{].*[\]}]")$/u,
+    (_, text) => ` = ${String(JSON.parse(text))}`,
+  )
+
+/**
  * @param {string} label
  * @param {readonly string[] | undefined} values
  */
@@ -140,8 +151,10 @@ const defaultOf = (line) =>
  * name without styles.
  */
 function componentLines(component, headless) {
-  const props = (component.props ?? []).map(withoutDescription)
-  const headlessProps = (headless?.props ?? []).map(withoutDescription)
+  const signature = (/** @type {string} */ line) =>
+    withPlainDefault(withoutDescription(line))
+  const props = (component.props ?? []).map(signature)
+  const headlessProps = (headless?.props ?? []).map(signature)
   const headlessNames = new Set(headlessProps.map(propName))
   const isHeadless = (/** @type {string} */ line) =>
     headlessNames.has(propName(line))
@@ -165,7 +178,16 @@ function componentLines(component, headless) {
     ),
     ...listLine('v-model', component.models),
     ...listLine('events', component.events?.map(withoutDescription)),
-    ...listLine('slots', component.slots?.map(withoutDescription)),
+    ...listLine(
+      'slots',
+      // Slot props that can be missing, written like the props of a component.
+      component.slots?.map((line) =>
+        withoutDescription(line).replace(
+          /\b(\w+): ([^,()]+) \| undefined(?=[,)])/gu,
+          '$1?: $2',
+        ),
+      ),
+    ),
     ...exposedLine(component.exposed ?? []),
     ...listLine('requires', component.setup?.providers),
   ]

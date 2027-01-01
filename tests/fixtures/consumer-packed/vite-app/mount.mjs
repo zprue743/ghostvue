@@ -163,21 +163,18 @@ proto.scrollTo = function scrollTo(options) {
 }
 
 /*
- * GhostGantt (GanttRecipes.vue) snaps a drag to days by reading one row's
- * timeline width at activation, and scrolls itself when the pointer nears
- * the edges of its visible timeline. Its timelines get 20px per day over the
- * 30-day range, and its treegrid an 800px-wide box that fits them, so a drag
- * in the middle never auto-scrolls. Everything else keeps jsdom's zero
- * rectangles.
+ * GhostGantt (GanttRecipes.vue) snaps a drag to days by reading the width of
+ * the bar's lane at activation, and scrolls itself when the pointer nears the
+ * edges of its visible timeline. Its lanes get 20px per day over the 30-day
+ * range, and its view an 800px-wide box that fits them, so a drag in the
+ * middle never auto-scrolls. Everything else keeps jsdom's zero rectangles.
  */
 const GANTT_DAY = 20
 const GANTT_WIDTH = 800
-const isGanttTimeline = (el) =>
-  el.matches?.(
-    '[data-smoke="gantt-host"] [data-part="row"] > [data-part="timeline"]',
-  ) === true
-const isGanttTreegrid = (el) =>
-  el.matches?.('[data-smoke="gantt-host"] [data-part="treegrid"]') === true
+const isGanttLane = (el) =>
+  el.matches?.('[data-smoke="gantt-host"] [data-part="lane"]') === true
+const isGanttView = (el) =>
+  el.matches?.('[data-smoke="gantt-host"] [data-part="view"]') === true
 const box = (width, height) => ({
   x: 0,
   y: 0,
@@ -190,15 +187,15 @@ const box = (width, height) => ({
 })
 const jsdomRect = proto.getBoundingClientRect
 proto.getBoundingClientRect = function getBoundingClientRect() {
-  if (isGanttTimeline(this)) return box(30 * GANTT_DAY, 40)
-  if (isGanttTreegrid(this)) return box(GANTT_WIDTH, 400)
+  if (isGanttLane(this)) return box(30 * GANTT_DAY, 40)
+  if (isGanttView(this)) return box(GANTT_WIDTH, 400)
   return jsdomRect.call(this)
 }
 const jsdomClientWidth = Object.getOwnPropertyDescriptor(proto, 'clientWidth')
 Object.defineProperty(proto, 'clientWidth', {
   configurable: true,
   get() {
-    return isGanttTreegrid(this) ? GANTT_WIDTH : jsdomClientWidth.get.call(this)
+    return isGanttView(this) ? GANTT_WIDTH : jsdomClientWidth.get.call(this)
   },
 })
 
@@ -1075,8 +1072,15 @@ if (smoke('gantt-host')) {
     [...host.querySelectorAll('[data-part="row"]')].find((row) =>
       text(row.querySelector('[data-part="title"]'))?.includes(title),
     )
+  // The bar of a row is in the lane at the same place.
+  const ganttLane = (title) =>
+    host.querySelectorAll('[data-part="lane"]')[
+      [...host.querySelectorAll('[data-part="row"]')].indexOf(ganttRow(title))
+    ]
   const part = (title, name) =>
-    ganttRow(title)?.querySelector(`[data-part="${name}"]`) ?? null
+    [ganttRow(title), ganttLane(title)]
+      .map((element) => element?.querySelector(`[data-part="${name}"]`))
+      .find(Boolean) ?? null
   const requests = () =>
     [...smoke('gantt-requests').querySelectorAll('li')].map(text)
   // A mouse with its primary button held from the press until the release.

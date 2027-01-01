@@ -191,7 +191,7 @@ function onEditRequest(request: GanttEditRequest): void {
       v-model:expanded="expanded"
       v-model:selected="selected"
       class="gantt-reference__chart"
-      aria-labelledby="gantt-reference-heading"
+      aria-label="Release plan"
       selection-mode="multiple"
       :dir="dir"
       :tasks="tasks"
@@ -221,27 +221,57 @@ function onEditRequest(request: GanttEditRequest): void {
 
 .gantt-reference__chart {
   --ghost-gantt-day-width: 1.5rem;
+  --ghost-gantt-row-height: 4rem;
+}
+
+.gantt-reference__chart [data-part='view'] {
+  border: 1px solid GrayText;
+  container-type: inline-size;
+  isolation: isolate;
+  max-block-size: 20rem;
+  overflow: auto;
+}
+
+.gantt-reference__chart [data-part='body'] {
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
 }
 
 .gantt-reference__chart [data-part='treegrid'] {
-  border: 1px solid GrayText;
-  max-block-size: 20rem;
-  overflow: auto;
-  position: relative;
+  background-color: Canvas;
+  flex: none;
+  inline-size: calc(var(--ghost-gantt-split) * 1cqi);
+  inset-inline-start: 0;
+  overflow: clip;
+  position: sticky;
+  z-index: 1;
 }
 
 .gantt-reference__chart [role='row'] {
   display: grid;
-  grid-template-columns:
-    8rem 11rem 14rem
-    calc(var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width));
+  grid-template-columns: 8rem 11rem 11rem;
   inline-size: max-content;
-  min-block-size: 2.5rem;
+}
+
+.gantt-reference__chart
+  :is([data-part='header'], [data-part='row'], [data-part='lane']) {
+  block-size: var(--ghost-gantt-row-height);
+  border-block-end: 1px solid GrayText;
+  box-sizing: border-box;
+  position: relative;
 }
 
 .gantt-reference__chart [role='row'] > * {
-  border-block-end: 1px solid GrayText;
+  overflow: hidden;
   padding: 0.25rem;
+  translate: var(--ghost-gantt-table-offset, 0);
+}
+
+.gantt-reference__chart [data-part='table-scrollbar'] {
+  inset-block-end: 0;
+  overflow: auto hidden;
+  position: sticky;
 }
 
 .gantt-reference__chart [data-part='row']:focus-visible {
@@ -262,8 +292,42 @@ function onEditRequest(request: GanttEditRequest): void {
   content: '▾ ';
 }
 
+/* Over the edge of the table. */
+.gantt-reference__chart [data-part='divider'] {
+  background: linear-gradient(CanvasText, CanvasText) center / 2px 100%
+    no-repeat;
+  cursor: col-resize;
+  flex: none;
+  inline-size: 1.5rem;
+  inset-inline-start: clamp(
+    0px,
+    var(--ghost-gantt-table-width, 0px) - 0.75rem,
+    100cqi - 1.5rem
+  );
+  margin-inline: -0.75rem;
+  position: sticky;
+  z-index: 2;
+}
+
+.gantt-reference__chart[data-gantt-split='chart'] [data-part='divider'] {
+  margin-inline: 0 -1.5rem;
+}
+
+.gantt-reference__chart[data-gantt-split='table'] [data-part='divider'] {
+  margin-inline: -1.5rem 0;
+}
+
+/* The padding holds the handles of bars on the first and the last day. */
 .gantt-reference__chart [data-part='timeline'] {
-  position: relative;
+  flex: 1 0 auto;
+  overflow: clip;
+  padding-inline: 1.5rem;
+}
+
+.gantt-reference__chart [data-part='plot'] {
+  inline-size: calc(
+    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
+  );
 }
 
 .gantt-reference__chart :is([data-part='bar'], [data-part='milestone']) {
@@ -304,9 +368,13 @@ function onEditRequest(request: GanttEditRequest): void {
   outline: 2px dashed Highlight;
 }
 
-.gantt-reference__chart [data-gantt-day],
-.gantt-reference__chart [data-gantt-month],
-.gantt-reference__chart [data-gantt-layer] {
+.gantt-reference__chart
+  :is(
+    [data-gantt-day],
+    [data-gantt-month],
+    [data-part='grid'],
+    [data-part='links']
+  ) {
   display: none;
 }
 </style>
