@@ -731,6 +731,18 @@ export function useGanttController(options: GanttControllerOptions) {
   const onViewPointerleave = () => {
     mark('data-gantt-hover', undefined)
   }
+  /*
+   * A press beside the table focuses the row, as one in the table does by itself.
+   * A bar that can be dragged takes its press before.
+   */
+  const onViewMousedown = (event: MouseEvent) => {
+    const { target } = event
+    const id = ownerOf(target)
+    if (id === undefined || event.defaultPrevented) return
+    if (target instanceof Node && rowElements.get(id)?.contains(target)) return
+    event.preventDefault()
+    moveFocusTo(id, false)
+  }
   /* Also after a key: it can turn a focus that came from the pointer visible. */
   const onViewFocus = () => {
     const focused = activeDocument()?.activeElement
@@ -1989,6 +2001,7 @@ export function useGanttController(options: GanttControllerOptions) {
     barRef,
     onViewPointerover,
     onViewPointerleave,
+    onViewMousedown,
     onViewFocus,
     onViewFocusout,
     readDirection,

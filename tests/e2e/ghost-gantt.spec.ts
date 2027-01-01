@@ -455,6 +455,11 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await ganttBar(chart, 'Launch', 'milestone').click()
     await expect(ganttRow(chart, 'Launch')).toBeFocused()
     await expect(requests).toHaveCount(3)
+    // So does one on a bar that cannot be dragged, and the keys go on from there.
+    await ganttBar(chart, 'Release').click()
+    await expect(ganttRow(chart, 'Release')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(ganttRow(chart, 'Design')).toBeFocused()
 
     // RTL: later dates are to the left.
     await section.getByRole('button', { name: 'Direction: ltr' }).click()

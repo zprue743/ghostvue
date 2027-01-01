@@ -51,6 +51,7 @@ const viewStyle = computed(() => ({
     :style="viewStyle"
     @pointerover="gantt.onViewPointerover"
     @pointerleave="gantt.onViewPointerleave"
+    @mousedown="gantt.onViewMousedown"
     @focusin="gantt.onViewFocus"
     @focusout="gantt.onViewFocusout"
     @keyup="gantt.onViewFocus"
