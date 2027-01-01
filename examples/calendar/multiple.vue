@@ -78,6 +78,13 @@ const summary = computed(() => {
   max-inline-size: 22rem;
 }
 
+/* Very large text on a phone: the days need the room more than the card. */
+@media (max-width: 19rem) {
+  .workshop-days {
+    padding-inline: var(--ghost-space-inset-2xs);
+  }
+}
+
 /* Reset the docs prose heading so the card title keeps the card's type scale. */
 .workshop-days__title {
   border: 0;

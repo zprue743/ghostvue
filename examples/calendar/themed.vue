@@ -85,4 +85,22 @@ function resetToToday(): void {
   font-size: var(--ghost-type-size-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * Very large text on a phone: the days need the room more than the card, and
+ * the month gets a line of its own.
+ */
+@media (max-width: 19rem) {
+  .release-calendar {
+    padding-inline: var(--ghost-space-inset-2xs);
+  }
+
+  .release-calendar__nav {
+    flex-wrap: wrap;
+  }
+
+  .release-calendar__nav :deep(.ghost-calendar-heading) {
+    flex-basis: 100%;
+  }
+}
 </style>

@@ -155,6 +155,37 @@
     inline-size: 100%;
   }
 
+  /*
+   * Very large text on a phone: below 19 times the text size that the reader
+   * chose, which a 320px phone reaches from 106% on. A day keeps room for two
+   * digits, and the grid scrolls when its host has no room for seven of them.
+   * The padding is for the focus ring, which a scroll area cuts off. The date
+   * picker surface scrolls by itself.
+   */
+  @media (max-width: 19rem) {
+    :where(
+      .ghost-theme .ghost-calendar-grid,
+      .ghost-themed-scope .ghost-calendar-grid,
+      .ghost-calendar-grid[data-themed]
+    ) {
+      --_ghost-calendar-day-text: calc(1.4 * var(--ghost-control-size-md-font));
+
+      grid-template-columns: max(100%, 7 * var(--_ghost-calendar-day-text));
+
+      &:not(.ghost-date-picker-content *) {
+        --_ghost-calendar-ring: calc(
+          var(--ghost-focus-ring-width) + var(--ghost-focus-ring-offset) +
+            var(--ghost-space-gap-xs) / 2
+        );
+
+        box-sizing: content-box;
+        margin: calc(-1 * var(--_ghost-calendar-ring));
+        overflow-x: auto;
+        padding: var(--_ghost-calendar-ring);
+      }
+    }
+  }
+
   :where(
     .ghost-theme .ghost-calendar-weekdays,
     .ghost-themed-scope .ghost-calendar-weekdays,
@@ -218,6 +249,8 @@
     justify-self: center;
     max-inline-size: var(--ghost-control-size-sm-min);
     min-block-size: var(--ghost-control-size-sm-min);
+    /* The fill reaches over the gap before the digits leave it. */
+    min-inline-size: var(--_ghost-calendar-day-text, 0);
     padding: 0;
   }
 
