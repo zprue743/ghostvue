@@ -59,9 +59,8 @@ test.describe('Scheduler with an editor of the page @component:GhostScheduler', 
 
     const move = dialog.getByRole('button', { name: 'Move visit' })
     const time = (name: string) => dialog.getByRole('radio', { name })
-    await time('8:00 AM').focus()
-    await page.keyboard.press('ArrowUp')
-    await expect(time('12:30 PM')).toBeChecked()
+    // From the last time up: in Safari, arrows do not go around the ends.
+    await time('12:30 PM').focus()
     await page.keyboard.press('ArrowUp')
     await expect(time('11:30 AM')).toBeChecked()
     await move.focus()
