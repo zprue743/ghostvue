@@ -864,7 +864,7 @@ own proposal. A separate setting for the pace of loops: the token above is one.
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
-> implemented in PR [#PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
+> implemented in PR [#1477](https://github.com/zprue743/ghostvue/pull/1477).
 > Where the text above differs, this section replaces it.
 
 In forced colors the track is `Canvas` on `Canvas`. Only the fill shows, so nobody can see how much is left.
