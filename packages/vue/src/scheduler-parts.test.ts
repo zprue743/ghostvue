@@ -1,10 +1,19 @@
 import { CalendarDate } from '@internationalized/date'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest'
 import {
   createSSRApp,
   defineComponent,
   h,
+  mergeProps,
   nextTick,
   ref,
   shallowReactive,
@@ -112,12 +121,11 @@ function mountRoot(content: () => VNodeChild, more: RootProps = {}) {
       render: () =>
         h(
           GhostSchedulerRoot as Component,
-          {
-            ...props,
+          mergeProps(props, {
             ref: (value: unknown) => {
               exposed = value as SchedulerExposed | null
             },
-          },
+          }),
           { default: content },
         ),
     },
@@ -163,7 +171,7 @@ const focused = () =>
     'eventId'
   ]
 const status = () => part('status').textContent.trim()
-let warn: ReturnType<typeof vi.spyOn>
+let warn: MockInstance<typeof console.warn>
 const codes = () =>
   warn.mock.calls.flatMap(
     ([first]: unknown[]) => String(first).match(/GHOST\d+/g) ?? [],
@@ -184,7 +192,7 @@ describe('GhostScheduler and the same parts', () => {
         `Resource ${resource.title}`,
       emptyDay: () => 'Nothing that day',
       empty: () => 'Nothing at all',
-    } as unknown as Slots,
+    },
   }
   const data: Record<string, RootProps> = {
     'what is set by default': {},
@@ -267,8 +275,8 @@ describe('GhostScheduler and the same parts', () => {
 
     it('has the same editor', async () => {
       const more: RootProps = { resizable: true, resources: ROOMS }
-      more['eventResource'] = ({ room }: Booking) => room
-      more['reassignable'] = true
+      more.eventResource = ({ room }: Booking) => room
+      more.reassignable = true
       const ready = mount(GhostScheduler as Component, {
         props: { ...baseProps(more), view },
         attachTo: document.body,
@@ -290,6 +298,22 @@ describe('GhostScheduler and the same parts', () => {
         html.replace(` data-view="${view}"`, '')
       expect(withoutView(markup())).toBe(withoutView(expected))
     })
+  })
+
+  it('has the defaults of the root', () => {
+    type Declared = Record<string, { default?: unknown }>
+    const defaultsOf = (component: unknown, without: readonly string[] = []) =>
+      Object.fromEntries(
+        Object.entries((component as { props: Declared }).props)
+          .filter(([name]) => !without.includes(name))
+          .map(([name, { default: value }]) => [
+            name,
+            typeof value === 'function' ? (value as () => unknown)() : value,
+          ]),
+      )
+    expect(defaultsOf(GhostScheduler, ['view'])).toEqual(
+      defaultsOf(GhostSchedulerRoot),
+    )
   })
 
   it('takes content of the application anywhere in the root', async () => {
@@ -458,7 +482,7 @@ describe('an own editor', () => {
     expect(outcome).toEqual({ status: 'accepted' })
     // The application decides when its editor is done.
     expect(editing.value).toBe('workshop')
-    expect(props['requestReschedule']).toHaveBeenCalledOnce()
+    expect(props.requestReschedule).toHaveBeenCalledOnce()
     closeEditor()
     await settle()
     expect(editing.value).toBeNull()
@@ -621,7 +645,7 @@ describe('request', () => {
   it.each(answers)('%s', async (_, change, more, expected) => {
     const { api, props } = mountRoot(() => h(GhostSchedulerTimeline), more)
     const outcome = await api().request('workshop', change)
-    const callback = props['requestReschedule'] as
+    const callback = props.requestReschedule as
       ReturnType<typeof accept> | undefined
     if (!expected) {
       expect(outcome).toEqual({ status: 'canceled' })
@@ -644,7 +668,7 @@ describe('request', () => {
       await expect(
         api().request(id, { start: at('2027-06-08T14:00') }),
       ).resolves.toEqual({ status: 'canceled' })
-      expect(props['requestReschedule']).not.toHaveBeenCalled()
+      expect(props.requestReschedule).not.toHaveBeenCalled()
     },
   )
 
@@ -683,7 +707,7 @@ describe('request', () => {
 
   it('announces the move with the times of the record', async () => {
     const { api, props } = mountRoot(() => h(GhostSchedulerTimeline))
-    props['requestReschedule'] = ({ proposed }: SchedulerRequest) => {
+    props.requestReschedule = ({ proposed }: SchedulerRequest) => {
       props.events = bookings().map((entry) =>
         entry.id === 'workshop' ? { ...entry, ...proposed } : entry,
       )
@@ -792,7 +816,7 @@ describe('useGhostScheduler', () => {
 
 describe('features', () => {
   it('sets each feature up once, in the setup of the root', async () => {
-    const setup = vi.fn((_context: unknown) => ({}))
+    const setup = vi.fn(() => ({}))
     const feature = schedulerFeatures.create('useIt', {}, setup)
     const { props } = mountRoot(() => h(GhostSchedulerAgenda), {
       features: [feature],

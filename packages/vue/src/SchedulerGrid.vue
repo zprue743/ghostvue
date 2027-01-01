@@ -76,7 +76,7 @@ const surface = useTemplateRef<HTMLElement>('surface')
 const head = useTemplateRef<HTMLElement>('head')
 
 const grid = useSchedulerGrid(scheduler, { days: props.days, surface, head })
-const { shown, days, drag, draw } = grid
+const { shown, days: dayColumns, drag, draw } = grid
 const view = useSchedulerView(scheduler, surface)
 const { idFor, shaded, allDay } = view
 
@@ -119,7 +119,7 @@ interface AxisPlace {
 
 /* Where the grid shows an instant, if it does. */
 function placeOf(ms: number): AxisPlace | undefined {
-  if (days.value) return days.value.place(ms)
+  if (dayColumns.value) return dayColumns.value.place(ms)
   const { validRange, startMs, endMs } = layout.value
   return validRange && ms >= startMs && ms < endMs
     ? { offset: (ms - startMs) / 60_000 }
@@ -129,7 +129,7 @@ function placeOf(ms: number): AxisPlace | undefined {
 /* A clock change is marked where the time that it skips starts. */
 function changePlace(ms: number): AxisPlace {
   const place = placeOf(ms) ?? { offset: 0 }
-  const skipped = days.value?.columns[place.column ?? 0]?.missing.find(
+  const skipped = dayColumns.value?.columns[place.column ?? 0]?.missing.find(
     ({ offset, length }) => offset + length === place.offset,
   )
   return skipped ? { ...place, offset: skipped.offset } : place
@@ -149,30 +149,31 @@ const nowPlace = computed(() =>
 )
 
 const hours = computed(() =>
-  (days.value?.hours ?? hourMarks(layout.value, scheduler.timeZone.value)).map(
-    ({ offset, instant }) => ({
-      key: String(instantMs(instant)),
-      style: position({ offset }),
-      repeated: repeatedOccurrence(instant) !== undefined,
-      label: format.value.time(instant),
-    }),
-  ),
+  (
+    dayColumns.value?.hours ?? hourMarks(layout.value, scheduler.timeZone.value)
+  ).map(({ offset, instant }) => ({
+    key: String(instantMs(instant)),
+    style: position({ offset }),
+    repeated: repeatedOccurrence(instant) !== undefined,
+    label: format.value.time(instant),
+  })),
 )
 
 const dayStarts = computed(() =>
   // Day columns have headings instead.
-  (days.value ? [] : dayStartMarks(layout.value, scheduler.timeZone.value)).map(
-    ({ key, offset, date }) => ({
-      key,
-      style: position({ offset }),
-      label: format.value.calendarDate(date),
-    }),
-  ),
+  (dayColumns.value
+    ? []
+    : dayStartMarks(layout.value, scheduler.timeZone.value)
+  ).map(({ key, offset, date }) => ({
+    key,
+    style: position({ offset }),
+    label: format.value.calendarDate(date),
+  })),
 )
 
 /* The clock times of the axis that a day does not have. */
 const missingTimes = computed(() =>
-  (days.value?.columns ?? []).flatMap(({ missing }, column) =>
+  (dayColumns.value?.columns ?? []).flatMap(({ missing }, column) =>
     missing.map((time) => position({ column, ...time })),
   ),
 )
@@ -200,7 +201,9 @@ function position({
  */
 const bandsOf = (interval: SchedulerSelectedInterval | undefined) =>
   !interval ||
-  (days.value && scheduler.resources.value && interval.resourceId !== undefined)
+  (dayColumns.value &&
+    scheduler.resources.value &&
+    interval.resourceId !== undefined)
     ? []
     : grid.placesOf(interval, interval.resourceId).map(position)
 
@@ -216,7 +219,7 @@ const columns = computed<
   }[]
 >(
   () =>
-    days.value?.columns.map(({ key, date }) => ({
+    dayColumns.value?.columns.map(({ key, date }) => ({
       key,
       day: key,
       heading: text.value.dayHeading(date, format.value),
@@ -407,7 +410,7 @@ const resourceStyle = computed(() =>
       </li>
     </ul>
     <ul
-      v-if="!days && allDay.length > 0"
+      v-if="!dayColumns && allDay.length > 0"
       role="list"
       :aria-label="text.allDayEvents"
       data-part="all-day-list"
@@ -451,7 +454,7 @@ const resourceStyle = computed(() =>
       <!-- Not in the grid, which can hold only rows. The place of a banner
            shows its dates, so their text is for a screen reader. -->
       <ul
-        v-if="days && allDay.length > 0"
+        v-if="dayColumns && allDay.length > 0"
         role="list"
         :aria-label="text.allDayEvents"
         data-part="all-day-list"
@@ -488,7 +491,7 @@ const resourceStyle = computed(() =>
       :style="{
         ...columnsStyle,
         '--ghost-scheduler-range-minutes': String(
-          days?.minutes ?? layout.rangeMinutes,
+          dayColumns?.minutes ?? layout.rangeMinutes,
         ),
         ...(draw.enabled.value ? DRAG_STYLE : {}),
       }"

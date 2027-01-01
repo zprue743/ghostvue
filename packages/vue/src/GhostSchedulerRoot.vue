@@ -4,7 +4,6 @@ import {
   computed,
   nextTick,
   onMounted,
-  provide,
   shallowRef,
   useAttrs,
   useTemplateRef,
@@ -21,11 +20,7 @@ import type {
   SchedulerExposed,
 } from './ghost-scheduler'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
-import {
-  schedulerContextKey,
-  schedulerFeatures,
-  type SchedulerContext,
-} from './scheduler-context'
+import { provideSchedulerContext, schedulerFeatures } from './scheduler-context'
 import { instantMs, isEnglishLocale, isValidTimeZone } from './scheduler-model'
 import { useGhostId } from './use-ghost-id'
 import { useSchedulerController } from './use-scheduler-controller'
@@ -188,7 +183,7 @@ const zoneTexts = computed(() => {
 // ---- Parts and features ------------------------------------------------------------------
 
 const reads = { editing: false }
-const context: SchedulerContext<TEvent> = {
+const context = provideSchedulerContext<TEvent>({
   ...scheduler,
   baseId,
   idOf,
@@ -196,11 +191,8 @@ const context: SchedulerContext<TEvent> = {
   zoneLabel,
   warnOnce,
   reads,
-}
-// Every part takes the event type from its own root.
-const shared = context as unknown as SchedulerContext<SchedulerEvent>
-provide(schedulerContextKey, shared)
-schedulerFeatures.use(props.features, shared)
+})
+schedulerFeatures.use(props.features, context)
 
 // ---- Development diagnostics ----------------------------------------------------------
 

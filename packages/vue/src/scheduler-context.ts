@@ -1,5 +1,5 @@
 import type { SchedulerEvent } from '@ghostvue/core/scheduler'
-import { inject, type ComputedRef, type InjectionKey } from 'vue'
+import { inject, provide, type ComputedRef, type InjectionKey } from 'vue'
 
 import { defineChartFeatures } from './chart-features'
 import type { SchedulerController } from './use-scheduler-controller'
@@ -26,9 +26,17 @@ export type SchedulerContext<TEvent extends SchedulerEvent> =
     readonly reads: { editing: boolean }
   }
 
-export const schedulerContextKey: InjectionKey<
-  SchedulerContext<SchedulerEvent>
-> = Symbol('ghost-scheduler')
+const schedulerContextKey: InjectionKey<SchedulerContext<SchedulerEvent>> =
+  Symbol('ghost-scheduler')
+
+/** Gives the scheduler to its parts. Each takes the event type from its own root. */
+export function provideSchedulerContext<TEvent extends SchedulerEvent>(
+  context: SchedulerContext<TEvent>,
+): SchedulerContext<SchedulerEvent> {
+  const shared = context as unknown as SchedulerContext<SchedulerEvent>
+  provide(schedulerContextKey, shared)
+  return shared
+}
 
 /** The scheduler around a part. The root decides the event type of all of them. */
 export function useSchedulerContext<TEvent extends SchedulerEvent>(

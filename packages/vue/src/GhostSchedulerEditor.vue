@@ -200,8 +200,7 @@ watch(
     const input = fieldElement('date')
     if (input?.dataset['schedulerDateState'] === undefined) return
     if (input.dataset['schedulerDateOpen'] !== undefined) return
-    const active =
-      typeof document === 'undefined' ? null : document.activeElement
+    const active = activeElement()
     const field = input.closest('[data-scheduler-part="date-field"]')
     restoreDateFocus =
       active === input
@@ -259,8 +258,7 @@ async function requestSave(): Promise<void> {
    * Save).
    */
   if (pendingOpen.value) {
-    const active =
-      typeof document === 'undefined' ? null : document.activeElement
+    const active = activeElement()
     const editorRoot = editorElement()
     const save = editorRoot?.querySelector<HTMLElement>(
       '[data-scheduler-part="save"]',

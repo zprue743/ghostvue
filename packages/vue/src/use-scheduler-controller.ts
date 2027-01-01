@@ -498,7 +498,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       queued = []
       if (isDisposed() || current.length === 0) return
       write(
-        (editing.value !== null && editorPart?.status) || status,
+        (editing.value === null ? undefined : editorPart?.status) ?? status,
         current.map(({ text }) => text).join(' '),
       )
     })
@@ -977,7 +977,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         const { element } = focus
         const stays =
           element.isConnected &&
-          (focus.inContent || eventElement(id)?.contains(element))
+          (focus.inContent === true ||
+            eventElement(id)?.contains(element) === true)
         const target = stays ? element : focusTargetOf(id)
         if (target && activeElement() !== target) focusAndReveal(target)
         return
