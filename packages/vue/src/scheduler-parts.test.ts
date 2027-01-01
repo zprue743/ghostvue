@@ -35,6 +35,7 @@ import {
   settle,
   track,
 } from '../test-fixtures/scheduler-columns'
+import { withoutVueComments } from '../test-fixtures/vue-comments'
 import type {
   GhostSchedulerRootProps,
   SchedulerChange,
@@ -161,8 +162,7 @@ function probe(render: () => VNodeChild = () => null) {
 }
 
 const markup = () =>
-  document.body.innerHTML
-    .replace(/<!--[\s\S]*?-->/g, '')
+  withoutVueComments(document.body.innerHTML)
     // Two roots on one page get their own IDs.
     .replace(/-v-\d+(?:-\d+)*/g, '')
 /** The event with the focus: the agenda focuses a button in its item. */

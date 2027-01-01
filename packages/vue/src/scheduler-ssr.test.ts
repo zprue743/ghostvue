@@ -16,6 +16,7 @@ import {
   twoResourceRange,
   type ResourceEvent,
 } from '../test-fixtures/scheduler'
+import { withoutVueComments } from '../test-fixtures/vue-comments'
 import GhostScheduler from './GhostScheduler.vue'
 import GhostSchedulerAgenda from './GhostSchedulerAgenda.vue'
 import GhostSchedulerDays from './GhostSchedulerDays.vue'
@@ -342,7 +343,7 @@ describe('GhostScheduler SSR', () => {
         }),
       )
       const bare = (text: string) =>
-        text.replace(/<!--[\s\S]*?-->/g, '').replace(/ style=""/, '')
+        withoutVueComments(text).replace(/ style=""/, '')
       // The root is written before the view inside it is known.
       expect(html).not.toContain('data-view')
       expect(bare(html)).toBe(

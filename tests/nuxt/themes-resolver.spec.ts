@@ -36,6 +36,9 @@ const OPT_IN = [
   'sparkline',
 ]
 
+/** One that a test takes the styles of the calendar away from. */
+const WITH_CALENDAR = 'date-picker/birthday'
+
 const main = (ids: string[], styles: string[]) => `
 import { createApp } from 'vue'
 ${styles.map((style) => `import '@ghostvue/themes/${style}.css'`).join('\n')}
@@ -147,7 +150,9 @@ test.describe('GhostVueThemesResolver', () => {
       (id, source) =>
         source.includes("'@ghostvue/themes") || id.startsWith('toast/'),
     )
-    ids = fewestWithEveryComponent(examples)
+    ids = [
+      ...new Set([...fewestWithEveryComponent(examples), WITH_CALENDAR]),
+    ].sort()
     for (const id of ids) {
       await app.write(`routes/${id}.vue`, examples.get(id) ?? '')
     }
@@ -315,7 +320,7 @@ test.describe('GhostVueThemesResolver', () => {
         body: css.replaceAll('.ghost-calendar', '.ghost-gone'),
       })
     })
-    const [difference = ''] = await compare(pages, 'date-picker/birthday')
+    const [difference = ''] = await compare(pages, WITH_CALENDAR)
     expect(difference).toContain('ghost-calendar')
   })
 })

@@ -163,7 +163,8 @@ function withoutComponentImports(source: string): string | undefined {
     )
   const script =
     parse(converted).descriptor.scriptSetup?.content.replaceAll(
-      /^\s*\/\/.*$/gmu,
+      // A comment can name a component that the script does not use.
+      /\/\*[^]*?\*\/|^\s*\/\/.*$/gmu,
       '',
     ) ?? ''
   return /from '\.|import '\./u.test(converted) ||
