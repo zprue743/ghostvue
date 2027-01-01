@@ -99,7 +99,7 @@ test.describe('Opening panels @component:GhostCollapsible @component:GhostTree @
           ? page.getByText('Closed branch')
           : page.getByRole('button', { name: `Closed ${kind}` })
       // Twice: the marker of the first time must not stay or be used up.
-      for (const _ of [1, 2]) {
+      for (let time = 1; time <= 2; time += 1) {
         await trigger.click()
         const sizes = await grown(page)
         if (plain && !growsToAuto) expect(sizes).toEqual([])

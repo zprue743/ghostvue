@@ -1,6 +1,13 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  type PropType,
+} from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import GhostCollapsible from './GhostCollapsible.vue'
@@ -135,7 +142,9 @@ describe('the private opening marker of a panel that is created when it opens', 
 
 it('asks no frame of a server when a panel opens during its render', async () => {
   const Opener = defineComponent({
-    props: { toggle: { type: Function, required: true } },
+    props: {
+      toggle: { type: Function as PropType<() => void>, required: true },
+    },
     setup(props) {
       props.toggle()
       return () => 'Opened'
