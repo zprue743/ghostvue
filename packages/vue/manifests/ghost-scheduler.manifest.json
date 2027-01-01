@@ -37,7 +37,7 @@
       "name": "countsAsOverlap",
       "type": "SchedulerOverlapPredicate<TEvent>",
       "required": false,
-      "description": "Narrows which events overlap. Called for each pair of shown events whose\ntimes intersect; return `false` when the pair does not count, for example\nbecause the events belong to different resources. Drives the timeline\nlanes and every overlap text and announcement. Define it once: a new\nfunction on every render recomputes the layout every time. Without it,\nevery intersecting pair overlaps.",
+      "description": "Narrows which events overlap. Called for each pair of shown events whose\ntimes intersect; return `false` when the pair does not count, for example\nbecause one of them is tentative. With `resources` it is called only for\nevents of one resource. Drives the timeline\nlanes and every overlap text and announcement. Define it once: a new\nfunction on every render recomputes the layout every time. Without it,\nevery intersecting pair overlaps.",
       "deprecated": false
     },
     {
@@ -51,7 +51,7 @@
       "name": "eventAttrs",
       "type": "((event: TEvent) => SchedulerEventAttrs | undefined)",
       "required": false,
-      "description": "Adds a `class` and `data-*` attributes to each shown event's root\nelement, the timeline row or the agenda item, for application CSS. Called\nduring render, on the server too, so it must be pure. Any other name, and\nthe scheduler's own `data-*` names, are dropped.",
+      "description": "Adds a `class` and `data-*` attributes to each shown event's root\nelement, the row or the agenda item, and to the `continuation` parts of a\nrow in day columns, for application CSS. Called\nduring render, on the server too, so it must be pure. Any other name, and\nthe scheduler's own `data-*` names, are dropped.",
       "deprecated": false
     },
     {
@@ -102,7 +102,7 @@
       "name": "locale",
       "type": "string",
       "required": false,
-      "description": "`Intl` locale for text. Explicit so server and client format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "description": "`Intl` locale for text. Explicit so server and client format identically.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {
@@ -130,7 +130,7 @@
       "name": "portalTo",
       "type": "GhostPortalTarget",
       "required": false,
-      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
@@ -152,7 +152,7 @@
       "name": "requestReschedule",
       "type": "((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> | SchedulerOutcome)",
       "required": false,
-      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move with the original and proposed intervals in the display\nzone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, `{ status: 'rejected', message }`, or `{ status: 'canceled' }`\nwhen the user gave up in a dialog of the application. Without it no event\noffers Reschedule. Read when called, so a replaced callback takes effect\non the next request.",
+      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move, length or resource with the original and proposed intervals in\nthe display zone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, `{ status: 'rejected', message }`, or\n`{ status: 'canceled' }` when the user gave up in a dialog of the\napplication. Without it no event offers Reschedule. Read when called, so\na replaced callback takes effect on the next request.",
       "deprecated": false
     },
     {
@@ -174,7 +174,7 @@
       "name": "selectedEvents",
       "type": "readonly string[]",
       "required": false,
-      "description": "Controlled event selection (`v-model:selectedEvents`). When omitted,\nevents have no selection state. IDs of hidden or absent events are kept.",
+      "description": "Controlled event selection (`v-model:selectedEvents`). Omit it for a\nselection the scheduler keeps (`defaultSelectedEvents`), or for no\nselection state at all. IDs of hidden or absent events are kept.",
       "deprecated": false
     },
     {
@@ -193,7 +193,7 @@
       ],
       "default": "single",
       "required": false,
-      "description": "Used only when `selectedEvents` is bound.",
+      "description": "Used only when `selectedEvents` is bound or `defaultSelectedEvents` is\nsupplied.",
       "deprecated": false
     },
     {
@@ -217,14 +217,14 @@
       ],
       "default": 15,
       "required": false,
-      "description": "Wall-clock snapping step for direct dragging on the timeline. A drag\nsnaps to instants whose wall clock in `timeZone` reads a whole multiple\nof this many minutes, plus the event's own start; a repeated hour has\nboth readings and a skipped hour has none.",
+      "description": "Wall-clock snapping step for dragging and drawing on the timeline. A drag\nsnaps to instants whose wall clock in `timeZone` reads a whole multiple\nof this many minutes, plus the event's own start; a repeated hour has\nboth readings and a skipped hour has none.",
       "deprecated": false
     },
     {
       "name": "startCreate",
       "type": "((interval: SchedulerInterval, context: SchedulerCreateContext) => void)",
       "required": false,
-      "description": "Makes the empty timeline a place to draw a time span with a pointer.\nCalled once for each span, in the display zone. The scheduler creates\nnothing and keeps nothing: the application takes over from there, for\nexample by opening its own form. Drawing needs a pointer, so the\napplication must also have a control, such as a New appointment button,\nthat opens the same form.",
+      "description": "Makes the empty timeline a place to draw a time span with a pointer.\nCalled once for each span, in the display zone, with the resource of the\ncolumn when it was drawn in one. The scheduler creates\nnothing and keeps nothing: the application takes over from there, for\nexample by opening its own form. Drawing needs a pointer, so the\napplication must also have a control, such as a New appointment button,\nthat opens the same form.",
       "deprecated": false
     },
     {
@@ -336,7 +336,7 @@
           "description": "The view that renders the event."
         }
       ],
-      "description": "Event content in both views. Default: `event.title`. In the timeline it\nmust not contain focusable content, because the row is the focus unit."
+      "description": "Event content in every view. Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit; in the agenda it may hold the app's own links and buttons."
     },
     {
       "name": "resource",
@@ -436,7 +436,7 @@
       },
       {
         "name": "time-zone",
-        "description": "Visible zone label, followed by a sentence for each clock change in the range, the selected interval and the current time. Both views are described by it."
+        "description": "Visible zone label, followed by a sentence for each clock change in the range, the selected interval and the current time. Every view is described by it."
       },
       {
         "name": "shaded-list",

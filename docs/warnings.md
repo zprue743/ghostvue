@@ -1866,6 +1866,24 @@ Related: [./components/gantt.md](./components/gantt.md)
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+<!-- Reserved range GHOST320–GHOST329: Parts of GhostScheduler -->
+
+## GHOST320
+
+**Warning:** Two views in one GhostSchedulerRoot
+
+GhostSchedulerRoot shows its first view, "{first}", and leaves out "{second}", because the focus, the keys and the messages belong to one view at a time. Render one of them, or give each its own root.
+
+Related: [./components/scheduler.md#parts](./components/scheduler.md#parts)
+
+## GHOST321
+
+**Warning:** Nothing edits an event of GhostSchedulerRoot
+
+Reschedule did nothing, because GhostSchedulerRoot has no GhostSchedulerEditor and nothing read `editing`. Add the editor, or show your own form while `editing` of `useGhostScheduler()` has an ID.
+
+Related: [./components/scheduler.md#own-editor](./components/scheduler.md#own-editor)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

@@ -76,7 +76,7 @@ const bookings = shallowRef<readonly Booking[]>([
   booking('pottery', 'Pottery', 'studio', at(8, '11:00'), at(8, '13:00')),
   booking('chess', 'Chess club', 'hall', at(8, '13:00'), at(8, '15:00')),
   booking('dance', 'Dance', 'hall', at(9, '09:30'), at(9, '11:00'), false),
-  booking('repair', 'Repair café', 'studio', at(9, '12:00'), at(9, '14:30')),
+  booking('repair', 'Repair shop', 'studio', at(9, '12:00'), at(9, '14:30')),
   booking('blood', 'Blood drive', 'hall', at(10, '10:00'), at(10, '14:00')),
 ])
 

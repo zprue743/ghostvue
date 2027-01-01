@@ -279,7 +279,8 @@
   ],
   "host": {
     "kind": "native",
-    "element": "div"
+    "element": "div",
+    "attributesPart": "timeline"
   },
   "form": {
     "control": "none"

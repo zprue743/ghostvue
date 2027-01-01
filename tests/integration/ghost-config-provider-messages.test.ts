@@ -688,8 +688,8 @@ const perInstance = new Set(['GhostTag'])
 
 /** A composable, so no root of its family has the prop. */
 const composableRows = new Set(['GhostDataGridRanges'])
-/** Reads the messages of another root of its family, which has the row. */
-const sharedRows = new Set(['GhostDiffSideBySide'])
+/** Shares its messages with another root of its family, which has the row. */
+const sharedRows = new Set(['GhostDiffSideBySide', 'GhostSchedulerRoot'])
 
 it('has a row for every root with a `messages` prop', () => {
   const directory = resolve('packages/vue/manifests')

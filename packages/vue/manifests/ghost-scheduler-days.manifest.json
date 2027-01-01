@@ -73,7 +73,7 @@
         {
           "name": "resource",
           "type": "SchedulerResource | undefined",
-          "description": "The event's resource, or the proposed one while this event is dragged. `undefined` without `resources`."
+          "description": "The event's resource, or the proposed one while it is dragged. `undefined` without `resources`."
         },
         {
           "name": "selected",
@@ -86,7 +86,7 @@
           "description": "The view that renders the event."
         }
       ],
-      "description": "Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>` (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`, `pending`, `rescheduleError`). Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit; in the agenda it may hold the app's own links and buttons."
+      "description": "Event content in every view. Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit; in the agenda it may hold the app's own links and buttons."
     }
   ],
   "exposed": [],

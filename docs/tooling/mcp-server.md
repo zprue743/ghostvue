@@ -374,6 +374,9 @@ family, in the order asked:
   that `class` and attributes on it are dropped.
 - **`setup`** is there when a component needs another one around it
   (`providers`, where `A | B` means either) or renders in a portal.
+- **`All of GhostScheduler except view`** as an entry of a part, or `Same as in
+GhostScheduler: …`, stands for lines that the root of the family has word for word.
+  A part that you ask for by itself has all of its lines.
 - **`notExported`** names parts that the package does not export, with the
   package that has them.
 - **`styles`** says which stylesheets the family needs. An app that loads

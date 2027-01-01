@@ -12,6 +12,7 @@ import {
 import {
   componentSummarySchema,
   summarizeComponent,
+  type ComponentSummary,
 } from './component-summary.js'
 
 /** One family of components (compact contract §5). */
@@ -152,6 +153,60 @@ function stylesOf(
   }
 }
 
+/** The lists in which a part can repeat what its root has. */
+const repeatable = [
+  'props',
+  'slots',
+  'parts',
+  'states',
+  'attributes',
+  'cssProperties',
+] as const
+
+/** Characters. Less is not worth a look at another component. */
+const worthReferring = 300
+
+/** `range` of `range: SchedulerInterval // …`, and so on for every list. */
+const entryName = (line: string) => /^[^\s?:(=]+/u.exec(line)?.[0] ?? line
+
+/** The names in one line, or the ones that are not there when that is shorter. */
+function referenceTo(
+  root: string,
+  ofRoot: readonly string[],
+  repeated: readonly string[],
+): string {
+  const others = ofRoot.filter((entry) => !repeated.includes(entry))
+  const without = others.map(entryName).join(', ')
+  return [
+    `Same as in ${root}: ${repeated.map(entryName).join(', ')}`,
+    without === '' ? `All of ${root}` : `All of ${root} except ${without}`,
+  ].reduce((best, text) => (text.length < best.length ? text : best))
+}
+
+/**
+ * A part without the entries that its root has word for word: one line refers
+ * to them. A ready-made component and the parts it is made of share most of
+ * theirs, like GhostScheduler and GhostSchedulerRoot.
+ */
+function referToRoot(
+  part: ComponentSummary,
+  root: ComponentSummary,
+): ComponentSummary {
+  const short = { ...part }
+  for (const list of repeatable) {
+    const ofRoot = root[list] ?? []
+    const entries = part[list] ?? []
+    const repeated = entries.filter((entry) => ofRoot.includes(entry))
+    const reference = referenceTo(root.name, ofRoot, repeated)
+    if (repeated.join('').length - reference.length < worthReferring) continue
+    short[list] = [
+      reference,
+      ...entries.filter((entry) => !ofRoot.includes(entry)),
+    ]
+  }
+  return short
+}
+
 /** One family with the components in `names`, as `pkg` exports them. */
 export function describeFamily(
   catalog: ComponentCatalog,
@@ -171,13 +226,19 @@ export function describeFamily(
   const available = names.filter((name) => exported.has(name))
   const missing = names.filter((name) => !exported.has(name))
   const styles = stylesOf(catalog, pkg, family)
+  const components = available.map((name) =>
+    summarizeComponent(manifestsOf(catalog, pkg, name), detail),
+  )
+  const described = components.find(({ name }) => name === root)
   return {
     family,
     root,
     import: `import { ${available.join(', ')} } from '${pkg}'`,
     ...(styles && { styles }),
-    components: available.map((name) =>
-      summarizeComponent(manifestsOf(catalog, pkg, name), detail),
+    components: components.map((component) =>
+      described && component !== described
+        ? referToRoot(component, described)
+        : component,
     ),
     ...(missing.length > 0 && { notExported: { '@ghostvue/vue': missing } }),
   }
