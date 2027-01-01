@@ -1,10 +1,12 @@
 import type { CalendarDate } from '@internationalized/date'
+import type { GanttChange } from './gantt-changes.js'
 import {
   buildGanttHierarchy,
   checkGanttDependencies,
   effectiveGanttSchedule,
   isSameGanttSchedule,
   type GanttDependency,
+  type GanttSchedule,
   type GanttScheduledDates,
   type GanttTask,
   type GanttTaskId,
@@ -41,6 +43,71 @@ export interface GanttPlanProblem {
    */
   readonly reason: 'cycle' | 'missing-task' | 'unscheduled' | 'parent-link'
 }
+
+/** A whole plan: the dates of every task, and what moved or stands in the way. */
+export interface GanttPlan {
+  /** Every task that has dates, parents included. */
+  readonly tasks: ReadonlyMap<GanttTaskId, GanttPlannedTask>
+  /** The tasks that move, and why. */
+  readonly moves: readonly GanttPlannedMove[]
+  /** The same moves as changes for the application. */
+  readonly changes: readonly GanttChange[]
+  readonly conflicts: readonly GanttPlanConflict[]
+  /** Links that were not counted. */
+  readonly problems: readonly GanttPlanProblem[]
+  /** Last finish of all tasks, or `null` without dates. */
+  readonly finish: CalendarDate | null
+}
+
+/** One task of a {@link GanttPlan}. */
+export interface GanttPlannedTask {
+  readonly schedule: GanttScheduledDates
+  /** Working days. 0 for a milestone. */
+  readonly duration: number
+  /** The earliest dates that the links and limits allow. */
+  readonly early: GanttScheduledDates
+  /** The latest dates that the links and limits allow. */
+  readonly late: GanttScheduledDates
+  /**
+   * Working days it can slip before the plan ends later or a limit breaks.
+   * Negative when it is late. `null` in a circle of links, or when its calendar
+   * has no working day.
+   */
+  readonly totalFloat: number | null
+  /**
+   * Working days it can slip before another task has to move. Never negative.
+   * `null` in the same cases as `totalFloat`.
+   */
+  readonly freeFloat: number | null
+  readonly critical: boolean
+  /** Working days after its deadline, 0 when it keeps it or has none. */
+  readonly daysLate: number
+}
+
+/** New dates for one task, with the link or rule that asked for them. */
+export interface GanttPlannedMove {
+  readonly taskId: GanttTaskId
+  readonly from: GanttSchedule
+  readonly to: GanttScheduledDates
+  readonly because:
+    | { readonly kind: 'link'; readonly dependencyId: string }
+    | { readonly kind: 'constraint' | 'calendar' | 'children' }
+}
+
+/** A link or a limit that the dates of the plan break. */
+export type GanttPlanConflict =
+  /** The task starts or ends too early for this link. */
+  | {
+      readonly kind: 'link'
+      readonly taskId: GanttTaskId
+      readonly dependencyId: string
+      /** The first dates that would keep the link. */
+      readonly allowed: GanttScheduledDates
+    }
+  /** The task is outside one of its own limits. */
+  | { readonly kind: 'constraint'; readonly taskId: GanttTaskId }
+  /** Its calendar has no working day near its dates. */
+  | { readonly kind: 'calendar'; readonly taskId: GanttTaskId }
 
 interface Span {
   readonly start: number

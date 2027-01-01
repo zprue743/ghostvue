@@ -16,16 +16,16 @@ Keep both packages on the same version.
 Each part has its own entry point, so a server loads only what it imports.
 There is no `@ghostvue/core` root import.
 
-| Entry point                  | What it does                                                                             | Component                                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                              | [GhostBoard](../components/board.md)                                                       |
-| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                                       | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
-| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                                  | All charts                                                                                 |
-| `@ghostvue/core/diff`        | Compares two texts line by line                                                          | [GhostDiff](../components/diff.md)                                                         |
-| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies; finds slack and what a delay moves | [GhostGantt](../components/gantt.md)                                                       |
-| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                   | [GhostQueryBuilder](../components/query-builder.md)                                        |
-| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes              | [GhostScheduler](../components/scheduler.md)                                               |
-| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                   | [GhostDataTable](../components/data-table.md)                                              |
+| Entry point                  | What it does                                                                                                         | Component                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                                                          | [GhostBoard](../components/board.md)                                                       |
+| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                                                                   | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
+| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                                                              | All charts                                                                                 |
+| `@ghostvue/core/diff`        | Compares two texts line by line                                                                                      | [GhostDiff](../components/diff.md)                                                         |
+| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies; finds slack and what a delay moves; applies and undoes changes | [GhostGantt](../components/gantt.md)                                                       |
+| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                                               | [GhostQueryBuilder](../components/query-builder.md)                                        |
+| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes                                          | [GhostScheduler](../components/scheduler.md)                                               |
+| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                                               | [GhostDataTable](../components/data-table.md)                                              |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -280,6 +280,58 @@ const parents = rollUpGanttParents(tasks)
 
 The [Gantt guide](../components/gantt.md#planning) explains the rules and shows
 them in a chart.
+
+### Apply and undo changes {#gantt-changes}
+
+A `GanttChange` describes one edit of a plan as data: new values of a task, a
+task that is added, removed or moved, a link, or the people on a task. So a
+server can save an edit, and a script can take it back:
+
+```ts
+import {
+  applyGanttChanges,
+  invertGanttChanges,
+  setGanttTask,
+  type GanttProject,
+  type GanttTask,
+} from '@ghostvue/core/gantt'
+
+export async function finishTask(
+  project: GanttProject,
+  task: GanttTask,
+): Promise<GanttProject> {
+  const changes = [setGanttTask(task, { progress: 100, deadline: null })]
+  const next = applyGanttChanges(project, changes)
+  const isSaved = await savePlan(next)
+  return isSaved ? next : applyGanttChanges(next, invertGanttChanges(changes))
+}
+```
+
+- `GanttProject` holds the tasks, links, people and calendars of a plan. Only
+  `tasks` is required.
+- `setGanttTask` notes the values that the task had before. `null` removes a
+  field. Don't use `undefined` for that, because JSON leaves it out.
+- `applyGanttChanges` returns a new project and never changes the old one. Tasks
+  that did not change are the same objects as before. A moved task takes the
+  tasks below it along.
+- A change that no longer fits is skipped, for example when its task was deleted
+  in the meantime. Check who may change what before you apply a change from a
+  browser.
+- When your database gives new tasks and links their IDs, pass them as `ids`:
+  `applyGanttChanges(project, changes, { ids: { draft1: '987' } })`. Parents,
+  places, links and people in `changes` that name `draft1` then name `987`.
+- `invertGanttChanges` gives the changes that take others back.
+
+Dates are `CalendarDate` values here. To send changes as JSON, write each date with
+`toString()` and read it with `parseDate`:
+
+```ts
+const body = JSON.stringify(changes, (_, value: unknown) =>
+  value instanceof CalendarDate ? value.toString() : value,
+)
+```
+
+`CalendarDate` is a class from `@internationalized/date`.
 
 ## Draw a chart {#chart}
 
