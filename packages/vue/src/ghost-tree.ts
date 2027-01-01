@@ -499,7 +499,13 @@ export interface GhostTreeItemContext {
 export const ghostTreeContextKey: InjectionKey<GhostTreeContext> =
   Symbol('ghost-tree')
 
-export const ghostTreeItemContextKey: InjectionKey<GhostTreeItemContext> =
+/** The item context with what only the package's own parts read. */
+export interface TreeItemInjection extends GhostTreeItemContext {
+  /** See `useOpeningMark`. */
+  opening: Readonly<Ref<boolean>>
+}
+
+export const ghostTreeItemContextKey: InjectionKey<TreeItemInjection> =
   Symbol('ghost-tree-item')
 
 /** Component `name` shared by the headless and themed tree parts. */

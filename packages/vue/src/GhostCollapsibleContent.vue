@@ -13,6 +13,7 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useContentPartId } from './registration-owner'
 import { containsFocus } from './use-auto-disclosure'
 import { useCollapsibleContentHidden } from './use-collapsible-content-hidden'
+import { openingMarkAttrs } from './use-opening-mark'
 
 defineOptions({
   inheritAttrs: false,
@@ -117,6 +118,7 @@ const contentAttrs = computed(() => {
     ...rest,
     id: contentId.value,
     ...(panelHidden.value ? { hidden: true } : {}),
+    ...openingMarkAttrs(context.opening.value),
     'data-part': 'content',
     'data-state': context.isOpen.value ? 'open' : 'closed',
     ...(props.disableAnimation ? { 'data-animation': 'off' } : {}),

@@ -202,14 +202,14 @@
   @starting-style {
     :where(
       .ghost-theme
-        .ghost-collapsible-content[data-state='open']:has(
+        .ghost-collapsible-content[data-ghost-opening]:has(
           [data-part='content-inner']
         ),
       .ghost-themed-scope
-        .ghost-collapsible-content[data-state='open']:has(
+        .ghost-collapsible-content[data-ghost-opening]:has(
           [data-part='content-inner']
         ),
-      .ghost-collapsible-content[data-themed][data-state='open']:has(
+      .ghost-collapsible-content[data-themed][data-ghost-opening]:has(
           [data-part='content-inner']
         )
     ) {
@@ -315,14 +315,14 @@
       @starting-style {
         :where(
           .ghost-theme
-            .ghost-collapsible-content[data-state='open']:not(
+            .ghost-collapsible-content[data-ghost-opening]:not(
               :has([data-part='content-inner'])
             ):not([data-animation='off']),
           .ghost-themed-scope
-            .ghost-collapsible-content[data-state='open']:not(
+            .ghost-collapsible-content[data-ghost-opening]:not(
               :has([data-part='content-inner'])
             ):not([data-animation='off']),
-          .ghost-collapsible-content[data-themed][data-state='open']:not(
+          .ghost-collapsible-content[data-themed][data-ghost-opening]:not(
               :has([data-part='content-inner'])
             ):not([data-animation='off'])
         ) {
@@ -386,16 +386,16 @@
     @starting-style {
       :where(
         .ghost-theme
-          .ghost-collapsible-content[data-state='open']:not(
+          .ghost-collapsible-content[data-ghost-opening]:not(
             [data-animation='off']
           )
           > [data-part='content-inner'],
         .ghost-themed-scope
-          .ghost-collapsible-content[data-state='open']:not(
+          .ghost-collapsible-content[data-ghost-opening]:not(
             [data-animation='off']
           )
           > [data-part='content-inner'],
-        .ghost-collapsible-content[data-themed][data-state='open']:not(
+        .ghost-collapsible-content[data-themed][data-ghost-opening]:not(
             [data-animation='off']
           )
           > [data-part='content-inner']

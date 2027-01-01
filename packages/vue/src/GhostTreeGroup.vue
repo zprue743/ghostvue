@@ -16,6 +16,7 @@ import {
   type GhostTreeGroupExposed,
 } from './ghost-tree'
 import { useCollapsibleContentHidden } from './use-collapsible-content-hidden'
+import { openingMarkAttrs } from './use-opening-mark'
 
 defineOptions({
   inheritAttrs: false,
@@ -103,6 +104,7 @@ const groupAttrs = computed(() => {
     id: groupId.value,
     role: 'group',
     ...(panelHidden.value ? { hidden: true } : {}),
+    ...openingMarkAttrs(item.opening.value),
     'data-part': 'group',
     'data-state': item.expanded.value ? 'open' : 'closed',
     ...(props.disableAnimation ? { 'data-animation': 'off' } : {}),
