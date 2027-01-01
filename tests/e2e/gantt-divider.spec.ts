@@ -483,6 +483,56 @@ test.describe('GhostGantt rows and bars @component:GhostGantt', () => {
     await watchRowGaps(view)
     expect((await readRowGaps(page)).now).toBeLessThan(0.5)
   })
+
+  test.describe('touch', () => {
+    test.use({ hasTouch: true, isMobile: true })
+
+    test('a sideways swipe scrolls a wide table, and any other scrolls the page', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const chart = await open(page, playgroundUrl, 'split=30&columns=three')
+      const box = await chart.boundingBox()
+      if (!box) throw new Error('The table has no box')
+      // Clear of the divider, whose target covers the edge of the table.
+      const start = { x: box.x + box.width - 60, y: box.y + 150 }
+      const cdp = await page.context().newCDPSession(page)
+      /** Like a finger, which the browser takes over where it may scroll. */
+      const swipe = async (x: number, y: number) => {
+        const touch = (type: 'touchStart' | 'touchMove', step: number) =>
+          cdp.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: [
+              { x: start.x + (x * step) / 10, y: start.y + (y * step) / 10 },
+            ],
+          })
+        await touch('touchStart', 0)
+        for (let step = 1; step <= 10; step += 1) await touch('touchMove', step)
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        })
+      }
+      const kind = chart.getByRole('columnheader', { name: 'Kind' })
+      const before = (await kind.boundingBox())?.x ?? 0
+
+      await swipe(-150, 0)
+      await expect
+        .poll(async () =>
+          Math.abs(((await kind.boundingBox())?.x ?? 0) - before + 150),
+        )
+        .toBeLessThan(1)
+      expect(
+        await ganttView(chart).evaluate((element) => element.scrollLeft),
+      ).toBe(0)
+
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+      await swipe(0, -100)
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(50)
+    })
+  })
 })
 
 test.describe('examples of the Gantt parts @component:GhostGantt', () => {

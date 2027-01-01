@@ -817,7 +817,8 @@ Edges are empty elements inside the bar. Give each one at least a 24×24 pixel
 target, and place them outside bars too narrow to hold both edges and a body.
 Editable bars carry inline `touch-action`, `user-select`, and callout styles
 that make dragging work; they are behavior, not theming hooks, so do not
-override them.
+override them. The same goes for the inline `touch-action` of a table that is
+wider than its side.
 
 Link handles are empty elements after the bar, with its offset and days. Place them beside
 the bar and its edges, also at 24×24 pixels, and show them on hover and focus, or always

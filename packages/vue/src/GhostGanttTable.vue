@@ -106,6 +106,8 @@ const mergedAttrs = computed(() => {
       '--ghost-gantt-dependencies': listColumns.value.hidesDependencies
         ? '0'
         : undefined,
+      // Or the browser would take a sideways swipe for the timeline.
+      touchAction: scrollWidth.value > 0 ? 'pan-y pinch-zoom' : undefined,
     },
   }
 })
