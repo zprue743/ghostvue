@@ -24,6 +24,8 @@ export interface RecipeSource {
   >
   /** The recipe that an opt-in recipe restyles, by its own file name. */
   readonly variants?: Readonly<Record<string, string>> | undefined
+  /** The opt-in recipes that an opt-in recipe contains, by its own file name. */
+  readonly bundles?: Readonly<Record<string, readonly string[]>> | undefined
   /** Component family by recipe slug. */
   readonly families: ReadonlyMap<string, string>
 }

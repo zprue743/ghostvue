@@ -1,8 +1,9 @@
 # GhostGantt
 
 `GhostGantt` is a headless, date-only Gantt chart. It renders a schedule your
-app supplies: a task list with titles, dates, and dependencies, aligned with a
-timeline of bars, milestones, and connectors. Planners can
+app supplies: a task list with titles, dates, and dependencies, beside a
+timeline of bars, milestones, and connectors, with a
+[divider](#split) between them. Planners can
 inspect what blocks a task from the keyboard and propose new dates with
 **Edit dates**, or by dragging a bar or its edges. The chart never schedules: it emits one `editRequest`, and
 your app accepts it by supplying revised `tasks` or rejects it through
@@ -21,7 +22,31 @@ connectors, and every state; otherwise bring your own CSS through the
 Tab into the chart and move with the arrow keys. Each row reads its title and
 dates, then what it depends on. Launch also lists a link to `qa`, a task that is
 not in this schedule. `ArrowLeft` on Release collapses it and `ArrowRight`
-expands it again.
+expands it again. Another `Tab` goes to the divider.
+
+## Table, chart or both {#split}
+
+<GhostExample id="gantt/split-view" />
+
+Drag the line between the table and the timeline, or focus it and use the keys
+[below](#keyboard). Less than 48px from an end it snaps there, and the handle stays in
+view to pull it back.
+
+- **The position is one number,** the share of the table in percent: 0 is only the chart,
+  and 100 only the table. Bind `v-model:split` to set it from your own controls, or pass
+  `defaultSplit` for the first position only.
+- **Without a number** the table is as wide as its columns, up to 60 percent. In a
+  chart below 40rem it is as wide as the Task column. Set `split` back to `undefined` to
+  return to that.
+- **Save it on `split-end`.** That event comes once after each drag or key. `update:split`
+  comes at every step of a drag. A new window size emits neither.
+- **Columns that don't fit** are cut off, and a scrollbar below the table brings them into
+  view. Task stays in place. A swipe over the table, or a wheel with `Shift`, does the same.
+- **Only the chart** still has its rows for the keyboard and for screen readers. With only
+  the table, nothing of the timeline is rendered.
+
+`messages.splitLabel`, `splitOnlyChart` and `splitOnlyTable` are what screen readers hear.
+To leave the divider out, [arrange the parts](#parts) without it.
 
 ## The date model {#dates}
 
@@ -338,8 +363,6 @@ function addLink({ predecessorId, successorId, type }: GanttDependencyDraft) {
   has none, and neither does an end that `range` cuts off.
 - **Touch.** Hold a finger on a handle first, as for [dragging a bar](#gestures). `Escape`
   cancels, and a release beside the other tasks does nothing.
-- **Leave room in `range`** before the first task. The start handle of a task on the first
-  day can be under the Task column.
 
 ## Columns for owner and status {#columns}
 
@@ -392,15 +415,16 @@ const rowWindow = useGhostGanttRowWindow()
 </template>
 
 <style scoped>
-.plan :deep([data-part='treegrid']) {
+.plan {
   max-block-size: 30rem;
 }
 </style>
 ```
 
-- **A limited height.** Limit the height of the treegrid, as above. Without the
-  [recipe](#theme-recipe), also set `overflow: auto` on it. Otherwise every row is
-  mounted, and [GHOST085](../warnings.md#ghost085) says so in development.
+- **A limited height.** Limit the height of the chart, as above. Without the
+  [recipe](#theme-recipe), set it on `[data-part='view']` instead, with `overflow: auto`.
+  Otherwise every row is mounted, and [GHOST085](../warnings.md#ghost085) says so in
+  development.
 - **From the start.** Pass `rowWindow` in the first render. A chart that gets it later keeps
   mounting every row. You can take it away again, which mounts all rows.
 - **Keys and `focusTask()`** reach every row that is not collapsed, with one press or call.
@@ -415,6 +439,72 @@ const rowWindow = useGhostGanttRowWindow()
   `initialRowCount` is the number of rows in the server's HTML, 20 by default.
 
 In tests that run without a layout, such as jsdom, every row is mounted.
+
+## Arrange the parts yourself {#parts}
+
+`GhostGantt` is made of eight exported parts. Write them yourself to add something of your
+own, to leave a part out, or to replace one.
+
+<GhostExample id="gantt/own-layout" />
+
+```vue-html
+<GhostGanttRoot aria-label="Release plan" :tasks :dependencies :range>
+  <GhostGanttView>
+    <GhostGanttTable />
+    <GhostGanttDivider />
+    <GhostGanttTimeline>
+      <GhostGanttGrid />
+      <GhostGanttLinks />
+      <GhostGanttBars />
+    </GhostGanttTimeline>
+  </GhostGanttView>
+</GhostGanttRoot>
+```
+
+This is exactly what `GhostGantt` renders.
+
+| Part                 | Holds                                                            | Slots                   |
+| -------------------- | ---------------------------------------------------------------- | ----------------------- |
+| `GhostGanttRoot`     | The state. It takes the [props and events](#api) of `GhostGantt` | `default`               |
+| `GhostGanttView`     | What scrolls: both sides                                         | `default`               |
+| `GhostGanttTable`    | The rows, with all text and keys                                 | `task`, `cell`, `empty` |
+| `GhostGanttDivider`  | The line between the sides                                       | None                    |
+| `GhostGanttTimeline` | The header with the days, and room to draw on them               | `default`               |
+| `GhostGanttGrid`     | Days off, lines of weeks or months, and today                    | None                    |
+| `GhostGanttLinks`    | The lines between tasks                                          | None                    |
+| `GhostGanttBars`     | The bars, which can be dragged                                   | `bar`                   |
+
+- **Root, view and table are always needed.** The table has the text and the keys of the
+  chart. To show only the chart, set `split` to `0`. Without the table, development builds
+  log [GHOST310](../warnings.md#ghost310).
+- **Anything can be in the root,** such as a toolbar above the view. In the timeline, the
+  order of the parts decides what is drawn over what.
+- **All parts share one [recipe](#theme-recipe),** and the same
+  [styling hooks](#styling-hooks).
+
+### Draw your own {#own-parts}
+
+<GhostExample id="gantt/own-bars" />
+
+Call `useGhostGantt()` in a component inside `GhostGanttRoot`:
+
+```ts
+const { rows, mountedRows, timeline, selected, focusTask, announce } =
+  useGhostGantt()
+```
+
+- **`rows`** are the tasks that are not in a closed parent, each with its `number`, `level`,
+  `top` and `height` in pixels. **`mountedRows`** are those that a
+  [row window](#long-charts) has in the page. Draw only these.
+- **`timeline.xOf(date)`** is where a day starts, in pixels from the start side. Use it with
+  `inset-inline-start`, and it is right in both text directions. Before the chart is in a
+  page, as on a server, every position is 0.
+- **`timeline.dateAtPoint(clientX)`** is the day at a point of the screen, and the first or
+  last day beside the timeline.
+- **Say it in the table too.** The timeline is hidden from screen readers. Put what you draw
+  into a [column](#columns) or the `task` slot.
+- **Dragging belongs to `GhostGanttBars`.** To change only what is in a bar, keep that part
+  and use its `bar` slot.
 
 ## Selection {#selection}
 
@@ -433,13 +523,14 @@ in the emitted array.
 
 ## Print a timeline {#print}
 
-With the [recipe](#theme-recipe), a chart prints the way paper needs it: the
-treegrid stops scrolling and prints every row, the header and Task column are
-no longer sticky, the Edit dates buttons and edge grips are hidden, and bars,
+With the [recipe](#theme-recipe), a chart prints the way paper needs it: it
+stops scrolling and prints every row, the header and the table are no longer
+sticky, the divider, the Edit dates buttons and edge grips are hidden, and bars,
 milestones and the day grid print even when the reader has background graphics
 turned off. A hover or focus ring left over from the screen does not print. The
 [theme print defaults](/themes/default#print) already print the light palette
-and hide an open Edit dates dialog.
+and hide an open Edit dates dialog. Paper shows what the [divider](#split) shows: set
+`split` before you print to get only the table, only the chart, or both.
 
 Printing the page as it is prints the live chart once, with one header at the
 top, and a row may be cut at a page edge. To repeat the task names and date
@@ -498,8 +589,8 @@ cap are cut. The full contract is the
 
 ## Keyboard {#keyboard}
 
-The chart is one `Tab` stop. Rows are the focus unit; cells are not focused
-separately.
+The rows are one `Tab` stop, and the divider is the next one. Rows are the focus unit;
+cells are not focused separately.
 
 | Key                     | Action                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
@@ -516,6 +607,15 @@ separately.
 In right-to-left layouts `ArrowRight` and `ArrowLeft` swap. Pass `dir`, or let
 the chart read the root's computed direction when a key is pressed.
 
+On the [divider](#split):
+
+| Key                        | Action                                                                |
+| -------------------------- | --------------------------------------------------------------------- |
+| `ArrowLeft` / `ArrowRight` | Move the line left or right by 5 percent, in both text directions.    |
+| `Home` / `End`             | Only the chart, or only the table.                                    |
+| `Enter`                    | To the nearest end, and from an end back to the last width with both. |
+| `Escape`                   | Cancel a drag.                                                        |
+
 ## Accessibility {#accessibility}
 
 - Name the chart with `aria-label` or `aria-labelledby`. Development builds
@@ -527,6 +627,8 @@ the chart read the root's computed direction when a key is pressed.
 - The timeline (bars, milestones, connectors, the today marker, and the day
   labels) is `aria-hidden`: every fact it shows is also in the Dates and
   Dependencies text.
+- The divider is a `separator` named "Table width". Its value is the width of the table in
+  percent, and at the ends it says "Only the chart" or "Only the table".
 - A dependency names the other task and its state: "(hidden in Release)" when
   it is inside a collapsed parent, "(not scheduled)", or "a missing task, qa,
   … (finish-to-start; not in this schedule)" when it is not in `tasks`.
@@ -538,8 +640,9 @@ the chart read the root's computed direction when a key is pressed.
 - When the focused row's task is removed, focus moves to the next visible row,
   else the previous one, else the empty chart, and "Design is no longer shown."
   is announced. When focus is outside the chart, updates never move it.
-- The treegrid itself is the scroll surface. On narrow screens the timeline
-  scrolls inside it, not the page.
+- The table and the timeline scroll together, in a `region` with the chart's name around
+  them. It is no `Tab` stop: moving between rows scrolls it. On narrow screens the timeline
+  scrolls inside the chart, not the page.
 
 Every string the chart renders or announces comes from `messages`, so pass
 overrides to localize them. Set `locale` for date text.
@@ -587,6 +690,10 @@ The recipe is opt-in: neither `default.css` nor any import from
 `@ghostvue/themes` loads it, so a chart you already style keeps its look until
 you add the import. Outside a theme scope it does nothing.
 
+`recipes/gantt-all.css` takes the place of `gantt.css` in an app that uses every feature of
+the chart. Today both have the same rules. The rules of a feature with a recipe of its own
+will be in it too.
+
 In 0.9.0 and earlier, import it after
 `@ghostvue/themes/default.css`. Later versions take [any order](../themes/default.md#opt-in-recipe-order).
 
@@ -616,11 +723,11 @@ In 0.9.0 and earlier, import it after
   while its row is hovered or has the focus. On a touch screen it always
   shows, on a line of its own, so rows are taller there. Screen readers find
   it at all times.
+- **Height.** Set a `max-block-size` on the chart, and the rows scroll under their header.
 - **Narrow charts.** The root is an inline-size container. Below 60rem the
-  Dates and Dependencies columns are narrower, to leave room for the timeline. Below 40rem the
-  Dates, Dependencies and your own columns are hidden visually but still read by screen
-  readers, the Task column stays put, and the timeline scrolls inside the
-  chart. In a flex or grid layout, give the chart a width (for example
+  Dates and Dependencies columns are narrower, to leave room for the timeline. Below 40rem
+  the table is as wide as the Task column at first. The [divider](#split) brings the other
+  columns into view, and screen readers read them in any case. In a flex or grid layout, give the chart a width (for example
   `inline-size: 100%`), because a size container does not grow to fit its
   content.
 - **Built-in controls.** Edit dates, Save and Cancel and the editor dialog use
@@ -636,8 +743,9 @@ In 0.9.0 and earlier, import it after
 ### Mark tasks for your CSS {#task-attrs}
 
 `taskAttrs` returns a `class` and `data-*` attributes for a task. They go on
-the task's row, so CSS can style by what your app knows about it, such as a
-status or a critical path that your server calculates:
+the task's row in the table and on its lane in the timeline, so CSS can style
+both by what your app knows about it, such as a status or a critical path that
+your server calculates:
 
 ```vue
 <GhostGantt
@@ -650,6 +758,9 @@ status or a critical path that your server calculates:
   outline: 2px solid var(--my-critical-color);
 }
 ```
+
+A rule for `[data-critical]` alone paints the row and the lane. Add
+`[data-part='row']` or `[data-part='lane']` to mean one of them.
 
 Color and outlines are not read aloud, so also write the fact as text, for
 example "Build, critical" in the `task` slot, which names the row.
@@ -668,19 +779,38 @@ Apps without `@ghostvue/themes`, or that want their own look, style the chart
 through these hooks. The [Edit dates example](#edit-request) carries a complete
 consumer stylesheet to copy.
 
-The chart adds `data-part` values for each piece: `root`, `treegrid`,
-`header`, `row`, `title`, `toggle`, `dates`, `edit-button`, `dependencies`, `cell`,
-`timeline`, `bar`, `start-edge`, `finish-edge`, `milestone`, `connector`,
-`today`, `unit-line`, `non-working`, `progress`, `baseline`, `details`, `error`,
-`empty`, and `status`. With [`startDependency`](#draw-links) also `link-start`,
-`link-finish` and `link-preview`. The root has the scale in
-`data-time-scale`. Rows, bars, and markers carry state
-attributes such as `data-kind`, `data-level`, `data-expanded`,
-`data-selected`, `data-editable`, `data-invalid`, `data-clipped-start`, and
-`data-clipped-finish`; the bar or marker being dragged has
-`data-state="previewing"`; a dependency line whose other task is missing has
-`data-dangling`, and a connector has the type of its link in `data-type`. While a link is
-drawn, the row that it would join has `data-link-target`, `start` or `finish`.
+One element scrolls, and both sides of the chart are in it:
+
+```text
+root                 [data-ghost-gantt]
+└─ view              scrolls, role="region"
+   └─ body           as wide as both sides
+      ├─ treegrid    the table: a header, and a row for each task
+      ├─ divider
+      └─ timeline
+         ├─ header   months and days
+         └─ plot     as wide as the days
+            ├─ grid  non-working days, unit lines, today
+            ├─ links connectors
+            └─ bars  a lane for each row, with its bar
+```
+
+- **Rows and lanes are apart,** so give both the same fixed height. They have the same state
+  attributes, such as `data-kind`, `data-level`, `data-expanded`, `data-selected`,
+  `data-editable` and `data-invalid`, and what [`taskAttrs`](#task-attrs) returns.
+- **Hover and focus** reach only one of them, so the chart marks both with
+  `data-gantt-hover` and `data-gantt-focus`.
+- **The view** needs `overflow: auto`, and the body `inline-size: max-content` and
+  `display: flex`. The table stays in view with `position: sticky` and
+  `inset-inline-start: 0`, and the divider with an inset of `--ghost-gantt-table-width`.
+- **The plot** needs the width of `--ghost-gantt-range-days` days. The chart measures it to
+  find the day under the pointer.
+- **At an end** of the divider, the root has `data-gantt-split` with `chart` or `table`.
+
+The [table below](#every-hook) has every part, state and property. The bar or marker
+being dragged has `data-state="previewing"`; a dependency line whose other task is
+missing has `data-dangling`, and a connector has the type of its link in `data-type`. While a
+link is drawn, the row that it would join has `data-link-target`, `start` or `finish`.
 
 Edges are empty elements inside the bar. Give each one at least a 24×24 pixel
 target, and place them outside bars too narrow to hold both edges and a body.
@@ -698,10 +828,11 @@ Positions are integer day offsets in custom properties, never pixels:
   (day columns from `range.start`) and `--ghost-gantt-days`.
 - Progress: `--ghost-gantt-progress`, the filled share of the visible bar from 0 to 1.
 - Milestones, the today marker and unit lines: `--ghost-gantt-offset`.
-- The treegrid: `--ghost-gantt-range-days`. With [`columns`](#columns) also
-  `--ghost-gantt-columns`, the number of your own columns, and
-  `--ghost-gantt-dependencies`, which is `0` while Dependencies is out of view. Use both
-  to work out where the timeline starts, for the connectors and the today marker.
+- The view: `--ghost-gantt-range-days`, and `--ghost-gantt-split` while the
+  [divider](#split) has a number.
+- The timeline: `--ghost-gantt-rows`, the number of rows.
+- The treegrid, with [`columns`](#columns): `--ghost-gantt-columns`, the number of your own
+  columns, and `--ghost-gantt-dependencies`, which is `0` while Dependencies is out of view.
 - Connectors: `--ghost-gantt-from-day`, `--ghost-gantt-from-row`,
   `--ghost-gantt-to-day`, and `--ghost-gantt-to-row`. The `link-preview` line has the
   same four, with fractions for the end that follows the pointer.
@@ -726,85 +857,119 @@ button and Cancel a neutral one. The dialog is portaled to the body, so the
 recipes reach it when the theme host is on `<html>` or `<body>`. In a nested
 theme, pass `portalTo` an element inside it.
 
+#### Every hook {#every-hook}
+
 <!-- @generated docs-api:styling/ghost-gantt begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-gantt.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-gantt.manifest.json, packages/vue/manifests/ghost-gantt-bars.manifest.json, packages/vue/manifests/ghost-gantt-divider.manifest.json, packages/vue/manifests/ghost-gantt-grid.manifest.json, packages/vue/manifests/ghost-gantt-links.manifest.json, packages/vue/manifests/ghost-gantt-root.manifest.json, packages/vue/manifests/ghost-gantt-table.manifest.json, packages/vue/manifests/ghost-gantt-timeline.manifest.json, packages/vue/manifests/ghost-gantt-view.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component    | Hook                                                                                    | Description                                                                                                                                                                                                                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostGantt` | `data-part="root"`                                                                      | Outer element. Consumer class and style land here.                                                                                                                                                                                                                                                            |
-| `GhostGantt` | `data-part="treegrid"`                                                                  | The named role="treegrid" element and the one scroll surface for the task list and timeline. Every other fallthrough attribute lands here.                                                                                                                                                                    |
-| `GhostGantt` | `data-part="header"`                                                                    | The column header row: Task, Dates, the other columns, and the aria-hidden timeline header with month and day labels.                                                                                                                                                                                         |
-| `GhostGantt` | `data-part="row"`                                                                       | A task row (role="row") and the roving focus target. It also carries the class and data-* attributes from taskAttrs.                                                                                                                                                                                          |
-| `GhostGantt` | `data-part="title"`                                                                     | The Task cell (role="rowheader") and its column header. Holds the task slot.                                                                                                                                                                                                                                  |
-| `GhostGantt` | `data-part="toggle"`                                                                    | Pointer-only, aria-hidden expand and collapse control in a parent row's Task cell.                                                                                                                                                                                                                            |
-| `GhostGantt` | `data-part="dates"`                                                                     | The Dates cell: dates text, the Edit dates button, and any error.                                                                                                                                                                                                                                             |
-| `GhostGantt` | `data-part="details"`                                                                   | In the Dates cell: working days, progress and baseline as text, read first in the row's description. Absent for a task that has none of them. Hide it visually, or give rows room for it.                                                                                                                     |
-| `GhostGantt` | `data-part="edit-button"`                                                               | Native Edit dates button (tabindex="-1") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                                |
-| `GhostGantt` | `data-part="dependencies"`                                                              | The Dependencies cell, which describes the row, and its column header. When columns leaves it out, both come last and are visually hidden.                                                                                                                                                                    |
-| `GhostGantt` | `data-part="cell"`                                                                      | A cell of an application column from columns, and its column header, with data-column-id. Holds the cell slot.                                                                                                                                                                                                |
-| `GhostGantt` | `data-part="timeline"`                                                                  | The aria-hidden timeline cell of the header and of each row. It has no per-day elements; draw the day grid as a background. In the row of an editable task without dates, dragging in it draws the first dates, in the day and week scales.                                                                   |
-| `GhostGantt` | `data-part="bar"`                                                                       | A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot. On an editable task, pressing the body moves the task.                                                                                                                                                           |
-| `GhostGantt` | `data-part="milestone"`                                                                 | A milestone marker, positioned by --ghost-gantt-offset (the day column of its date). On an editable task, pressing it moves the milestone.                                                                                                                                                                    |
-| `GhostGantt` | `data-part="progress"`                                                                  | Inside a span's bar, under the bar slot: the finished share, as --ghost-gantt-progress of the bar's inline size. Absent without progress and at 0. Takes no pointer events.                                                                                                                                   |
-| `GhostGantt` | `data-part="baseline"`                                                                  | In the timeline cell, before the bar: the task's baseline dates, with data-kind, positioned like a bar or milestone. Takes no pointer events.                                                                                                                                                                 |
-| `GhostGantt` | `data-part="start-edge"`                                                                | Resize target for an editable span's start, inside its bar. Absent on milestones, read-only tasks, and a start clipped by range. Give it at least a 24×24 CSS pixel target.                                                                                                                                   |
-| `GhostGantt` | `data-part="finish-edge"`                                                               | Resize target for an editable span's finish, inside its bar. Absent on milestones, read-only tasks, and a finish clipped by range. Give it at least a 24×24 CSS pixel target.                                                                                                                                 |
-| `GhostGantt` | `data-part="link-start"`                                                                | With startDependency: the handle in the timeline cell from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off. |
-| `GhostGantt` | `data-part="link-finish"`                                                               | With startDependency: the same handle for a link from the task's finish. Absent on a finish that range cuts off.                                                                                                                                                                                              |
-| `GhostGantt` | `data-part="link-preview"`                                                              | The line from the pressed handle to the pointer while a link is drawn, positioned like a connector. Its to-day and to-row are fractions that follow the pointer.                                                                                                                                              |
-| `GhostGantt` | `data-part="connector"`                                                                 | A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties.                                                                                                                                                                                |
-| `GhostGantt` | `data-part="today"`                                                                     | The today marker, positioned by --ghost-gantt-offset.                                                                                                                                                                                                                                                         |
-| `GhostGantt` | `data-part="non-working"`                                                               | In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events.                                                                                                                 |
-| `GhostGantt` | `data-part="unit-line"`                                                                 | In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat.                                                                                                               |
-| `GhostGantt` | `data-part="error"`                                                                     | A visible taskErrors message, in the row's Dates cell and in the editor.                                                                                                                                                                                                                                      |
-| `GhostGantt` | `data-part="empty"`                                                                     | The cell holding the empty slot when there are no tasks.                                                                                                                                                                                                                                                      |
-| `GhostGantt` | `data-part="status"`                                                                    | Visually hidden polite status element after the treegrid that carries every announcement.                                                                                                                                                                                                                     |
-| `GhostGantt` | `data-part="editor-form"`                                                               | The form inside the Edit dates dialog.                                                                                                                                                                                                                                                                        |
-| `GhostGantt` | `data-part="field"`                                                                     | One date field in the editor, with its label, date picker, and field error.                                                                                                                                                                                                                                   |
-| `GhostGantt` | `data-part="field-error"`                                                               | A structural validation error on an editor field.                                                                                                                                                                                                                                                             |
-| `GhostGantt` | `data-part="editor-notice"`                                                             | Visible editorRefreshed notice in the editor after an external date change.                                                                                                                                                                                                                                   |
-| `GhostGantt` | `data-part="save"`                                                                      | The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button.                                                                                                                                                                                          |
-| `GhostGantt` | `data-part="cancel"`                                                                    | The editor's Cancel button. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                              |
-| `GhostGantt` | `data-state="previewing"`                                                               | Applied on data-state of the bar or milestone of an active drag: it is drawn at the preview dates, and the row's Dates text shows them. Removed on release or cancellation.                                                                                                                                   |
-| `GhostGantt` | `data-time-scale`: `day`, `week`, `month`, `quarter`                                    | On the root: the timeScale. A stylesheet picks its day width by it.                                                                                                                                                                                                                                           |
-| `GhostGantt` | `data-kind`: `span`, `milestone`, `unscheduled`                                         | On rows, bars, milestones, and baselines: the schedule kind that renders.                                                                                                                                                                                                                                     |
-| `GhostGantt` | `data-level`: `1`, `2`, `3`                                                             | On rows: the 1-based hierarchy level (any positive integer).                                                                                                                                                                                                                                                  |
-| `GhostGantt` | `data-expanded` (presence)                                                              | Present on expanded parent rows and their toggle.                                                                                                                                                                                                                                                             |
-| `GhostGantt` | `data-selected` (presence)                                                              | Present on selected rows, with selected or defaultSelected.                                                                                                                                                                                                                                                   |
-| `GhostGantt` | `data-editable` (presence)                                                              | Present on editable rows, bars, and milestones.                                                                                                                                                                                                                                                               |
-| `GhostGantt` | `data-invalid` (presence)                                                               | Present on rows with a taskErrors entry.                                                                                                                                                                                                                                                                      |
-| `GhostGantt` | `data-clipped-start` (presence)                                                         | Present on a bar or baseline whose start is before range.start.                                                                                                                                                                                                                                               |
-| `GhostGantt` | `data-clipped-finish` (presence)                                                        | Present on a bar or baseline whose finish is after range.finish.                                                                                                                                                                                                                                              |
-| `GhostGantt` | `data-dangling` (presence)                                                              | Present on a dependency line whose other task is not in tasks.                                                                                                                                                                                                                                                |
-| `GhostGantt` | `data-type`: `finish-to-start`, `start-to-start`, `finish-to-finish`, `start-to-finish` | On connectors: the dependency's type.                                                                                                                                                                                                                                                                         |
-| `GhostGantt` | `data-column-id` (presence)                                                             | On a cell and column header of an application column: the column's id.                                                                                                                                                                                                                                        |
-| `GhostGantt` | `data-link-target`: `start`, `finish`                                                   | On the row under the pointer while a link is drawn: the end of its task that the link would join.                                                                                                                                                                                                             |
-| `GhostGantt` | `data-gantt-layer` (presence)                                                           | Present on the aria-hidden layer that holds the today marker, non-working days, unit lines and connectors.                                                                                                                                                                                                    |
-| `GhostGantt` | `data-gantt-month` (presence)                                                           | Present on the upper labels in the timeline header: months, or years in the month and quarter scales.                                                                                                                                                                                                         |
-| `GhostGantt` | `data-gantt-day` (presence)                                                             | Present on the lower labels in the timeline header: days, or the start of each week, months or quarters.                                                                                                                                                                                                      |
-| `GhostGantt` | `data-virtual-spacer` (presence)                                                        | With rowWindow: on the hidden blocks between the rows, which stand in for rows that are not mounted. Do not size or space them.                                                                                                                                                                               |
-| `GhostGantt` | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                                 |
-| `GhostGantt` | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                                     |
-| `GhostGantt` | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column.                                                                                                                                                                                                                                                          |
-| `GhostGantt` | `--ghost-gantt-row-height`                                                              | Set by your stylesheet: the height of one row, used to place connectors.                                                                                                                                                                                                                                      |
-| `GhostGantt` | `--ghost-gantt-task-width`                                                              | Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own.                                                                                                                     |
-| `GhostGantt` | `--ghost-gantt-column-width`                                                            | Set by your stylesheet: the width of each application column, as a CSS length. Read by the Gantt recipe; 8rem when unset.                                                                                                                                                                                     |
-| `GhostGantt` | `--ghost-gantt-window-start`                                                            | Set by your page when it prints one chart on several sheets: the zero-based index of the first row on this sheet. Read by the Gantt recipe in print only; 0 when unset.                                                                                                                                       |
-| `GhostGantt` | `--ghost-gantt-window-rows`                                                             | Set by your page when it prints one chart on several sheets: the number of rows on this sheet. Read by the Gantt recipe in print only; every row prints when it is unset.                                                                                                                                     |
-| `GhostGantt` | `--ghost-gantt-range-days`                                                              | Set on the treegrid: the number of day columns in range.                                                                                                                                                                                                                                                      |
-| `GhostGantt` | `--ghost-gantt-columns`                                                                 | Set on the treegrid when there are application columns: how many.                                                                                                                                                                                                                                             |
-| `GhostGantt` | `--ghost-gantt-dependencies`                                                            | Set to 0 on the treegrid when columns leaves out Dependencies. Unset otherwise, so read it with a fallback of 1.                                                                                                                                                                                              |
-| `GhostGantt` | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                            |
-| `GhostGantt` | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                          |
-| `GhostGantt` | `--ghost-gantt-progress`                                                                | Set on the progress part: the filled share of the visible bar, from 0 to 1.                                                                                                                                                                                                                                   |
-| `GhostGantt` | `--ghost-gantt-rows`                                                                    | Set on the layer: the number of visible rows.                                                                                                                                                                                                                                                                 |
-| `GhostGantt` | `--ghost-gantt-from-day`                                                                | Set on connectors and link-preview: the predecessor's linked edge (or marker centre) in day columns.                                                                                                                                                                                                          |
-| `GhostGantt` | `--ghost-gantt-from-row`                                                                | Set on connectors and link-preview: the predecessor's visible row index.                                                                                                                                                                                                                                      |
-| `GhostGantt` | `--ghost-gantt-to-day`                                                                  | Set on connectors: the successor's linked edge (or marker centre) in day columns. On link-preview: the pointer, as a fraction.                                                                                                                                                                                |
-| `GhostGantt` | `--ghost-gantt-to-row`                                                                  | Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row.                                                                                                                                                               |
+| Component            | Hook                                                                                    | Description                                                                                                                                                                                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostGantt`         | `data-dangling` (presence)                                                              | Present on a dependency line whose other task is not in tasks.                                                                                                                                                                                                                                       |
+| `GhostGanttBars`     | `data-part="bars"`                                                                      | In the plot: a lane for each mounted row, in the order of the rows.                                                                                                                                                                                                                                  |
+| `GhostGanttBars`     | `data-part="lane"`                                                                      | The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, in the day and week scales.                                                        |
+| `GhostGanttBars`     | `data-part="baseline"`                                                                  | In the lane, before the bar: the task's baseline dates, with data-kind, positioned like a bar or milestone. Takes no pointer events.                                                                                                                                                                 |
+| `GhostGanttBars`     | `data-part="bar"`                                                                       | A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot. On an editable task, pressing the body moves the task.                                                                                                                                                  |
+| `GhostGanttBars`     | `data-part="progress"`                                                                  | Inside a span's bar, under the bar slot: the finished share, as --ghost-gantt-progress of the bar's inline size. Absent without progress and at 0. Takes no pointer events.                                                                                                                          |
+| `GhostGanttBars`     | `data-part="start-edge"`                                                                | Resize target for an editable span's start, inside its bar. Absent on milestones, read-only tasks, and a start clipped by range. Give it at least a 24×24 CSS pixel target.                                                                                                                          |
+| `GhostGanttBars`     | `data-part="finish-edge"`                                                               | Resize target for an editable span's finish, inside its bar. Absent on milestones, read-only tasks, and a finish clipped by range. Give it at least a 24×24 CSS pixel target.                                                                                                                        |
+| `GhostGanttBars`     | `data-part="milestone"`                                                                 | A milestone marker, positioned by --ghost-gantt-offset (the day column of its date). On an editable task, pressing it moves the milestone.                                                                                                                                                           |
+| `GhostGanttBars`     | `data-part="link-start"`                                                                | With startDependency: the handle in the lane from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off. |
+| `GhostGanttBars`     | `data-part="link-finish"`                                                               | With startDependency: the same handle for a link from the task's finish. Absent on a finish that range cuts off.                                                                                                                                                                                     |
+| `GhostGanttBars`     | `data-state="previewing"`                                                               | Applied on data-state of the bar or milestone of an active drag: it is drawn at the preview dates, and the row's Dates text shows them. Removed on release or cancellation.                                                                                                                          |
+| `GhostGanttBars`     | `data-kind`: `span`, `milestone`, `unscheduled`                                         | On rows, lanes, bars, milestones, and baselines: the schedule kind that renders.                                                                                                                                                                                                                     |
+| `GhostGanttBars`     | `data-level`: `1`, `2`, `3`                                                             | On rows and lanes: the 1-based hierarchy level (any positive integer).                                                                                                                                                                                                                               |
+| `GhostGanttBars`     | `data-expanded` (presence)                                                              | Present on expanded parent rows, their lanes and their toggle.                                                                                                                                                                                                                                       |
+| `GhostGanttBars`     | `data-selected` (presence)                                                              | Present on selected rows and their lanes, with selected or defaultSelected.                                                                                                                                                                                                                          |
+| `GhostGanttBars`     | `data-editable` (presence)                                                              | Present on editable rows, lanes, bars, and milestones.                                                                                                                                                                                                                                               |
+| `GhostGanttBars`     | `data-invalid` (presence)                                                               | Present on rows and lanes with a taskErrors entry.                                                                                                                                                                                                                                                   |
+| `GhostGanttBars`     | `data-gantt-hover` (presence)                                                           | Present on the row and the lane under the pointer, because :hover reaches only one of them.                                                                                                                                                                                                          |
+| `GhostGanttBars`     | `data-gantt-focus` (presence)                                                           | Present on the row and the lane with visible keyboard focus, so that a ring can go around both.                                                                                                                                                                                                      |
+| `GhostGanttBars`     | `data-clipped-start` (presence)                                                         | Present on a bar or baseline whose start is before range.start.                                                                                                                                                                                                                                      |
+| `GhostGanttBars`     | `data-clipped-finish` (presence)                                                        | Present on a bar or baseline whose finish is after range.finish.                                                                                                                                                                                                                                     |
+| `GhostGanttBars`     | `data-link-target`: `start`, `finish`                                                   | On the row and lane under the pointer while a link is drawn: the end of its task that the link would join.                                                                                                                                                                                           |
+| `GhostGanttBars`     | `data-virtual-spacer` (presence)                                                        | With rowWindow: on the hidden blocks between the rows and between the lanes, which stand in for those that are not mounted. Do not size or space them.                                                                                                                                               |
+| `GhostGanttBars`     | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                   |
+| `GhostGanttBars`     | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                 |
+| `GhostGanttBars`     | `--ghost-gantt-progress`                                                                | Set on the progress part: the filled share of the visible bar, from 0 to 1.                                                                                                                                                                                                                          |
+| `GhostGanttDivider`  | `data-part="divider"`                                                                   | The line between table and timeline, a focusable role="separator". Give it a target of at least 24×24 CSS pixels.                                                                                                                                                                                    |
+| `GhostGanttDivider`  | `data-dragging` (presence)                                                              | Present on the divider during a drag.                                                                                                                                                                                                                                                                |
+| `GhostGanttGrid`     | `data-part="grid"`                                                                      | In the plot, under everything else: non-working days, lines of units and the today marker. It has no per-day elements; draw the lines of days as a background.                                                                                                                                       |
+| `GhostGanttGrid`     | `data-part="non-working"`                                                               | In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events.                                                                                                        |
+| `GhostGanttGrid`     | `data-part="unit-line"`                                                                 | In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat.                                                                                                      |
+| `GhostGanttGrid`     | `data-part="today"`                                                                     | The today marker, positioned by --ghost-gantt-offset.                                                                                                                                                                                                                                                |
+| `GhostGanttGrid`     | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                   |
+| `GhostGanttGrid`     | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                 |
+| `GhostGanttLinks`    | `data-part="links"`                                                                     | In the plot: the connectors, and the line that is being drawn.                                                                                                                                                                                                                                       |
+| `GhostGanttLinks`    | `data-part="connector"`                                                                 | A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties.                                                                                                                                                                       |
+| `GhostGanttLinks`    | `data-part="link-preview"`                                                              | The line from the pressed handle to the pointer while a link is drawn, positioned like a connector. Its to-day and to-row are fractions that follow the pointer.                                                                                                                                     |
+| `GhostGanttLinks`    | `data-type`: `finish-to-start`, `start-to-start`, `finish-to-finish`, `start-to-finish` | On connectors: the dependency's type.                                                                                                                                                                                                                                                                |
+| `GhostGanttLinks`    | `--ghost-gantt-from-day`                                                                | Set on connectors and link-preview: the predecessor's linked edge (or marker centre) in day columns.                                                                                                                                                                                                 |
+| `GhostGanttLinks`    | `--ghost-gantt-from-row`                                                                | Set on connectors and link-preview: the predecessor's visible row index.                                                                                                                                                                                                                             |
+| `GhostGanttLinks`    | `--ghost-gantt-to-day`                                                                  | Set on connectors: the successor's linked edge (or marker centre) in day columns. On link-preview: the pointer, as a fraction.                                                                                                                                                                       |
+| `GhostGanttLinks`    | `--ghost-gantt-to-row`                                                                  | Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row.                                                                                                                                                      |
+| `GhostGanttRoot`     | `data-part="root"`                                                                      | Outer element of the whole chart. Consumer class and style land here, and a max-block-size on it limits the height of the view.                                                                                                                                                                      |
+| `GhostGanttRoot`     | `data-part="status"`                                                                    | Visually hidden polite status element after the treegrid that carries every announcement.                                                                                                                                                                                                            |
+| `GhostGanttRoot`     | `data-part="editor-form"`                                                               | The form inside the Edit dates dialog.                                                                                                                                                                                                                                                               |
+| `GhostGanttRoot`     | `data-part="field"`                                                                     | One date field in the editor, with its label, date picker, and field error.                                                                                                                                                                                                                          |
+| `GhostGanttRoot`     | `data-part="field-error"`                                                               | A structural validation error on an editor field.                                                                                                                                                                                                                                                    |
+| `GhostGanttRoot`     | `data-part="error"`                                                                     | A visible taskErrors message, in the row's Dates cell and in the editor.                                                                                                                                                                                                                             |
+| `GhostGanttRoot`     | `data-part="editor-notice"`                                                             | Visible editorRefreshed notice in the editor after an external date change.                                                                                                                                                                                                                          |
+| `GhostGanttRoot`     | `data-part="save"`                                                                      | The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button.                                                                                                                                                                                 |
+| `GhostGanttRoot`     | `data-part="cancel"`                                                                    | The editor's Cancel button. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                     |
+| `GhostGanttRoot`     | `data-time-scale`: `day`, `week`, `month`, `quarter`                                    | On the root: the timeScale. A stylesheet picks its day width by it.                                                                                                                                                                                                                                  |
+| `GhostGanttRoot`     | `data-gantt-split`: `chart`, `table`                                                    | On the root while only one side is in view. Absent with both.                                                                                                                                                                                                                                        |
+| `GhostGanttRoot`     | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                        |
+| `GhostGanttRoot`     | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                            |
+| `GhostGanttRoot`     | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column.                                                                                                                                                                                                                                                 |
+| `GhostGanttRoot`     | `--ghost-gantt-row-height`                                                              | Set by your stylesheet: the height of one row, used to place connectors.                                                                                                                                                                                                                             |
+| `GhostGanttRoot`     | `--ghost-gantt-task-width`                                                              | Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own.                                                                                                            |
+| `GhostGanttRoot`     | `--ghost-gantt-column-width`                                                            | Set by your stylesheet: the width of each application column, as a CSS length. Read by the Gantt recipe; 8rem when unset.                                                                                                                                                                            |
+| `GhostGanttRoot`     | `--ghost-gantt-window-start`                                                            | Set by your page when it prints one chart on several sheets: the zero-based index of the first row on this sheet. Read by the Gantt recipe in print only; 0 when unset.                                                                                                                              |
+| `GhostGanttRoot`     | `--ghost-gantt-window-rows`                                                             | Set by your page when it prints one chart on several sheets: the number of rows on this sheet. Read by the Gantt recipe in print only; every row prints when it is unset.                                                                                                                            |
+| `GhostGanttTable`    | `data-part="treegrid"`                                                                  | The table: the named role="treegrid" element with all text of the chart. A stylesheet keeps it at the start of the view while the timeline scrolls. Every other fallthrough attribute lands here.                                                                                                    |
+| `GhostGanttTable`    | `data-part="header"`                                                                    | The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days.                                                                                                                                                                                   |
+| `GhostGanttTable`    | `data-part="row"`                                                                       | A task row (role="row") and the roving focus target. It also carries the class and data-* attributes from taskAttrs.                                                                                                                                                                                 |
+| `GhostGanttTable`    | `data-part="title"`                                                                     | The Task cell (role="rowheader") and its column header. Holds the task slot.                                                                                                                                                                                                                         |
+| `GhostGanttTable`    | `data-part="toggle"`                                                                    | Pointer-only, aria-hidden expand and collapse control in a parent row's Task cell.                                                                                                                                                                                                                   |
+| `GhostGanttTable`    | `data-part="dates"`                                                                     | The Dates cell: dates text, the Edit dates button, and any error.                                                                                                                                                                                                                                    |
+| `GhostGanttTable`    | `data-part="details"`                                                                   | In the Dates cell: working days, progress and baseline as text, read first in the row's description. Absent for a task that has none of them. Hide it visually, or give rows room for it.                                                                                                            |
+| `GhostGanttTable`    | `data-part="edit-button"`                                                               | Native Edit dates button (tabindex="-1") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                       |
+| `GhostGanttTable`    | `data-part="dependencies"`                                                              | The Dependencies cell, which describes the row, and its column header. When columns leaves it out, both come last and are visually hidden.                                                                                                                                                           |
+| `GhostGanttTable`    | `data-part="cell"`                                                                      | A cell of an application column from columns, and its column header, with data-column-id. Holds the cell slot.                                                                                                                                                                                       |
+| `GhostGanttTable`    | `data-part="error"`                                                                     | A visible taskErrors message, in the row's Dates cell and in the editor.                                                                                                                                                                                                                             |
+| `GhostGanttTable`    | `data-part="empty"`                                                                     | The cell holding the empty slot when there are no tasks.                                                                                                                                                                                                                                             |
+| `GhostGanttTable`    | `data-part="table-scrollbar"`                                                           | Below the table while its columns are wider than its side of the chart: a scrollbar that moves every column but Task. aria-hidden and no Tab stop, because focus brings a cell into view.                                                                                                            |
+| `GhostGanttTable`    | `data-kind`: `span`, `milestone`, `unscheduled`                                         | On rows, lanes, bars, milestones, and baselines: the schedule kind that renders.                                                                                                                                                                                                                     |
+| `GhostGanttTable`    | `data-level`: `1`, `2`, `3`                                                             | On rows and lanes: the 1-based hierarchy level (any positive integer).                                                                                                                                                                                                                               |
+| `GhostGanttTable`    | `data-expanded` (presence)                                                              | Present on expanded parent rows, their lanes and their toggle.                                                                                                                                                                                                                                       |
+| `GhostGanttTable`    | `data-selected` (presence)                                                              | Present on selected rows and their lanes, with selected or defaultSelected.                                                                                                                                                                                                                          |
+| `GhostGanttTable`    | `data-editable` (presence)                                                              | Present on editable rows, lanes, bars, and milestones.                                                                                                                                                                                                                                               |
+| `GhostGanttTable`    | `data-invalid` (presence)                                                               | Present on rows and lanes with a taskErrors entry.                                                                                                                                                                                                                                                   |
+| `GhostGanttTable`    | `data-gantt-hover` (presence)                                                           | Present on the row and the lane under the pointer, because :hover reaches only one of them.                                                                                                                                                                                                          |
+| `GhostGanttTable`    | `data-gantt-focus` (presence)                                                           | Present on the row and the lane with visible keyboard focus, so that a ring can go around both.                                                                                                                                                                                                      |
+| `GhostGanttTable`    | `data-column-id` (presence)                                                             | On a cell and column header of an application column: the column's id.                                                                                                                                                                                                                               |
+| `GhostGanttTable`    | `data-link-target`: `start`, `finish`                                                   | On the row and lane under the pointer while a link is drawn: the end of its task that the link would join.                                                                                                                                                                                           |
+| `GhostGanttTable`    | `data-virtual-spacer` (presence)                                                        | With rowWindow: on the hidden blocks between the rows and between the lanes, which stand in for those that are not mounted. Do not size or space them.                                                                                                                                               |
+| `GhostGanttTable`    | `--ghost-gantt-table-offset`                                                            | Set on the treegrid: how far the columns beside Task are scrolled, as a length to move them by.                                                                                                                                                                                                      |
+| `GhostGanttTable`    | `--ghost-gantt-columns`                                                                 | Set on the treegrid when there are application columns: how many.                                                                                                                                                                                                                                    |
+| `GhostGanttTable`    | `--ghost-gantt-dependencies`                                                            | Set to 0 on the treegrid when columns leaves out Dependencies. Unset otherwise, so read it with a fallback of 1.                                                                                                                                                                                     |
+| `GhostGanttTimeline` | `data-part="timeline"`                                                                  | The aria-hidden side with the days: its header, and the plot. It is not rendered when only the table is in view.                                                                                                                                                                                     |
+| `GhostGanttTimeline` | `data-part="header"`                                                                    | The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days.                                                                                                                                                                                   |
+| `GhostGanttTimeline` | `data-part="plot"`                                                                      | In the timeline, below its header and as wide as the days of range. What is drawn on the days is in it, one part over the other.                                                                                                                                                                     |
+| `GhostGanttTimeline` | `data-gantt-link-handles` (presence)                                                    | Present on the timeline with startDependency. A stylesheet can leave room for the handles at both ends of the days.                                                                                                                                                                                  |
+| `GhostGanttTimeline` | `data-gantt-month` (presence)                                                           | Present on the upper labels in the timeline header: months, or years in the month and quarter scales.                                                                                                                                                                                                |
+| `GhostGanttTimeline` | `data-gantt-day` (presence)                                                             | Present on the lower labels in the timeline header: days, or the start of each week, months or quarters.                                                                                                                                                                                             |
+| `GhostGanttTimeline` | `--ghost-gantt-rows`                                                                    | Set on the timeline: the number of visible rows.                                                                                                                                                                                                                                                     |
+| `GhostGanttTimeline` | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                   |
+| `GhostGanttTimeline` | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                 |
+| `GhostGanttView`     | `data-part="view"`                                                                      | The one scroll surface, for the table and the timeline together: a region with the chart's name, and no Tab stop. Event listeners land here.                                                                                                                                                         |
+| `GhostGanttView`     | `data-part="body"`                                                                      | In the view, as wide as the table and the whole timeline. Both are beside each other in it.                                                                                                                                                                                                          |
+| `GhostGanttView`     | `--ghost-gantt-range-days`                                                              | Set on the view: the number of day columns in range.                                                                                                                                                                                                                                                 |
+| `GhostGanttView`     | `--ghost-gantt-split`                                                                   | Set on the view: the share of the table in percent, as a number from 0 to 100. Unset while neither split, defaultSplit nor the divider has given one.                                                                                                                                                |
+| `GhostGanttView`     | `--ghost-gantt-table-width`                                                             | Set on the view: the width of the table in pixels, as measured. Place the divider with it. Unset on a server.                                                                                                                                                                                        |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[aria-readonly]`; you can select on them too.
 
@@ -819,32 +984,35 @@ and so do the target and direction of its overlays.
 
 <!-- Source: packages/vue/manifests/ghost-gantt.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                                                       | Default                | Description                                                                                                                                                                                                                                                                                                                                       |
-| ----------------- | ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`         | `readonly ('dependencies' \| GanttColumn)[]`               | `"[\"dependencies\"]"` | The columns after Task and Dates, in order. `[]` shows none. Without `'dependencies'` that column is hidden from view, and still describes each row for screen readers.                                                                                                                                                                           |
-| `defaultExpanded` | `'all' \| readonly string[]`                               | `"all"`                | Initial expanded parents when `expanded` is omitted.                                                                                                                                                                                                                                                                                              |
-| `defaultSelected` | `readonly string[]`                                        | —                      | Turns selection on without `selected` and sets the first selection. An empty array starts with none. Read once; no effect while `selected` is bound.                                                                                                                                                                                              |
-| `dependencies`    | `readonly GanttDependency[]`                               | `"[]"`                 | Links between tasks, rendered as supplied, including overlapping and dangling dependencies. A link whose `type` is unknown is left out.                                                                                                                                                                                                           |
-| `dir`             | `GanttDirection` `'ltr' \| 'rtl'`                          | —                      | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                                                                                                                                                                                                             |
-| `expanded`        | `readonly string[]`                                        | —                      | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                                                                                                                                                                                                                       |
-| `isNonWorkingDay` | `((date: CalendarDate) => boolean)`                        | —                      | Whether a date is not worked. The chart shades these days in the `day` and `week` scales and counts the others in each span's details; dragging and **Edit dates** still accept every date. Pure and synchronous, with the same answers on the server and in the browser. Define it once: a new function on each render is asked again each time. |
-| `locale`          | `string`                                                   | —                      | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                                                                                                                                                           |
-| `messages`        | `Partial<GanttMessages>`                                   | —                      | Overrides for labels, descriptions, and announcements.                                                                                                                                                                                                                                                                                            |
-| `portalTo`        | `GhostPortalTarget`                                        | —                      | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                  |
-| `range`           | `GanttRange`                                               | Required               | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                                                                                                                                                              |
-| `rowWindow`       | `GanttRowWindow`                                           | —                      | Mounts only the rows near the visible ones, for charts with hundreds of tasks or more. Pass what `useGhostGanttRowWindow()` returns, from the first render on. The treegrid needs a limited height.                                                                                                                                               |
-| `selected`        | `readonly string[]`                                        | —                      | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                                                                                                                                                                                                            |
-| `selectionMode`   | `GanttSelectionMode` `'multiple' \| 'single'`              | `"single"`             | Used only when `selected` is bound.                                                                                                                                                                                                                                                                                                               |
-| `startDependency` | `((link: GanttDependencyDraft) => void)`                   | —                      | Turns on handles beside each bar and milestone, from which people draw a link to another task. Called once for each link drawn; the chart keeps none, so add it to `dependencies`. The pressed task is always the predecessor. Also offer a form that adds a link, for people who cannot drag.                                                    |
-| `taskAttrs`       | `((task: GanttTask) => GanttTaskAttrs \| undefined)`       | —                      | Adds a `class` and `data-*` attributes to each task's row, for application CSS. Called during render, on the server too, so it must be pure. Any other name, and the chart's own `data-*` names, are dropped.                                                                                                                                     |
-| `taskErrors`      | `readonly GanttTaskError[]`                                | `"[]"`                 | App-controlled messages; the chart never adds or clears entries.                                                                                                                                                                                                                                                                                  |
-| `tasks`           | `readonly GanttTask[]`                                     | Required               | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                                                                                                                                                                                                                        |
-| `timeScale`       | `GanttTimeScale` `'day' \| 'month' \| 'quarter' \| 'week'` | `"day"`                | What the timeline header counts. Bars can be dragged in `day` and `week`; in `month` and `quarter` a day is too narrow, and Edit dates is the path. The application renders the control that changes it.                                                                                                                                          |
-| `today`           | `CalendarDate`                                             | —                      | Optional today marker. Never computed with `new Date()`.                                                                                                                                                                                                                                                                                          |
+| Prop              | Type                                                       | Default  | Description                                                                                                                                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`         | `readonly ('dependencies' \| GanttColumn)[]`               | —        | The columns after Task and Dates, in order. `[]` shows none. Without `'dependencies'` that column is hidden from view, and still describes each row for screen readers.                                                                                                                                                                           |
+| `defaultExpanded` | `'all' \| readonly string[]`                               | —        | Initial expanded parents when `expanded` is omitted.                                                                                                                                                                                                                                                                                              |
+| `defaultSelected` | `readonly string[]`                                        | —        | Turns selection on without `selected` and sets the first selection. An empty array starts with none. Read once; no effect while `selected` is bound.                                                                                                                                                                                              |
+| `defaultSplit`    | `number`                                                   | —        | First width of the table when `split` is omitted. Without it, the table is as wide as its columns, up to 60 percent, and in a narrow chart as wide as the Task column.                                                                                                                                                                            |
+| `dependencies`    | `readonly GanttDependency[]`                               | —        | Links between tasks, rendered as supplied, including overlapping and dangling dependencies. A link whose `type` is unknown is left out.                                                                                                                                                                                                           |
+| `dir`             | `GanttDirection` `'ltr' \| 'rtl'`                          | —        | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                                                                                                                                                                                                             |
+| `expanded`        | `readonly string[]`                                        | —        | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                                                                                                                                                                                                                       |
+| `isNonWorkingDay` | `((date: CalendarDate) => boolean)`                        | —        | Whether a date is not worked. The chart shades these days in the `day` and `week` scales and counts the others in each span's details; dragging and **Edit dates** still accept every date. Pure and synchronous, with the same answers on the server and in the browser. Define it once: a new function on each render is asked again each time. |
+| `locale`          | `string`                                                   | —        | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                                                                                                                                                           |
+| `messages`        | `Partial<GanttMessages>`                                   | —        | Overrides for labels, descriptions, and announcements.                                                                                                                                                                                                                                                                                            |
+| `portalTo`        | `GhostPortalTarget`                                        | —        | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                  |
+| `range`           | `GanttRange`                                               | Required | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                                                                                                                                                              |
+| `rowWindow`       | `GanttRowWindow`                                           | —        | Mounts only the rows near the visible ones, for charts with hundreds of tasks or more. Pass what `useGhostGanttRowWindow()` returns, from the first render on. The chart needs a limited height.                                                                                                                                                  |
+| `selected`        | `readonly string[]`                                        | —        | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                                                                                                                                                                                                            |
+| `selectionMode`   | `GanttSelectionMode` `'multiple' \| 'single'`              | —        | Used only when `selected` is bound.                                                                                                                                                                                                                                                                                                               |
+| `split`           | `number`                                                   | —        | Controlled width of the table, in percent of the chart (`v-model:split`). 0 shows only the timeline and 100 only the table.                                                                                                                                                                                                                       |
+| `startDependency` | `((link: GanttDependencyDraft) => void)`                   | —        | Turns on handles beside each bar and milestone, from which people draw a link to another task. Called once for each link drawn; the chart keeps none, so add it to `dependencies`. The pressed task is always the predecessor. Also offer a form that adds a link, for people who cannot drag.                                                    |
+| `taskAttrs`       | `((task: GanttTask) => GanttTaskAttrs \| undefined)`       | —        | Adds a `class` and `data-*` attributes to each task's row and to its lane in the timeline, for application CSS. Called during render, on the server too, so it must be pure. Any other name, and the chart's own `data-*` names, are dropped.                                                                                                     |
+| `taskErrors`      | `readonly GanttTaskError[]`                                | —        | App-controlled messages; the chart never adds or clears entries.                                                                                                                                                                                                                                                                                  |
+| `tasks`           | `readonly GanttTask[]`                                     | Required | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                                                                                                                                                                                                                        |
+| `timeScale`       | `GanttTimeScale` `'day' \| 'month' \| 'quarter' \| 'week'` | —        | What the timeline header counts. Bars can be dragged in `day` and `week`; in `month` and `quarter` a day is too narrow, and Edit dates is the path. The application renders the control that changes it.                                                                                                                                          |
+| `today`           | `CalendarDate`                                             | —        | Optional today marker. Never computed with `new Date()`.                                                                                                                                                                                                                                                                                          |
 
 | Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `editRequest` | `GanttEditRequest` | Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object. |
+| `splitEnd`    | `number`           | The new width of the table in percent, once after each drag or key, to save it. Not after a canceled drag or a new window size.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 | Slot    | Slot props                                                                                                                                                                                               | Description                                                                                                   |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

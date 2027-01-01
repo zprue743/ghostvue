@@ -2,6 +2,7 @@ import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { ganttBar, ganttLane, ganttRow, ganttView } from '../support/gantt'
 import {
   expect,
   gotoPlaygroundSection,
@@ -21,20 +22,6 @@ const REFERENCE_DAY = 24
  * with touch, and assert requests, visible dates, announcements, focus, and
  * scroll positions.
  */
-
-function ganttRow(chart: Locator, title: string): Locator {
-  return chart.getByRole('row').filter({
-    has: chart.page().getByRole('rowheader', { name: title, exact: true }),
-  })
-}
-
-function timelineTarget(
-  chart: Locator,
-  title: string,
-  part: 'bar' | 'milestone' | 'start-edge' | 'finish-edge' = 'bar',
-): Locator {
-  return ganttRow(chart, title).locator(`[data-part="${part}"]`)
-}
 
 async function centerOf(target: Locator): Promise<{ x: number; y: number }> {
   await target.scrollIntoViewIfNeeded()
@@ -368,7 +355,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await expect(design).toBeFocused()
   })
 
-  test('narrow viewport: the named treegrid scrolls horizontally and the page does not', async ({
+  test('narrow viewport: the chart scrolls horizontally and the page does not', async ({
     page,
     playgroundUrl,
   }) => {
@@ -379,7 +366,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       'gantt/release-plan',
       'Release plan',
     )
-    const overflow = await chart.evaluate((element) => ({
+    const overflow = await ganttView(chart).evaluate((element) => ({
       chart: element.scrollWidth > element.clientWidth,
       page:
         document.documentElement.scrollWidth >
@@ -405,7 +392,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
     // Pressing does not move focus; activation does. Snapping rounds at half
     // a day: 1.4 columns preview one day, 2.6 preview three.
-    const bar = timelineTarget(chart, 'Design')
+    const bar = ganttBar(chart, 'Design')
     const start = await centerOf(bar)
     await page.mouse.move(start.x, start.y)
     await page.mouse.down()
@@ -433,7 +420,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     // Finish edge from June 6 to June 8, start edge from June 4 to June 2.
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Build', 'finish-edge'),
+      ganttBar(chart, 'Build', 'finish-edge'),
       2,
       REFERENCE_DAY,
     )
@@ -441,7 +428,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await page.mouse.up()
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Build', 'start-edge'),
+      ganttBar(chart, 'Build', 'start-edge'),
       -2,
       REFERENCE_DAY,
     )
@@ -450,7 +437,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     // A resize keeps at least one day.
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Build', 'start-edge'),
+      ganttBar(chart, 'Build', 'start-edge'),
       6,
       REFERENCE_DAY,
     )
@@ -465,7 +452,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
     // A click without movement focuses the row and proposes nothing.
     await outside.focus()
-    await timelineTarget(chart, 'Launch', 'milestone').click()
+    await ganttBar(chart, 'Launch', 'milestone').click()
     await expect(ganttRow(chart, 'Launch')).toBeFocused()
     await expect(requests).toHaveCount(3)
 
@@ -473,7 +460,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await section.getByRole('button', { name: 'Direction: ltr' }).click()
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Launch', 'milestone'),
+      ganttBar(chart, 'Launch', 'milestone'),
       -2,
       REFERENCE_DAY,
     )
@@ -498,6 +485,8 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         await section.getByRole('button', { name: 'Direction: ltr' }).click()
       }
       const docs = ganttRow(chart, 'Docs')
+      const lane = ganttLane(chart, 'Docs')
+      const bar = ganttBar(chart, 'Docs')
       await docs.scrollIntoViewIfNeeded()
       const cases = [
         { from: 14, to: 16, start: 14, finish: 16, name: '3 days' },
@@ -508,9 +497,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         { from: 7, to: 7.3, start: 7, finish: 7, name: '1 day' },
       ]
       for (const { from, to, start, finish, name } of cases) {
-        const timeline = await docs
-          .locator('[data-part="timeline"]')
-          .boundingBox()
+        const timeline = await lane.boundingBox()
         if (!timeline) throw new Error('Timeline is not rendered')
         // The middle of a day of June.
         const x = (day: number) =>
@@ -521,15 +508,14 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         await page.mouse.move(x(from), y)
         await page.mouse.down()
         await page.mouse.move(x(to), y, { steps: 8 })
-        await expect(
-          docs.locator('[data-part="bar"][data-state="previewing"]'),
-        ).toBeVisible()
+        await expect(bar).toBeVisible()
+        await expect(bar).toHaveAttribute('data-state', 'previewing')
         await expect(docs).toHaveAccessibleName(
           new RegExp(`^Docs June ${String(start)}.*${name}$`),
         )
         await expect(docs).toBeFocused()
         await page.mouse.up()
-        await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+        await expect(bar).toHaveCount(0)
         const drawn = `docs: schedule, 2027-06-${String(start).padStart(2, '0')} to 2027-06-${String(finish).padStart(2, '0')}`
         await expect(requests.last()).toHaveText(drawn)
 
@@ -550,14 +536,14 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       await expect(requests).toHaveCount(2 * cases.length)
 
       // A click proposes nothing, and Escape cancels.
-      await docs.locator('[data-part="timeline"]').click()
-      const start = await centerOf(docs.locator('[data-part="timeline"]'))
+      await lane.click()
+      const start = await centerOf(lane)
       await page.mouse.move(start.x, start.y)
       await page.mouse.down()
       await page.mouse.move(start.x + 40, start.y, { steps: 4 })
-      await expect(docs.locator('[data-part="bar"]')).toBeVisible()
+      await expect(bar).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+      await expect(bar).toHaveCount(0)
       await page.mouse.up()
       await expect(docs).toHaveAccessibleName('Docs Not scheduled')
       await expect(requests).toHaveCount(2 * cases.length)
@@ -590,7 +576,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         window.scrollTo(200, window.scrollY)
       })
 
-      const bar = timelineTarget(chart, 'Design')
+      const bar = ganttBar(chart, 'Design')
       const start = await pressAndDrag(page, bar, 2 * later, dayWidth)
       await scrollPage(3 * dayWidth * later)
       await expect(ganttRow(chart, 'Design')).toHaveAccessibleName(
@@ -605,7 +591,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
       await pressAndDrag(
         page,
-        timelineTarget(chart, 'Build', 'finish-edge'),
+        ganttBar(chart, 'Build', 'finish-edge'),
         later,
         dayWidth,
       )
@@ -627,7 +613,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
   }) => {
     const { chart, requests, status } = await openReference(page, playgroundUrl)
     const design = ganttRow(chart, 'Design')
-    const bar = timelineTarget(chart, 'Design')
+    const bar = ganttBar(chart, 'Design')
     await pressAndDrag(page, bar, 2, REFERENCE_DAY)
     await expect(bar).toHaveAttribute('data-state', 'previewing')
     await page.keyboard.press('Escape')
@@ -652,7 +638,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
     // The dates change: the drag cancels, announces, and the release emits nothing.
     await later('Move Build to June 5–7 in 3 s')
-    await pressAndDrag(page, timelineTarget(chart, 'Build'), 3, REFERENCE_DAY)
+    await pressAndDrag(page, ganttBar(chart, 'Build'), 3, REFERENCE_DAY)
     await expect(status).toHaveText(
       'Build changed to June 5 to June 7. Move canceled.',
       { timeout: 6000 },
@@ -666,10 +652,10 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
     // A rename and a reorder keep the drag on the same task.
     await later('Rename Build in 3 s')
-    await pressAndDrag(page, timelineTarget(chart, 'Build'), 1, REFERENCE_DAY)
+    await pressAndDrag(page, ganttBar(chart, 'Build'), 1, REFERENCE_DAY)
     const renamed = ganttRow(chart, 'Build and test')
     await expect(renamed).toBeVisible({ timeout: 6000 })
-    await expect(timelineTarget(chart, 'Build and test')).toHaveAttribute(
+    await expect(ganttBar(chart, 'Build and test')).toHaveAttribute(
       'data-state',
       'previewing',
     )
@@ -678,12 +664,12 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await section.getByRole('button', { name: 'Reset' }).click()
 
     await later('Move Build after Launch in 3 s')
-    await pressAndDrag(page, timelineTarget(chart, 'Build'), 1, REFERENCE_DAY)
+    await pressAndDrag(page, ganttBar(chart, 'Build'), 1, REFERENCE_DAY)
     await expect(chart.getByRole('rowheader')).toHaveText(
       ['Release', 'Design', 'Launch', 'Build', 'Docs'],
       { timeout: 6000 },
     )
-    await expect(timelineTarget(chart, 'Build')).toHaveAttribute(
+    await expect(ganttBar(chart, 'Build')).toHaveAttribute(
       'data-state',
       'previewing',
     )
@@ -698,7 +684,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
 
     // Removal: announced once, focus recovers to the next row.
     await later('Remove Design in 3 s')
-    await pressAndDrag(page, timelineTarget(chart, 'Design'), 2, REFERENCE_DAY)
+    await pressAndDrag(page, ganttBar(chart, 'Design'), 2, REFERENCE_DAY)
     await expect(status).toHaveText('Design is no longer shown.', {
       timeout: 6000,
     })
@@ -723,7 +709,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     // preview further, up to the end of the range.
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Design', 'finish-edge'),
+      ganttBar(chart, 'Design', 'finish-edge'),
       23,
       EXAMPLE_DAY,
     )
@@ -746,7 +732,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await expect(design).toBeFocused()
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Design', 'finish-edge'),
+      ganttBar(chart, 'Design', 'finish-edge'),
       1,
       EXAMPLE_DAY,
     )
@@ -765,7 +751,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     )
     await pressAndDrag(
       page,
-      timelineTarget(chart, 'Build', 'finish-edge'),
+      ganttBar(chart, 'Build', 'finish-edge'),
       2,
       REFERENCE_DAY,
     )
@@ -783,7 +769,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await expect(reject).toBeFocused()
     const build = ganttRow(chart, 'Build')
     await expect(build).toHaveAccessibleName('Build June 4 to June 6, 3 days')
-    await expect(timelineTarget(chart, 'Build', 'finish-edge')).toHaveCount(1)
+    await expect(ganttBar(chart, 'Build', 'finish-edge')).toHaveCount(1)
   })
 
   test('edge auto-scroll: the chart scrolls and the preview advances, the page never scrolls', async ({
@@ -798,12 +784,13 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       'Editable release plan',
     )
     const design = ganttRow(chart, 'Design')
-    const bar = timelineTarget(chart, 'Design')
+    const bar = ganttBar(chart, 'Design')
     const start = await centerOf(bar)
-    const box = await chart.boundingBox()
+    const view = ganttView(chart)
+    const box = await view.boundingBox()
     if (!box) throw new Error('No chart box')
     const page0 = await page.evaluate(() => [window.scrollX, window.scrollY])
-    const scrollLeft = () => chart.evaluate((element) => element.scrollLeft)
+    const scrollLeft = () => view.evaluate((element) => element.scrollLeft)
     const before = await scrollLeft()
 
     await page.mouse.move(start.x, start.y)
@@ -822,8 +809,11 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     )
     expect(previewOffset).toBeGreaterThan(pointerDays)
 
-    // Leaving the zone stops scrolling.
-    await page.mouse.move(box.x + box.width / 2 + 100, start.y, { steps: 4 })
+    // Leaving the zone stops scrolling. The table covers the start of the view.
+    const table = await chart.boundingBox()
+    if (!table) throw new Error('No table box')
+    const middle = (table.x + table.width + box.x + box.width) / 2
+    await page.mouse.move(middle, start.y, { steps: 4 })
     const stopped = await scrollLeft()
     await page.waitForTimeout(300)
     expect(await scrollLeft()).toBe(stopped)
@@ -862,14 +852,14 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       const { chart, requests } = await openReference(page, playgroundUrl)
       const touch = touchscreen(await page.context().newCDPSession(page))
       const design = ganttRow(chart, 'Design')
-      const bar = timelineTarget(chart, 'Design')
+      const bar = ganttBar(chart, 'Design')
 
       // A swipe before 500 ms: the page or the chart scrolls, nothing is proposed.
       const swipe = await centerOf(bar)
       const scrolled = () =>
         page.evaluate(() => {
           const grid = document.querySelector(
-            '[data-testid="gantt-reference"] [role="treegrid"]',
+            '[data-testid="gantt-reference"] [data-part="view"]',
           )
           return window.scrollY + (grid?.scrollTop ?? 0)
         })
@@ -907,7 +897,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         ['finish-edge', 2, 'build: change-finish, 2027-06-04 to 2027-06-08'],
         ['start-edge', -1, 'build: change-start, 2027-06-03 to 2027-06-06'],
       ] as const) {
-        const edge = await centerOf(timelineTarget(chart, 'Build', part))
+        const edge = await centerOf(ganttBar(chart, 'Build', part))
         await touch.start(edge.x, edge.y)
         await page.waitForTimeout(650)
         for (let step = 1; step <= 4; step += 1) {
@@ -938,8 +928,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     }) => {
       const { chart, requests } = await openReference(page, playgroundUrl)
       const touch = touchscreen(await page.context().newCDPSession(page))
-      const docs = ganttRow(chart, 'Docs')
-      const timeline = docs.locator('[data-part="timeline"]')
+      const timeline = ganttLane(chart, 'Docs')
       const press = await centerOf(timeline)
 
       await touch.start(press.x, press.y)
@@ -957,7 +946,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
         await touch.end()
       }
       await page.waitForTimeout(650)
-      await expect(docs.locator('[data-part="bar"]')).toHaveCount(0)
+      await expect(ganttBar(chart, 'Docs')).toHaveCount(0)
       await expect(requests).toHaveCount(0)
 
       const box = await timeline.boundingBox()
@@ -966,7 +955,7 @@ test.describe('GhostGantt @component:GhostGantt', () => {
       const day = Math.floor((hold.x - box.x) / REFERENCE_DAY) + 1
       await touch.start(hold.x, hold.y)
       await page.waitForTimeout(650)
-      await expect(docs.locator('[data-part="bar"]')).toHaveAttribute(
+      await expect(ganttBar(chart, 'Docs')).toHaveAttribute(
         'data-state',
         'previewing',
       )

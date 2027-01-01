@@ -113,7 +113,7 @@ export function sheetDayWidth(
   )
 }
 
-/** Rows that fit under the caption and header; the 2 is the treegrid's borders. */
+/** Rows that fit under the caption and header; the 2 is the chart's borders. */
 export function rowsPerPage(
   pageHeight: number,
   caption: number,
@@ -685,11 +685,11 @@ ${hideDays}`
 
 /*
  * Twelve rows scroll on screen. Like the header, they fit two lines of text.
- * The cap is scoped to screen: in print the treegrid no longer scrolls, so a
- * cap there would cut every row past it.
+ * The cap is scoped to screen: in print the chart no longer scrolls, so with a
+ * cap its rows would cover what follows it.
  */
 @media screen {
-  .gantt-print-demo__chart > [data-part='treegrid'] {
+  .gantt-print-demo__chart {
     max-block-size: calc(
       13 * (2.25rem + 2 * var(--ghost-space-inset-xs)) + 2px
     );

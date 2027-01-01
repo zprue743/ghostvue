@@ -77,7 +77,7 @@ export interface LongListHost {
   keyTarget?: string
   /** Key that makes the last item active. */
   lastKey: string
-  /** Selector of a control outside the component, the next one after it. */
+  /** Selector of a control outside the list, the next one after it. */
   outside: string
 }
 
@@ -315,7 +315,8 @@ export function focusInPlace(locator: Locator): Promise<void> {
 /** Brings focus to the active item, or to the element that names it. */
 async function enter(page: Page, host: Selectors): Promise<void> {
   await focusInPlace(
-    page.locator(host.keyTarget ?? `${host.viewport} [tabindex="0"]`),
+    // The first one: a control of the component may follow the list.
+    page.locator(host.keyTarget ?? `${host.viewport} [tabindex="0"]`).first(),
   )
 }
 
@@ -639,7 +640,7 @@ function testRovingFocus(
     const { visible } = await readList(page, host)
     const key = visible[1]?.key ?? ''
     const item = page.locator(
-      `${host.viewport} [${host.keyAttribute}="${key}"]`,
+      `${host.viewport} ${host.item}[${host.keyAttribute}="${key}"]`,
     )
     await focusInPlace(host.stop ? item.locator(host.stop).first() : item)
     expect(await activeKey(page)).toBe(key)

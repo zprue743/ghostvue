@@ -1,0 +1,40 @@
+import type { Locator } from '@playwright/test'
+
+/*
+ * A GhostGantt has two sides in one scrolling view: the treegrid, and the
+ * timeline with a lane for each row. These find the rest of a chart from its
+ * treegrid, which is what a test gets by role and name.
+ */
+
+/** The element of the whole chart. */
+export const ganttRoot = (treegrid: Locator): Locator =>
+  treegrid.locator('xpath=ancestor-or-self::*[@data-ghost-gantt][1]')
+
+/** What scrolls: both sides of the chart. */
+export const ganttView = (treegrid: Locator): Locator =>
+  treegrid.locator('xpath=ancestor-or-self::*[@data-part="view"][1]')
+
+/** The width of each day is a share of its width. */
+export const ganttPlot = (treegrid: Locator): Locator =>
+  ganttView(treegrid).locator('[data-part="plot"]')
+
+export const ganttRow = (treegrid: Locator, title: string): Locator =>
+  treegrid.getByRole('row').filter({
+    has: treegrid.page().getByRole('rowheader', { name: title, exact: true }),
+  })
+
+/** The lane beside a row, by the place among its siblings that both share. */
+export function ganttLane(treegrid: Locator, title: string): Locator {
+  const row = `ancestor::*[@data-part="view"][1]//*[@data-part="row"][.//*[@role="rowheader"][normalize-space(.)="${title}"]]`
+  return ganttView(treegrid).locator(
+    // The header comes before the rows.
+    `xpath=.//*[@data-part="lane"][count(preceding-sibling::*) + 1 = count(${row}/preceding-sibling::*)]`,
+  )
+}
+
+/** The bar of a row, or another part of its lane. */
+export const ganttBar = (
+  treegrid: Locator,
+  title: string,
+  part = 'bar',
+): Locator => ganttLane(treegrid, title).locator(`[data-part="${part}"]`)

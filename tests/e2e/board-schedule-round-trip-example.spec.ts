@@ -87,6 +87,10 @@ async function selectAndShow(
   }
   await expect(target).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Tab')
+  await expect(
+    scope.getByRole('separator', { name: 'Table width' }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(button(scope, 'Show on board')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(board(scope)).toBeVisible()
@@ -247,6 +251,7 @@ test.describe('Schedule to board round trip example @component:GhostBoard @compo
     )
 
     // A new visit starts without the expired reveal.
+    await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     await expect(button(preview, 'Show on board')).toBeFocused()
     await page.keyboard.press('Enter')

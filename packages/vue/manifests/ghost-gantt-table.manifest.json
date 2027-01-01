@@ -1,0 +1,454 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttTable",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The table of a Gantt chart: a treegrid with a row for each task, its title, its dates, the columns of the application and its dependencies. It carries all text and all keys of the chart, so an arrangement always needs it. To show only the chart, set split to 0.",
+  "summary": "The task table of a Gantt chart, with its text and keys.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "cell",
+      "receivesBindings": true,
+      "bindingType": "GanttCellSlotProps",
+      "props": [
+        {
+          "name": "column",
+          "type": "GanttColumn",
+          "description": "The entry of `columns` that this cell belongs to."
+        },
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "description": "Message of this task's `taskErrors` entry, if any."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean | undefined",
+          "description": "Expansion of a parent row; `undefined` for a leaf."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "1-based hierarchy level."
+        },
+        {
+          "name": "preview",
+          "type": "GanttScheduledDates | undefined",
+          "description": "Preview dates while this task is being edited by a gesture."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "description": "Selection state; `undefined` without `selected` or `defaultSelected`."
+        },
+        {
+          "name": "task",
+          "type": "GanttTask",
+          "description": "The app-owned task for this row. Read by reference; never cloned or mutated."
+        }
+      ],
+      "description": "Content of a cell of an application column. Must not contain focusable content. Default: `column.text(task)`."
+    },
+    {
+      "name": "empty",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Content of the empty chart."
+    },
+    {
+      "name": "task",
+      "receivesBindings": true,
+      "bindingType": "GanttTaskSlotProps",
+      "props": [
+        {
+          "name": "error",
+          "type": "string | undefined",
+          "description": "Message of this task's `taskErrors` entry, if any."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean | undefined",
+          "description": "Expansion of a parent row; `undefined` for a leaf."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "1-based hierarchy level."
+        },
+        {
+          "name": "preview",
+          "type": "GanttScheduledDates | undefined",
+          "description": "Preview dates while this task is being edited by a gesture."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "description": "Selection state; `undefined` without `selected` or `defaultSelected`."
+        },
+        {
+          "name": "task",
+          "type": "GanttTask",
+          "description": "The app-owned task for this row. Read by reference; never cloned or mutated."
+        }
+      ],
+      "description": "Title cell content. Must render text; the row's name is read from it. Default: `task.title`."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST050",
+    "GHOST084"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "treegrid",
+        "description": "The table: the named role=\"treegrid\" element with all text of the chart. A stylesheet keeps it at the start of the view while the timeline scrolls. Every other fallthrough attribute lands here."
+      },
+      {
+        "name": "header",
+        "description": "The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days."
+      },
+      {
+        "name": "row",
+        "description": "A task row (role=\"row\") and the roving focus target. It also carries the class and data-* attributes from taskAttrs."
+      },
+      {
+        "name": "title",
+        "description": "The Task cell (role=\"rowheader\") and its column header. Holds the task slot."
+      },
+      {
+        "name": "toggle",
+        "description": "Pointer-only, aria-hidden expand and collapse control in a parent row's Task cell."
+      },
+      {
+        "name": "dates",
+        "description": "The Dates cell: dates text, the Edit dates button, and any error."
+      },
+      {
+        "name": "details",
+        "description": "In the Dates cell: working days, progress and baseline as text, read first in the row's description. Absent for a task that has none of them. Hide it visually, or give rows room for it."
+      },
+      {
+        "name": "edit-button",
+        "description": "Native Edit dates button (tabindex=\"-1\") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
+        "name": "dependencies",
+        "description": "The Dependencies cell, which describes the row, and its column header. When columns leaves it out, both come last and are visually hidden."
+      },
+      {
+        "name": "cell",
+        "description": "A cell of an application column from columns, and its column header, with data-column-id. Holds the cell slot."
+      },
+      {
+        "name": "error",
+        "description": "A visible taskErrors message, in the row's Dates cell and in the editor."
+      },
+      {
+        "name": "empty",
+        "description": "The cell holding the empty slot when there are no tasks."
+      },
+      {
+        "name": "table-scrollbar",
+        "description": "Below the table while its columns are wider than its side of the chart: a scrollbar that moves every column but Task. aria-hidden and no Tab stop, because focus brings a cell into view."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-table-offset",
+        "description": "Set on the treegrid: how far the columns beside Task are scrolled, as a length to move them by."
+      },
+      {
+        "name": "--ghost-gantt-columns",
+        "description": "Set on the treegrid when there are application columns: how many."
+      },
+      {
+        "name": "--ghost-gantt-dependencies",
+        "description": "Set to 0 on the treegrid when columns leaves out Dependencies. Unset otherwise, so read it with a fallback of 1."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-kind",
+        "values": [
+          "span",
+          "milestone",
+          "unscheduled"
+        ],
+        "description": "On rows, lanes, bars, milestones, and baselines: the schedule kind that renders."
+      },
+      {
+        "name": "data-level",
+        "values": [
+          "1",
+          "2",
+          "3"
+        ],
+        "description": "On rows and lanes: the 1-based hierarchy level (any positive integer)."
+      },
+      {
+        "name": "data-expanded",
+        "values": [],
+        "description": "Present on expanded parent rows, their lanes and their toggle."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on selected rows and their lanes, with selected or defaultSelected."
+      },
+      {
+        "name": "data-editable",
+        "values": [],
+        "description": "Present on editable rows, lanes, bars, and milestones."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "Present on rows and lanes with a taskErrors entry."
+      },
+      {
+        "name": "data-gantt-hover",
+        "values": [],
+        "description": "Present on the row and the lane under the pointer, because :hover reaches only one of them."
+      },
+      {
+        "name": "data-gantt-focus",
+        "values": [],
+        "description": "Present on the row and the lane with visible keyboard focus, so that a ring can go around both."
+      },
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On a cell and column header of an application column: the column's id."
+      },
+      {
+        "name": "data-link-target",
+        "values": [
+          "start",
+          "finish"
+        ],
+        "description": "On the row and lane under the pointer while a link is drawn: the end of its task that the link would join."
+      },
+      {
+        "name": "data-virtual-spacer",
+        "values": [],
+        "description": "With rowWindow: on the hidden blocks between the rows and between the lanes, which stand in for those that are not mounted. Do not size or space them."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "treegrid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/",
+    "keyboard": {
+      "Tab": "Focuses the remembered row, or the first visible row on first entry, or the named empty chart. From a row, leaves the table.",
+      "Shift+Tab": "Same entry target as Tab; leaves the table backward.",
+      "ArrowDown": "Next visible row. No wrap.",
+      "ArrowUp": "Previous visible row. No wrap.",
+      "Home": "First visible row.",
+      "End": "Last visible row.",
+      "Ctrl+Home": "First visible row.",
+      "Ctrl+End": "Last visible row.",
+      "PageDown": "Forward by the number of fully visible rows (at least one), stopping at the last row.",
+      "PageUp": "Backward by the number of fully visible rows (at least one), stopping at the first row.",
+      "ArrowRight": "LTR: expands a collapsed parent, or moves to the first child of an expanded parent; nothing on a leaf. Swapped with ArrowLeft in RTL.",
+      "ArrowLeft": "LTR: collapses an expanded parent, or moves from a child to its parent row; nothing on a root leaf or collapsed root. Swapped with ArrowRight in RTL.",
+      "Enter": "On an editable row, opens the Edit dates dialog with focus in its first field. Otherwise nothing.",
+      "F2": "Same as Enter.",
+      "Space": "When selected is bound: selects the row in single mode, toggles it in multiple mode. Otherwise nothing.",
+      "Escape": "During an active drag of a bar or an edge: cancels it (default-prevented). In the Edit dates dialog: closes it without emitting and returns focus to the row. Otherwise not handled on a row, so an enclosing dialog may close."
+    },
+    "requiredAriaAttributes": [
+      "aria-level",
+      "aria-setsize",
+      "aria-posinset",
+      "aria-expanded",
+      "aria-selected",
+      "aria-readonly"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › selection: Space selects the focused row and arrows never change selection",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › hierarchy keys: ArrowRight and ArrowLeft expand, collapse, and move in LTR and RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › hierarchy keys: ArrowRight and ArrowLeft expand, collapse, and move in LTR and RTL",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › rejected edit: authoritative dates, visible and announced reason, retry available",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "F2": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › selection: Space selects the focused row and arrows never change selection",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › rejected edit: authoritative dates, visible and announced reason, retry available",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Escape cancels a drag without emitting, and is not handled otherwise",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/own-bars"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

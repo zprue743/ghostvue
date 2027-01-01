@@ -47,6 +47,7 @@ import {
   recoveryTarget,
   resolveGanttMessages,
   snapDayOffset,
+  timelineLabels,
   visibleGanttRows,
   type GanttBarLayout,
   type GanttConnectorLayout,
@@ -77,9 +78,13 @@ import { useControllableState } from './use-controllable-state'
 import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
 
 /*
- * Internal state, focus, and keyboard layer behind GhostGantt
- * (docs/components/gantt-spec.md). Not exported (D8): only the component
- * and its types are public.
+ * Internal state, focus, and keyboard layer behind GhostGanttRoot and its parts
+ * (docs/components/gantt-spec.md). Not exported (D8): the public way in is
+ * `useGhostGantt`.
+ *
+ * The chart is one scroll surface, the view. In it are the treegrid, which holds
+ * all text and the focus, and the timeline, which holds a lane for each row with
+ * its bar. Rows and lanes are mounted from the same list and have the same height.
  *
  * Interaction states (spec "State model"): navigation, editing one task ID
  * in the Edit dates dialog, or a pointer or touch gesture (pending or
@@ -225,32 +230,34 @@ const isSticky = (element: Element) =>
   getComputedStyle(element).position === 'sticky'
 
 /*
- * The visible timeline, in client coordinates: the treegrid's padding box
- * minus the sticky task-list cells that cover its inline-start side. Read
- * at activation and then moved with the treegrid (`screen-shift.ts`); the
- * sticky cells do not move while the chart scrolls horizontally. A gesture on
- * dates uses only the left and right edges (`axis: 'x'`).
+ * The visible timeline, in client coordinates: the view's padding box minus the
+ * sticky table, which covers its inline-start side, and the header. Read at
+ * activation and then moved with the view (`screen-shift.ts`); the table does not
+ * move while the chart scrolls horizontally. A gesture on dates uses only the
+ * left and right edges (`axis: 'x'`).
  */
 function measureTimelineZone(
-  container: HTMLElement,
+  view: HTMLElement,
+  table: HTMLElement | null,
   direction: GanttDirection,
 ): PointerDragZone {
-  const box = container.getBoundingClientRect()
-  let left = box.left + container.clientLeft
-  let right = left + container.clientWidth
-  let top = box.top + container.clientTop
-  const bottom = top + container.clientHeight
-  const header = findHeader(container)
+  const box = view.getBoundingClientRect()
+  let left = box.left + view.clientLeft
+  let right = left + view.clientWidth
+  let top = box.top + view.clientTop
+  const bottom = top + view.clientHeight
+  const header = findHeader(table)
   if (header && isSticky(header)) top = header.getBoundingClientRect().bottom
-  for (const cell of Array.from(header?.children ?? [])) {
-    if (cell.getAttribute('data-part') === 'timeline') continue
-    if (!isSticky(cell)) continue
-    const rect = cell.getBoundingClientRect()
+  if (table && isSticky(table)) {
+    const rect = table.getBoundingClientRect()
     if (direction === 'ltr') left = Math.max(left, rect.right)
     else right = Math.min(right, rect.left)
   }
   return { left, right, top, bottom }
 }
+
+/** Room for the edge of a bar between it and the table when it is revealed. */
+const REVEAL_SPACE = 24
 
 export function useGanttController(options: GanttControllerOptions) {
   const messages = computed(() => resolveGanttMessages(options.messages()))
@@ -312,6 +319,20 @@ export function useGanttController(options: GanttControllerOptions) {
   const hierarchyIndex = computed(() => {
     const map = new Map<GanttTaskId, number>()
     hierarchy.value.rows.forEach((entry, index) => map.set(entry.id, index))
+    return map
+  })
+  /** "1.2" for the second child of the first task. */
+  const numbers = computed(() => {
+    const map = new Map<GanttTaskId, string>()
+    for (const { id, parentId, posInSet } of hierarchy.value.rows) {
+      const parent = parentId === null ? undefined : map.get(parentId)
+      map.set(
+        id,
+        parent === undefined
+          ? String(posInSet)
+          : `${parent}.${String(posInSet)}`,
+      )
+    }
     return map
   })
 
@@ -392,6 +413,15 @@ export function useGanttController(options: GanttControllerOptions) {
     ),
   )
   const hasTimeline = computed(() => isValidGanttRange(options.range()))
+  /** The two rows of the timeline's header. */
+  const units = computed(() =>
+    timelineLabels(
+      options.range(),
+      options.timeScale(),
+      options.locale(),
+      messages.value.quarter,
+    ),
+  )
 
   /* The last entry per task wins, so `[...others, entry]` updates replace. */
   const errorsByTask = computed(() => {
@@ -596,12 +626,25 @@ export function useGanttController(options: GanttControllerOptions) {
 
   // ---- Element registry -------------------------------------------------------------
 
-  let treegridElement: HTMLElement | null = null
+  /** The element that scrolls. */
+  const viewElement = shallowRef<HTMLElement | null>(null)
+  const treegridElement = shallowRef<HTMLElement | null>(null)
+  /** As wide as the days of the range, and no wider. */
+  const plotElement = shallowRef<HTMLElement | null>(null)
   const rowElements = new Map<GanttTaskId, HTMLElement>()
+  const laneElements = new Map<GanttTaskId, HTMLElement>()
   const barElements = new Map<GanttTaskId, HTMLElement>()
+  /** The task of a row or lane. */
+  const owners = new WeakMap<Element, GanttTaskId>()
 
+  const viewRef: ElementRef = (value) => {
+    viewElement.value = toElement(value)
+  }
   const treegridRef: ElementRef = (value) => {
-    treegridElement = toElement(value)
+    treegridElement.value = toElement(value)
+  }
+  const plotRef: ElementRef = (value) => {
+    plotElement.value = toElement(value)
   }
 
   /*
@@ -634,8 +677,74 @@ export function useGanttController(options: GanttControllerOptions) {
   }
   const rowRef = registry(rowElements, (id, element) => {
     virtual?.setElement(id, element)
+    adopt(id, element)
   })
+  const laneRef = registry(laneElements, adopt)
   const barRef = registry(barElements)
+
+  // ---- A row and its lane as one -----------------------------------------------------
+
+  /*
+   * A row and its lane are two elements, so `:hover` and `:focus-visible` of one
+   * say nothing about the other. Both marks are on both elements. They are
+   * written to the elements and are not state: rendering all rows each time the
+   * pointer crosses a row is slow.
+   */
+  const marked = new Map<string, GanttTaskId>()
+
+  function adopt(id: GanttTaskId, element: HTMLElement | null): void {
+    if (!element) return
+    owners.set(element, id)
+    for (const [name, owner] of marked) {
+      if (owner === id) element.setAttribute(name, '')
+    }
+  }
+
+  function mark(
+    name: 'data-gantt-hover' | 'data-gantt-focus',
+    id: GanttTaskId | undefined,
+  ): void {
+    const previous = marked.get(name)
+    if (previous === id) return
+    for (const elements of [rowElements, laneElements]) {
+      if (previous !== undefined) elements.get(previous)?.removeAttribute(name)
+      if (id !== undefined) elements.get(id)?.setAttribute(name, '')
+    }
+    if (id === undefined) marked.delete(name)
+    else marked.set(name, id)
+  }
+
+  /** The task whose row or lane an event happened in. */
+  function ownerOf(target: EventTarget | null): GanttTaskId | undefined {
+    let element = target instanceof Element ? target : null
+    while (element && element !== viewElement.value) {
+      const id = owners.get(element)
+      if (id !== undefined) return id
+      element = element.parentElement
+    }
+    return undefined
+  }
+
+  const onViewPointerover = (event: PointerEvent) => {
+    mark('data-gantt-hover', ownerOf(event.target))
+  }
+  const onViewPointerleave = () => {
+    mark('data-gantt-hover', undefined)
+  }
+  /* Also after a key: it can turn a focus that came from the pointer visible. */
+  const onViewFocus = () => {
+    const focused = activeDocument()?.activeElement
+    mark(
+      'data-gantt-focus',
+      focused?.getAttribute('role') === 'row' &&
+        focused.matches(':focus-visible')
+        ? owners.get(focused)
+        : undefined,
+    )
+  }
+  const onViewFocusout = () => {
+    mark('data-gantt-focus', undefined)
+  }
 
   // ---- Navigation and focus ----------------------------------------------------------
 
@@ -664,7 +773,7 @@ export function useGanttController(options: GanttControllerOptions) {
     getStandIn: (id) =>
       hiddenInAncestor(hierarchy.value, expandedSet.value, id)?.id,
     getInset() {
-      const header = findHeader(treegridElement)
+      const header = findHeader(treegridElement.value)
       return header && isSticky(header) ? header.offsetHeight : 0
     },
   })
@@ -710,7 +819,7 @@ export function useGanttController(options: GanttControllerOptions) {
   function moveFocusTo(id: GanttTaskId | null, reveals = true): void {
     if (id === null) {
       activeId.value = null
-      treegridElement?.focus({ preventScroll: true })
+      treegridElement.value?.focus({ preventScroll: true })
       return
     }
     activeId.value = id
@@ -725,7 +834,30 @@ export function useGanttController(options: GanttControllerOptions) {
     if (gesture.value?.phase === 'active') return
     // Reveal: the row vertically, then the start of its bar (spec "Reveal").
     scrollNearest(row.querySelector<HTMLElement>('[data-part="title"]') ?? row)
-    scrollNearest(barElements.get(id))
+    revealBar(id)
+  }
+
+  /*
+   * The browser takes a bar under the sticky table for visible, and
+   * `scroll-padding` for the table would also move the chart for the focused row,
+   * which is in the table.
+   */
+  function revealBar(id: GanttTaskId): void {
+    const view = viewElement.value
+    const bar = barElements.get(id)
+    if (!view || !bar) return
+    scrollNearest(bar)
+    const direction = readDirection()
+    const zone = measureTimelineZone(view, treegridElement.value, direction)
+    const box = bar.getBoundingClientRect()
+    const [covered, rest] =
+      direction === 'rtl'
+        ? [box.right - zone.right, box.left - zone.left]
+        : [zone.left - box.left, zone.right - box.right]
+    // A bar that fills the visible timeline stays as it is.
+    if (covered <= 0 || rest < 0 || typeof view.scrollBy !== 'function') return
+    const distance = covered + REVEAL_SPACE
+    view.scrollBy({ left: direction === 'rtl' ? distance : -distance })
   }
 
   /* The active row is always mounted, so the next render brings it. */
@@ -742,16 +874,16 @@ export function useGanttController(options: GanttControllerOptions) {
 
   function readDirection(): GanttDirection {
     // Read at keypress only, so hydration never depends on layout.
-    return resolveTextDirection(treegridElement, options.dir())
+    return resolveTextDirection(treegridElement.value, options.dir())
   }
 
-  /* Rows fully visible in the treegrid and every clipping ancestor. */
+  /* Rows fully visible in the view and every clipping ancestor. */
   function measurePageStep(): number {
     const doc = activeDocument()
-    if (!treegridElement || !doc) return 1
+    if (!treegridElement.value || !doc) return 1
     const clips: DataGridVerticalRange[] = []
     for (
-      let element: Element | null = treegridElement;
+      let element: Element | null = treegridElement.value;
       element && element !== doc.body && element !== doc.documentElement;
       element = element.parentElement
     ) {
@@ -763,7 +895,7 @@ export function useGanttController(options: GanttControllerOptions) {
       clips,
     )
     // Sticky header rows cover the top of the scrollport.
-    const header = findHeader(treegridElement)
+    const header = findHeader(treegridElement.value)
     if (header) {
       const box = header.getBoundingClientRect()
       if (box.bottom > visible.top && box.top <= visible.top) {
@@ -869,7 +1001,7 @@ export function useGanttController(options: GanttControllerOptions) {
   function focusTask(id: GanttTaskId): boolean {
     if (!visibleIndex.value.has(id)) return false
     // With a window, a row may have to mount first.
-    if (!rowElements.has(id) && !(usedWindow.value && treegridElement)) {
+    if (!rowElements.has(id) && !(usedWindow.value && treegridElement.value)) {
       return false
     }
     moveFocusTo(id)
@@ -945,7 +1077,7 @@ export function useGanttController(options: GanttControllerOptions) {
   /** Element the dialog restores focus to on close. */
   function editorReturnElement(): HTMLElement | null {
     return editorReturnId === null
-      ? treegridElement
+      ? treegridElement.value
       : (rowElements.get(editorReturnId) ?? null)
   }
 
@@ -1022,7 +1154,7 @@ export function useGanttController(options: GanttControllerOptions) {
   // ---- Gestures ---------------------------------------------------------------------------
 
   let session: PointerDragSession | null = null
-  /** The treegrid's movement on screen; set only while a gesture is active. */
+  /** The view's movement on screen; set only while a gesture is active. */
   let shift: ScreenShift | null = null
 
   const gestureAllowed = (
@@ -1035,14 +1167,11 @@ export function useGanttController(options: GanttControllerOptions) {
         ? targets.start
         : targets.finish
 
-  /* The row's rendered timeline, read at activation. */
-  const measureRowTimeline = (id: GanttTaskId) =>
-    rowElements
-      .get(id)
-      ?.querySelector(':scope > [data-part="timeline"]')
-      ?.getBoundingClientRect()
+  /* The days of the range in the task's lane, read at activation. */
+  const measureLane = (id: GanttTaskId) =>
+    laneElements.get(id)?.getBoundingClientRect()
 
-  /** Where `clientX` is in a row's timeline, in day columns from `range.start`. */
+  /** Where `clientX` is in a lane, in day columns from `range.start`. */
   const dayColumnAt = (
     clientX: number,
     box: DOMRect,
@@ -1098,7 +1227,7 @@ export function useGanttController(options: GanttControllerOptions) {
   /** What a gesture does with the pointer; `startGesture` does the rest. */
   interface GestureHandlers {
     readonly axis: 'x' | 'both'
-    /** At activation, with the row's timeline on screen: what to add to the state. */
+    /** At activation, with the lane on screen: what to add to the state. */
     readonly activate: (box: DOMRect) => Partial<GanttGestureState>
     /** At activation, then for each change of the pointer or of a scroll position. */
     readonly follow: (point: PointerDragPoint) => void
@@ -1118,7 +1247,7 @@ export function useGanttController(options: GanttControllerOptions) {
     direction: GanttDirection,
     handlers: GestureHandlers,
   ): void {
-    const container = treegridElement
+    const container = viewElement.value
     if (!container) return
     // A pending press whose release never arrived is replaced.
     cancelGesture()
@@ -1150,11 +1279,11 @@ export function useGanttController(options: GanttControllerOptions) {
       container,
       axis: handlers.axis,
       canActivate: () => {
-        const box = measureRowTimeline(pressed.taskId)
+        const box = measureLane(pressed.taskId)
         // Nothing to snap to (for example a hidden or unstyled timeline).
         if (!box || !(box.width > 0)) return false
         added = handlers.activate(box)
-        zone = measureTimelineZone(container, direction)
+        zone = measureTimelineZone(container, treegridElement.value, direction)
         shift = followScreenShift(container, () => {
           follow(last)
         })
@@ -1202,7 +1331,7 @@ export function useGanttController(options: GanttControllerOptions) {
 
   /**
    * Primary press on a gesture target: the body (`move`), an edge, or the empty
-   * timeline cell of a task without dates (`move` too, which is also how its
+   * lane of a task without dates (`move` too, which is also how its
    * cancellation is announced).
    */
   function onGesturePointerDown(
@@ -1314,17 +1443,17 @@ export function useGanttController(options: GanttControllerOptions) {
     placeLinkEnd()
   }
 
-  /* The task whose row is at a point on screen, under anything drawn over it. */
-  function rowAt(x: number, y: number): GanttTaskId | undefined {
-    // The header covers rows that are scrolled under it, so the first row wins.
-    const hit = treegridElement?.ownerDocument
-      .elementsFromPoint(x, y)
-      .find(
-        (element) =>
-          element.parentElement === treegridElement &&
-          element.getAttribute('role') === 'row',
-      )
-    for (const [id, element] of rowElements) if (element === hit) return id
+  /* The task whose row or lane is at a point, under anything drawn over it. */
+  function taskAt(x: number, y: number): GanttTaskId | undefined {
+    for (const element of viewElement.value?.ownerDocument.elementsFromPoint(
+      x,
+      y,
+    ) ?? []) {
+      // The header covers rows that are scrolled under it.
+      if (element.matches('[data-part="header"]')) return undefined
+      const id = owners.get(element)
+      if (id !== undefined) return id
+    }
     return undefined
   }
 
@@ -1338,10 +1467,9 @@ export function useGanttController(options: GanttControllerOptions) {
     if (!canPress(event) || !task) return
     const direction = readDirection()
     const follow = ({ clientX, clientY }: PointerDragPoint) => {
-      const box = measureRowTimeline(id)
-      const row = rowElements.get(id)?.getBoundingClientRect()
+      const box = measureLane(id)
       const index = visibleIndex.value.get(id)
-      if (!box || !row || index === undefined) return
+      if (!box || index === undefined) return
       const range = options.range()
       const day = dayColumnAt(clientX, box, direction)
       // Kept on the chart, or the line would make it longer and scroll for ever.
@@ -1349,13 +1477,13 @@ export function useGanttController(options: GanttControllerOptions) {
         day: clamp(day, 0, rangeDays(range)),
         row:
           clamp(
-            index + (clientY - row.top) / row.height,
+            index + (clientY - box.top) / box.height,
             0,
             visibleRows.value.length,
           ) - 0.5,
       }
       placeLinkEnd()
-      const over = rowAt(clientX, clientY)
+      const over = taskAt(clientX, clientY)
       const target =
         over !== undefined && over !== id
           ? hierarchy.value.byId.get(over)
@@ -1418,27 +1546,29 @@ export function useGanttController(options: GanttControllerOptions) {
 
   // ---- Time scale ---------------------------------------------------------------------------
 
-  /* Where a day of a range is drawn, from the treegrid's left edge. */
+  /* Where a day of a range is drawn, from the view's left edge. */
   function measureTimeline(range: GanttRange) {
-    const container = treegridElement
-    const header = container?.querySelector(
-      ':scope > [data-part="header"] > [data-part="timeline"]',
-    )
+    const container = viewElement.value
+    const plot = plotElement.value
     const days = rangeDays(range)
-    if (!container || !header || days === 0) return undefined
-    const box = header.getBoundingClientRect()
+    if (!container || !plot || days === 0) return undefined
+    const box = plot.getBoundingClientRect()
     const dayWidth = box.width / days
     if (!(dayWidth > 0)) return undefined
     const rtl = readDirection() === 'rtl'
     const from = container.getBoundingClientRect().left
     const start = (rtl ? box.right : box.left) - from
     const step = rtl ? -dayWidth : dayWidth
-    const zone = measureTimelineZone(container, rtl ? 'rtl' : 'ltr')
+    const zone = measureTimelineZone(
+      container,
+      treegridElement.value,
+      rtl ? 'rtl' : 'ltr',
+    )
     return {
       container,
       xOf: (day: number) => start + day * step,
       dayAt: (x: number) => (x - start) / step,
-      /* The visible part of the timeline, beside the task list. */
+      /* The visible part of the timeline, beside the table. */
       left: Math.max(zone.left, box.left) - from,
       right: Math.min(zone.right, box.right) - from,
     }
@@ -1513,7 +1643,7 @@ export function useGanttController(options: GanttControllerOptions) {
       const effect = animation.effect as KeyframeEffect | null
       if (
         'transitionProperty' in animation &&
-        effect?.target?.parentElement?.matches('[data-part="timeline"]')
+        effect?.target?.parentElement?.matches('[data-part="lane"]')
       ) {
         animation.finish()
       }
@@ -1717,7 +1847,7 @@ export function useGanttController(options: GanttControllerOptions) {
       if (
         first &&
         previousRows.length === 0 &&
-        activeDocument()?.activeElement === treegridElement
+        activeDocument()?.activeElement === treegridElement.value
       ) {
         // The empty chart held the focus until there was a row to take it.
         void nextTick(() => {
@@ -1816,8 +1946,10 @@ export function useGanttController(options: GanttControllerOptions) {
     usedWindow,
     lateWindow,
     hierarchyIndex,
+    numbers,
     mountedConnectors,
     hasTimeline,
+    units,
     statusMessage,
     tabTargetId,
     editor,
@@ -1846,9 +1978,22 @@ export function useGanttController(options: GanttControllerOptions) {
     getGestureStyle,
     isPreviewing,
     getSlotProps,
+    viewElement,
+    viewRef,
+    treegridElement,
     treegridRef,
+    plotElement,
+    plotRef,
     rowRef,
+    laneRef,
     barRef,
+    onViewPointerover,
+    onViewPointerleave,
+    onViewFocus,
+    onViewFocusout,
+    readDirection,
+    selectedIds,
+    moveFocusTo,
     onRowKeydown,
     onRowFocus,
     onToggleClick,

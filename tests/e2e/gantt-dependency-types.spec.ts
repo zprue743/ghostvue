@@ -1,5 +1,6 @@
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { ganttBar, ganttPlot } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -37,15 +38,12 @@ for (const dir of ['ltr', 'rtl'] as const) {
      * predecessor and `drop` where its arrow meets the successor, in pixels
      * from the start of the timeline.
      */
-    const drawn = await chart.evaluate((grid: HTMLElement) => {
-      const rtl = getComputedStyle(grid).direction === 'rtl'
-      const timeline = grid
-        .querySelector('[data-part="header"] [data-part="timeline"]')
-        ?.getBoundingClientRect()
-      if (!timeline) throw new Error('The chart is not drawn')
-      const from = (x: number) => (rtl ? timeline.right - x : x - timeline.left)
+    const drawn = await ganttPlot(chart).evaluate((plot: HTMLElement) => {
+      const rtl = getComputedStyle(plot).direction === 'rtl'
+      const { left, right } = plot.getBoundingClientRect()
+      const from = (x: number) => (rtl ? right - x : x - left)
       return [
-        ...grid.querySelectorAll<HTMLElement>('[data-part="connector"]'),
+        ...plot.querySelectorAll<HTMLElement>('[data-part="connector"]'),
       ].flatMap((connector) => {
         const read = (name: string) =>
           Number(connector.style.getPropertyValue(name))
@@ -108,14 +106,11 @@ test('GhostGantt links are drawn at the edges of the bars they name @component:G
   )
   const chart = preview.getByRole('treegrid', { name: 'Magazine plan' })
   const days = (title: string) =>
-    chart
-      .getByRole('row', { name: new RegExp(`^${title}`) })
-      .locator('[data-part="bar"]')
-      .evaluate((bar: HTMLElement) => {
-        const start = Number(bar.style.getPropertyValue('--ghost-gantt-offset'))
-        const length = Number(bar.style.getPropertyValue('--ghost-gantt-days'))
-        return { start, finish: start + length }
-      })
+    ganttBar(chart, title).evaluate((bar: HTMLElement) => {
+      const start = Number(bar.style.getPropertyValue('--ghost-gantt-offset'))
+      const length = Number(bar.style.getPropertyValue('--ghost-gantt-days'))
+      return { start, finish: start + length }
+    })
   for (const [type, from, to] of [
     ['start-to-start', 'Write', 'Edit'],
     ['finish-to-finish', 'Edit', 'Layout'],
@@ -123,7 +118,7 @@ test('GhostGantt links are drawn at the edges of the bars they name @component:G
     ['start-to-finish', 'Print', 'Old edition on sale'],
   ] as const) {
     const [fromEdge, toEdge] = TYPES[type]
-    const connector = chart.locator(
+    const connector = ganttPlot(chart).locator(
       `[data-part="connector"][data-type="${type}"]`,
     )
     const ends = await connector.evaluate((element: HTMLElement) => [

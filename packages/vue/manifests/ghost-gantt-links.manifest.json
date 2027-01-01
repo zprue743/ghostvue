@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttLinks",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The lines between linked tasks of a Gantt chart, and the one that is being drawn with startDependency.",
+  "summary": "Lines between the linked tasks of a Gantt chart.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "links",
+        "description": "In the plot: the connectors, and the line that is being drawn."
+      },
+      {
+        "name": "connector",
+        "description": "A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties."
+      },
+      {
+        "name": "link-preview",
+        "description": "The line from the pressed handle to the pointer while a link is drawn, positioned like a connector. Its to-day and to-row are fractions that follow the pointer."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-from-day",
+        "description": "Set on connectors and link-preview: the predecessor's linked edge (or marker centre) in day columns."
+      },
+      {
+        "name": "--ghost-gantt-from-row",
+        "description": "Set on connectors and link-preview: the predecessor's visible row index."
+      },
+      {
+        "name": "--ghost-gantt-to-day",
+        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns. On link-preview: the pointer, as a fraction."
+      },
+      {
+        "name": "--ghost-gantt-to-row",
+        "description": "Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-type",
+        "values": [
+          "finish-to-start",
+          "start-to-start",
+          "finish-to-finish",
+          "start-to-finish"
+        ],
+        "description": "On connectors: the dependency's type."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "gantt/own-layout"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

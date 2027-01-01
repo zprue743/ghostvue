@@ -107,8 +107,20 @@ describe('@ghostvue/themes opt-in stylesheets (#386)', () => {
     for (const file of readdirSync(themesSrc).filter((name) =>
       /^ghost-[\w-]+\.css$/.test(name),
     )) {
-      // Published as standalone recipes/<slug>.css files.
-      expect(localImports(file), file).toEqual([])
+      // Published as standalone recipes/<slug>.css files. The Gantt recipe is
+      // large and has a file for each part; `gantt-all.css` includes `gantt.css`.
+      const imports = localImports(file)
+      if (file === 'ghost-gantt.css') {
+        expect(imports.sort()).toEqual(
+          readdirSync(resolve(themesSrc, 'gantt'))
+            .map((name) => `./gantt/${name}`)
+            .sort(),
+        )
+      } else if (file === 'ghost-gantt-all.css') {
+        expect(imports).toEqual(['./ghost-gantt.css'])
+      } else {
+        expect(imports, file).toEqual([])
+      }
     }
   })
 })
@@ -183,7 +195,7 @@ describe('default theme recipe import table', () => {
       const hasComponent = existsSync(
         resolve(
           process.cwd(),
-          `packages/vue/manifests/ghost-${slug}.manifest.json`,
+          `packages/vue/manifests/ghost-${slug.replace(/-all$/, '')}.manifest.json`,
         ),
       )
       expect(hasComponent ? headless : plain, file).toContain(`\`${slug}.css\``)

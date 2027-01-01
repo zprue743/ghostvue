@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
+import { ganttBar, ganttPlot, ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -9,7 +10,7 @@ import { expect, playgroundTest as test } from '../support/playground'
  * (apps/playground/gantt-print.html) renders the worked example through the
  * `gantt/print-preview` example on a `.ghost-theme` body, with the opt-in
  * recipe and no consumer CSS for the chart except a `@media screen` cap of
- * the treegrid at 12 rows. Print is emulated with
+ * the chart at 12 rows. Print is emulated with
  * `page.emulateMedia({ media: 'print' })`; page counts and the PDF are
  * Chromium only. The range helpers (item 6) are covered in
  * tests/integration/gantt-print-preview-example.test.ts.
@@ -80,15 +81,15 @@ function css(locator: Locator, property: string): Promise<string> {
   )
 }
 
-/** Row titles whose box shows below the header inside the treegrid's padding box. */
+/** Row titles whose box shows below the header inside the view's padding box. */
 function visibleRowTitles(chart: Locator): Promise<string[]> {
-  return chart.evaluate((treegrid) => {
-    const box = treegrid.getBoundingClientRect()
-    const style = getComputedStyle(treegrid)
-    const header = treegrid.querySelector('[data-part="header"]')
+  return ganttView(chart).evaluate((view) => {
+    const box = view.getBoundingClientRect()
+    const style = getComputedStyle(view)
+    const header = view.querySelector('[data-part="header"]')
     const top = header?.getBoundingClientRect().bottom ?? box.top
     const bottom = box.bottom - Number.parseFloat(style.borderBottomWidth)
-    return [...treegrid.querySelectorAll('[data-part="row"]')]
+    return [...view.querySelectorAll('[data-part="row"]')]
       .filter((element) => {
         const rect = element.getBoundingClientRect()
         return rect.bottom > top + 0.5 && rect.top < bottom - 0.5
@@ -116,11 +117,12 @@ test.describe('Gantt print @component:GhostGantt', () => {
     const rows = chart.locator('[data-part="row"]')
     await expect(rows).toHaveCount(DISPLAY_ROWS)
 
-    // On screen the cap makes the treegrid scroll after 12 rows.
-    await expect(chart).toHaveCSS('overflow-y', 'auto')
+    // On screen the cap makes the chart scroll after 12 rows.
+    const view = ganttView(chart)
+    await expect(view).toHaveCSS('overflow-y', 'auto')
     expect((await visibleRowTitles(chart)).length).toBeLessThan(DISPLAY_ROWS)
     expect(
-      await chart.evaluate(
+      await view.evaluate(
         (element) => element.scrollHeight > element.clientHeight,
       ),
     ).toBe(true)
@@ -129,11 +131,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
       'sticky',
     )
 
-    /*
-     * Keyboard focus on Research (row 1), then the pointer over it. Focus
-     * starts on the first row, not by Tab: Firefox puts a scrolling treegrid
-     * in the tab order ahead of its rows, and the screen cap makes it scroll.
-     */
+    // Keyboard focus on Research (row 1), then the pointer over it.
     const kickoff = row(chart, 'Kickoff')
     await kickoff.focus()
     await expect(kickoff).toBeFocused()
@@ -154,26 +152,26 @@ test.describe('Gantt print @component:GhostGantt', () => {
       await css(research.locator('[data-part="dates"]'), 'background-color'),
     ).not.toBe(resting)
 
-    const controls = chart.locator(
-      '[data-part="edit-button"], [data-part="start-edge"], [data-part="finish-edge"]',
+    const controls = view.locator(
+      '[data-part="divider"], [data-part="edit-button"], [data-part="start-edge"], [data-part="finish-edge"]',
     )
     expect(await chart.locator('[data-part="edit-button"]').count()).toBe(
       DISPLAY_ROWS,
     )
     expect(
-      await chart.locator('[data-part="start-edge"]').count(),
+      await view.locator('[data-part="start-edge"]').count(),
     ).toBeGreaterThan(0)
     expect(
-      await chart.locator('[data-part="finish-edge"]').count(),
+      await view.locator('[data-part="finish-edge"]').count(),
     ).toBeGreaterThan(0)
 
     await page.emulateMedia({ media: 'print' })
 
-    await expect(chart).toHaveCSS('overflow-x', 'clip')
-    await expect(chart).toHaveCSS('overflow-y', 'clip')
+    await expect(view).toHaveCSS('overflow-x', 'visible')
+    await expect(view).toHaveCSS('overflow-y', 'visible')
     // Not a scroll container: it cannot be scrolled, even programmatically.
     expect(
-      await chart.evaluate((element) => {
+      await view.evaluate((element) => {
         element.scrollTop = 200
         element.scrollLeft = 200
         return [element.scrollTop, element.scrollLeft]
@@ -203,12 +201,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
       'z-index',
       '3',
     )
-    const titles = chart.locator('[data-part="title"]')
-    for (const position of await titles.evaluateAll((elements) =>
-      elements.map((element) => getComputedStyle(element).position),
-    )) {
-      expect(position).toBe('relative')
-    }
+    await expect(chart).toHaveCSS('position', 'relative')
     for (const display of await controls.evaluateAll((elements) =>
       elements.map((element) => getComputedStyle(element).display),
     )) {
@@ -230,7 +223,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
     playgroundUrl,
   }) => {
     const chart = await openFixture(page, playgroundUrl)
-    const bar = row(chart, 'Kickoff').locator('[data-part="bar"]')
+    const bar = ganttBar(chart, 'Kickoff')
     await expect(page.locator('[data-ghost-mode]')).toHaveCount(0)
 
     await page.emulateMedia({ media: 'screen', colorScheme: 'light' })
@@ -241,7 +234,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
     await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
     expect(await css(bar, 'background-color')).toBe(light)
     expect(await css(bar, 'print-color-adjust')).toBe('exact')
-    expect(await css(chart, 'print-color-adjust')).toBe('exact')
+    expect(await css(ganttView(chart), 'print-color-adjust')).toBe('exact')
 
     // The milestone diamond inherits it too (Launch prints on June's sheet).
     await page.emulateMedia({ media: 'screen' })
@@ -249,10 +242,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
     await page.emulateMedia({ media: 'print', colorScheme: 'dark' })
     const june = printedPages(page).nth(3).getByRole('treegrid')
     expect(
-      await css(
-        row(june, 'Launch').locator('[data-part="milestone"]'),
-        'print-color-adjust',
-      ),
+      await css(ganttBar(june, 'Launch', 'milestone'), 'print-color-adjust'),
     ).toBe('exact')
   })
 
@@ -299,23 +289,17 @@ test.describe('Gantt print @component:GhostGantt', () => {
     const chart = wrapper.getByRole('treegrid')
     await wrapper.scrollIntoViewIfNeeded()
 
-    const geometry = await chart.evaluate((treegrid) => {
-      const style = getComputedStyle(treegrid)
-      const header = treegrid.querySelector('[data-part="header"]')
-      const rows = [...treegrid.querySelectorAll('[data-part="row"]')]
+    const geometry = await ganttView(chart).evaluate((view) => {
+      const style = getComputedStyle(view)
+      const header = view.querySelector('[data-part="header"]')
+      const rows = [...view.querySelectorAll('[data-part="row"]')]
       const first = rows[0]
       if (!header || !first) throw new Error('chart is not rendered')
       return {
-        height: treegrid.getBoundingClientRect().height,
+        height: view.getBoundingClientRect().height,
         header: header.getBoundingClientRect().height,
         row: first.getBoundingClientRect().height,
-        // The declared hairline: print can match the 2dppx token (0.5px),
-        // which the border box rounds up to a device pixel.
-        borders:
-          2 *
-          Number.parseFloat(
-            style.getPropertyValue('--ghost-border-hairline-width'),
-          ),
+        borders: 2 * Number.parseFloat(style.borderTopWidth),
       }
     })
     expect(geometry.height).toBeCloseTo(
@@ -326,11 +310,11 @@ test.describe('Gantt print @component:GhostGantt', () => {
     // The element painted at the first and last row slots.
     const titles = await displayRowTitles(chart)
     const atSlot = (slot: number) =>
-      chart.evaluate((treegrid, index) => {
-        const box = treegrid.getBoundingClientRect()
-        const style = getComputedStyle(treegrid)
-        const header = treegrid.querySelector('[data-part="header"]')
-        const row = treegrid.querySelector('[data-part="row"]')
+      ganttView(chart).evaluate((view, index) => {
+        const box = view.getBoundingClientRect()
+        const style = getComputedStyle(view)
+        const header = view.querySelector('[data-part="header"]')
+        const row = view.querySelector('[data-part="row"]')
         if (!header || !row) return ''
         const y =
           box.top +
@@ -350,7 +334,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
     expect(await visibleRowTitles(chart)).toEqual(titles.slice(12, 24))
 
     // Prototype (row 13) to Pilot (row 15): the run starts at Prototype's center.
-    const connector = chart.locator(
+    const connector = ganttPlot(chart).locator(
       '[data-part="connector"][style*="--ghost-gantt-from-row: 13;"]',
     )
     await expect(connector).toHaveCount(1)
@@ -361,7 +345,9 @@ test.describe('Gantt print @component:GhostGantt', () => {
 
     const header = await chart.locator('[data-part="header"]').boundingBox()
     const loadTesting = await row(chart, 'Load testing').boundingBox()
-    const today = await chart.locator('[data-part="today"]').boundingBox()
+    const today = await ganttPlot(chart)
+      .locator('[data-part="today"]')
+      .boundingBox()
     if (!header || !loadTesting || !today) throw new Error('not rendered')
     expect(today.y).toBeLessThanOrEqual(header.y + header.height + 0.5)
     expect(today.y + today.height).toBeGreaterThanOrEqual(
@@ -377,16 +363,10 @@ test.describe('Gantt print @component:GhostGantt', () => {
         }),
       )
     expect(new Set(rowStyles)).toEqual(new Set(['none|none|auto']))
-    const shift = `0px -${String(12 * geometry.row)}px`
-    for (const part of ['today', 'connector']) {
-      for (const translate of await chart
-        .locator(`[data-part="${part}"]`)
-        .evaluateAll((elements) =>
-          elements.map((element) => getComputedStyle(element).translate),
-        )) {
-        expect(translate).toBe(shift)
-      }
-    }
+    await expect(ganttPlot(chart)).toHaveCSS(
+      'top',
+      `-${String(12 * geometry.row)}px`,
+    )
   })
 
   test('the preview prints six pages with repeated headings and clipped Build segments @cross-browser', async ({
@@ -421,7 +401,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
         'break-before',
         index === 0 ? 'auto' : 'page',
       )
-      const header = chart.locator('[data-part="header"]')
+      const header = ganttView(chart).locator('[data-part="header"]')
       await expect(header.getByRole('columnheader')).toHaveText([
         'Task',
         'Dates',
@@ -442,27 +422,19 @@ test.describe('Gantt print @component:GhostGantt', () => {
       await expect(build.locator('[data-part="dates"]')).toHaveText(
         'May 24 to June 11, 19 days',
       )
-      const buildBar = build.locator('[data-part="bar"]')
+      const buildBar = ganttBar(chart, 'Build')
       if (sheetOne) {
         await expect(buildBar).toHaveAttribute('data-clipped-finish', '')
         await expect(buildBar).not.toHaveAttribute('data-clipped-start', '')
         await expect(buildBar).toHaveCSS('width', '48px')
-        await expect(
-          row(chart, 'Review').locator('[data-part="bar"]'),
-        ).toHaveCount(0)
-        await expect(
-          row(chart, 'Design').locator('[data-part="bar"]'),
-        ).toHaveCount(1)
+        await expect(ganttBar(chart, 'Review')).toHaveCount(0)
+        await expect(ganttBar(chart, 'Design')).toHaveCount(1)
       } else {
         await expect(buildBar).toHaveAttribute('data-clipped-start', '')
         await expect(buildBar).not.toHaveAttribute('data-clipped-finish', '')
         await expect(buildBar).toHaveCSS('width', '66px')
-        await expect(
-          row(chart, 'Design').locator('[data-part="bar"]'),
-        ).toHaveCount(0)
-        await expect(
-          row(chart, 'Review').locator('[data-part="bar"]'),
-        ).toHaveCount(1)
+        await expect(ganttBar(chart, 'Design')).toHaveCount(0)
+        await expect(ganttBar(chart, 'Review')).toHaveCount(1)
       }
       await expect(chart.locator('[data-part="row"]')).toHaveCount(DISPLAY_ROWS)
       await expect(
@@ -551,9 +523,10 @@ test.describe('Gantt print @component:GhostGantt', () => {
     await openPreview(page)
     await page.emulateMedia({ media: 'print' })
     const chart = printedPages(page).nth(1).getByRole('treegrid')
-    await chart.evaluate((treegrid) => {
-      treegrid.classList.add('print-window-probe')
-      treegrid
+    const body = ganttView(chart).locator('[data-part="body"]')
+    await body.evaluate((element) => {
+      element.classList.add('print-window-probe')
+      element
         .querySelector('[data-part="row"]')
         ?.classList.add('print-row-probe')
     })
@@ -561,7 +534,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
       content:
         '.print-window-probe { block-size: 300px; } .print-row-probe { block-size: 40px; }',
     })
-    await expect(chart).toHaveCSS('height', '300px')
+    await expect(body).toHaveCSS('height', '300px')
     await expect(chart.locator('.print-row-probe')).toHaveCSS('height', '40px')
   })
 
@@ -584,7 +557,7 @@ test.describe('Gantt print @component:GhostGantt', () => {
     const printed = printedPages(page).first().getByRole('treegrid')
     await expect(title(printed)).toHaveCSS('width', '160px')
     // The whole timeline is on the paper.
-    const overflow = await printed.evaluate((element) => {
+    const overflow = await ganttView(printed).evaluate((element) => {
       const page = element.closest('.gantt-print-page')
       if (!page) throw new Error('The chart is not on a printed page')
       return (
@@ -666,10 +639,9 @@ test.describe('Gantt print @component:GhostGantt', () => {
         .locator('[data-part="header"]')
         .evaluate((element) => element.getBoundingClientRect().height),
     ).toBe(screenHeight)
-    await expect(chart.locator('[data-part="bar"]').first()).not.toHaveCSS(
-      'background-color',
-      'rgba(0, 0, 0, 0)',
-    )
+    await expect(
+      ganttPlot(chart).locator('[data-part="bar"]').first(),
+    ).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   })
 
   test('axe passes on the screen preview, which shows one chart per sheet @cross-browser', async ({

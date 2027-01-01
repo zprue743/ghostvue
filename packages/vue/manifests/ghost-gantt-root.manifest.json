@@ -1,0 +1,385 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttRoot",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The state of one Gantt chart for the parts inside it. It takes the props and emits the events of GhostGantt, and renders the status element and the Edit dates dialog, which every arrangement needs. Put a GhostGanttView in it, and anything that should reach the chart, such as a toolbar whose component calls useGhostGantt. Its name and other attributes go to the table.",
+  "summary": "State of a Gantt chart, around the parts you arrange.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [
+    {
+      "name": "columns",
+      "type": "readonly ('dependencies' | GanttColumn)[]",
+      "default": "[\"dependencies\"]",
+      "required": false,
+      "description": "The columns after Task and Dates, in order. `[]` shows none. Without\n`'dependencies'` that column is hidden from view, and still describes each\nrow for screen readers.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultExpanded",
+      "type": "'all' | readonly string[]",
+      "default": "all",
+      "required": false,
+      "description": "Initial expanded parents when `expanded` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultSelected",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Turns selection on without `selected` and sets the first selection. An\nempty array starts with none. Read once; no effect while `selected` is\nbound.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultSplit",
+      "type": "number",
+      "required": false,
+      "description": "First width of the table when `split` is omitted. Without it, the table is as\nwide as its columns, up to 60 percent, and in a narrow chart as wide as the\nTask column.",
+      "deprecated": false
+    },
+    {
+      "name": "dependencies",
+      "type": "readonly GanttDependency[]",
+      "default": "[]",
+      "required": false,
+      "description": "Links between tasks, rendered as supplied, including overlapping and\ndangling dependencies. A link whose `type` is unknown is left out.",
+      "deprecated": false
+    },
+    {
+      "name": "dir",
+      "type": "GanttDirection",
+      "values": [
+        "ltr",
+        "rtl"
+      ],
+      "required": false,
+      "description": "Timeline and arrow direction. When omitted, read from the root's computed\n`direction` in the browser.",
+      "deprecated": false
+    },
+    {
+      "name": "expanded",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.",
+      "deprecated": false
+    },
+    {
+      "name": "isNonWorkingDay",
+      "type": "((date: CalendarDate) => boolean)",
+      "required": false,
+      "description": "Whether a date is not worked. The chart shades these days in the `day` and\n`week` scales and counts the others in each span's details; dragging and\n**Edit dates** still accept every date. Pure and synchronous, with the same\nanswers on the server and in the browser. Define it once: a new function on\neach render is asked again each time.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "`Intl` locale for date text. Explicit so SSR and hydration format identically.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GanttMessages>",
+      "required": false,
+      "description": "Overrides for labels, descriptions, and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Teleport target for the Edit dates dialog and its date pickers, so they\ncan render inside a theme scope.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "deprecated": false
+    },
+    {
+      "name": "range",
+      "type": "GanttRange",
+      "required": true,
+      "description": "Inclusive visible dates. Required so server and client markup agree.",
+      "deprecated": false
+    },
+    {
+      "name": "rowWindow",
+      "type": "GanttRowWindow",
+      "required": false,
+      "description": "Mounts only the rows near the visible ones, for charts with hundreds of tasks\nor more. Pass what `useGhostGanttRowWindow()` returns, from the first render on.\nThe chart needs a limited height.",
+      "deprecated": false
+    },
+    {
+      "name": "selected",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled selection (`v-model:selected`). Omit it for a selection the\nchart keeps (`defaultSelected`), or for no selection state at all.",
+      "deprecated": false
+    },
+    {
+      "name": "selectionMode",
+      "type": "GanttSelectionMode",
+      "values": [
+        "multiple",
+        "single"
+      ],
+      "default": "single",
+      "required": false,
+      "description": "Used only when `selected` is bound or `defaultSelected` is supplied.",
+      "deprecated": false
+    },
+    {
+      "name": "split",
+      "type": "number",
+      "required": false,
+      "description": "Controlled width of the table, in percent of the chart (`v-model:split`). 0\nshows only the timeline and 100 only the table.",
+      "deprecated": false
+    },
+    {
+      "name": "startDependency",
+      "type": "((link: GanttDependencyDraft) => void)",
+      "required": false,
+      "description": "Turns on handles beside each bar and milestone, from which people draw a\nlink to another task. Called once for each link drawn; the chart keeps\nnone, so add it to `dependencies`. The pressed task is always the\npredecessor. Also offer a form that adds a link, for people who cannot drag.",
+      "deprecated": false
+    },
+    {
+      "name": "taskAttrs",
+      "type": "((task: GanttTask) => GanttTaskAttrs | undefined)",
+      "required": false,
+      "description": "Adds a `class` and `data-*` attributes to each task's row and to its lane in\nthe timeline, for application CSS. Called during render, on the server too, so\nit must be pure. Any other name, and the chart's own `data-*` names, are\ndropped.",
+      "deprecated": false
+    },
+    {
+      "name": "taskErrors",
+      "type": "readonly GanttTaskError[]",
+      "default": "[]",
+      "required": false,
+      "description": "App-controlled messages; the chart never adds or clears entries.",
+      "deprecated": false
+    },
+    {
+      "name": "tasks",
+      "type": "readonly GanttTask[]",
+      "required": true,
+      "description": "App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "timeScale",
+      "type": "GanttTimeScale",
+      "values": [
+        "day",
+        "month",
+        "quarter",
+        "week"
+      ],
+      "default": "day",
+      "required": false,
+      "description": "What the timeline header counts. Bars can be dragged in `day` and `week`;\nin `month` and `quarter` a day is too narrow, and Edit dates is the path.\nThe application renders the control that changes it.",
+      "deprecated": false
+    },
+    {
+      "name": "today",
+      "type": "CalendarDate",
+      "required": false,
+      "description": "Optional today marker. Never computed with `new Date()`.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "expanded",
+      "event": "update:expanded",
+      "type": "readonly string[]",
+      "description": "Expanded parent IDs. Emits the full next array on a key or pointer toggle; IDs that are not parents or not in tasks are kept."
+    },
+    {
+      "prop": "selected",
+      "event": "update:selected",
+      "type": "readonly string[]",
+      "description": "Selected task IDs. Emits the full next array on Space; the chart never prunes an ID because its row is hidden or absent."
+    },
+    {
+      "prop": "split",
+      "event": "update:split",
+      "type": "number",
+      "description": "Width of the table in percent. Emits at each step of a drag and for each key. A canceled drag emits the width it started with."
+    }
+  ],
+  "events": [
+    {
+      "name": "editRequest",
+      "payloadType": "GanttEditRequest",
+      "description": "Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object."
+    },
+    {
+      "name": "splitEnd",
+      "payloadType": "number",
+      "description": "The new width of the table in percent, once after each drag or key, to save it. Not after a canceled drag or a new window size."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "A `GhostGanttView`, and anything else, such as a toolbar."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "announce",
+      "kind": "method",
+      "type": "(message: string) => void",
+      "description": "Sends a polite message through the chart's status element."
+    },
+    {
+      "name": "focusTask",
+      "kind": "method",
+      "type": "(id: string) => boolean",
+      "description": "Focuses a visible row and makes it the Tab target. `false` if hidden or absent."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "treegrid"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST045",
+    "GHOST046",
+    "GHOST047",
+    "GHOST048",
+    "GHOST049",
+    "GHOST077",
+    "GHOST079",
+    "GHOST080",
+    "GHOST081",
+    "GHOST082",
+    "GHOST083",
+    "GHOST086",
+    "GHOST310"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element of the whole chart. Consumer class and style land here, and a max-block-size on it limits the height of the view."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element after the treegrid that carries every announcement."
+      },
+      {
+        "name": "editor-form",
+        "description": "The form inside the Edit dates dialog."
+      },
+      {
+        "name": "field",
+        "description": "One date field in the editor, with its label, date picker, and field error."
+      },
+      {
+        "name": "field-error",
+        "description": "A structural validation error on an editor field."
+      },
+      {
+        "name": "error",
+        "description": "A visible taskErrors message, in the row's Dates cell and in the editor."
+      },
+      {
+        "name": "editor-notice",
+        "description": "Visible editorRefreshed notice in the editor after an external date change."
+      },
+      {
+        "name": "save",
+        "description": "The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button."
+      },
+      {
+        "name": "cancel",
+        "description": "The editor's Cancel button. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-day-width",
+        "description": "Set by your stylesheet: the width of one day column."
+      },
+      {
+        "name": "--ghost-gantt-row-height",
+        "description": "Set by your stylesheet: the height of one row, used to place connectors."
+      },
+      {
+        "name": "--ghost-gantt-task-width",
+        "description": "Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own."
+      },
+      {
+        "name": "--ghost-gantt-column-width",
+        "description": "Set by your stylesheet: the width of each application column, as a CSS length. Read by the Gantt recipe; 8rem when unset."
+      },
+      {
+        "name": "--ghost-gantt-window-start",
+        "description": "Set by your page when it prints one chart on several sheets: the zero-based index of the first row on this sheet. Read by the Gantt recipe in print only; 0 when unset."
+      },
+      {
+        "name": "--ghost-gantt-window-rows",
+        "description": "Set by your page when it prints one chart on several sheets: the number of rows on this sheet. Read by the Gantt recipe in print only; every row prints when it is unset."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-time-scale",
+        "values": [
+          "day",
+          "week",
+          "month",
+          "quarter"
+        ],
+        "description": "On the root: the timeScale. A stylesheet picks its day width by it."
+      },
+      {
+        "name": "data-gantt-split",
+        "values": [
+          "chart",
+          "table"
+        ],
+        "description": "On the root while only one side is in view. Absent with both."
+      },
+      {
+        "name": "data-ghost-gantt-editor",
+        "values": [],
+        "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
+      },
+      {
+        "name": "data-ghost-gantt-editor-overlay",
+        "values": [],
+        "description": "Present on the Edit dates dialog overlay."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/own-bars"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

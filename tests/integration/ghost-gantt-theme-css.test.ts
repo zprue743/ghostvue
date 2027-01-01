@@ -1,12 +1,12 @@
 /** @vitest-environment node */
 
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 /*
- * Static guarantees of the opt-in Gantt recipe
+ * Static guarantees of the opt-in Gantt recipe, a file for each part
  * (docs/components/gantt-spec.md#gantt-recipe-contract) that screenshots
  * cannot show: it lives in the `ghostvue-theme` layer, every selector has
  * zero specificity and starts at a theme scope, the geometry variables are
@@ -16,10 +16,15 @@ import { describe, expect, it } from 'vitest'
  * tests/e2e/gantt-recipe.spec.ts.
  */
 
-const css = readFileSync(
-  resolve(process.cwd(), 'packages/themes/src/ghost-gantt.css'),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//g, '')
+const partsDir = resolve(process.cwd(), 'packages/themes/src/gantt')
+const sheets = readdirSync(partsDir).map((name) => ({
+  name,
+  css: readFileSync(resolve(partsDir, name), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  ),
+}))
+const css = sheets.map((sheet) => sheet.css).join('\n')
 
 interface Block {
   prelude: string
@@ -78,7 +83,7 @@ const rules = all.filter((block) => !block.prelude.startsWith('@'))
 
 describe('@ghostvue/themes recipes/gantt.css', () => {
   it('puts every rule in the ghostvue-theme layer', () => {
-    expect(all[0]?.prelude).toBe('@layer ghostvue-theme')
+    expect(sheets.length).toBeGreaterThan(5)
     for (const rule of rules) {
       expect(rule.ancestors[0], rule.prelude).toBe('@layer ghostvue-theme')
     }
@@ -181,13 +186,11 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     const buttons = screen.filter((rule) =>
       /edit-button|'cancel'/.test(rule.prelude),
     )
-    const quiet = buttons.filter((rule) =>
-      rule.declarations.some((line) => line.startsWith('--ghost-button-')),
-    )
+    const isInput = (line: string) => line.startsWith('--ghost-button-')
+    const quiet = buttons.filter((rule) => rule.declarations.some(isInput))
     for (const rule of buttons) {
-      if (quiet.includes(rule)) continue
-      expect(rule.ancestors.join(), rule.prelude).toContain('(pointer: coarse)')
       for (const line of rule.declarations) {
+        if (isInput(line)) continue
         expect(line, rule.prelude).toMatch(
           /^(?:block-size|inset-block|inset-inline-end|margin-block|opacity|position): /,
         )
@@ -200,14 +203,14 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
       '--ghost-button-fill: none',
       '--ghost-button-shadow: none',
     ]
-    expect(quiet.map((rule) => rule.declarations)).toEqual([
+    expect(quiet.map((rule) => rule.declarations.filter(isInput))).toEqual([
+      outline('transparent'),
       // Filled like its row, because it can cover the dates.
       outline('var(--_ghost-gantt-fill)'),
-      outline('transparent'),
     ])
     expect(quiet.map((rule) => rule.prelude.replace(/\s+/g, ' '))).toEqual([
-      "& > :where([data-part='treegrid']) > :where([data-part='row']) > :where([data-part='dates']) > :where([data-part='edit-button'])",
       "& > :where([data-part='editor-form']) > :where([data-part='cancel'])",
+      "& :where([data-part='dates'] > [data-part='edit-button'])",
     ])
     for (const rule of screen) {
       if (buttons.includes(rule)) continue
@@ -232,28 +235,34 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     const print = rules.filter((rule) =>
       rule.ancestors.includes('@media print'),
     )
-    const printBlock = all.find((block) => block.prelude === '@media print')
     const lines = print.flatMap((rule) => rule.declarations)
 
-    it('is one @media print block inside the chart root rule', () => {
-      expect(
-        all.filter((block) => block.prelude === '@media print'),
-      ).toHaveLength(1)
-      expect(printBlock?.ancestors).toEqual([
-        '@layer ghostvue-theme',
-        ':where( .ghost-theme [data-ghost-gantt], .ghost-themed-scope [data-ghost-gantt] )',
-      ])
+    it('is one @media print block for each part, inside the chart root rule', () => {
+      let count = 0
+      for (const { name, css: sheet } of sheets) {
+        const own = blocks(sheet).filter(
+          (block) => block.prelude === '@media print',
+        )
+        expect(own.length, name).toBeLessThanOrEqual(1)
+        count += own.length
+        for (const block of own) {
+          expect(block.ancestors, name).toEqual([
+            '@layer ghostvue-theme',
+            ':where( .ghost-theme [data-ghost-gantt], .ghost-themed-scope [data-ghost-gantt] )',
+          ])
+        }
+      }
+      expect(count).toBeGreaterThan(3)
       expect(print.length).toBeGreaterThan(0)
     })
 
     it('reads the window variables and never declares them', () => {
-      const declared = [...(printBlock?.declarations ?? []), ...lines]
       for (const name of [
         '--ghost-gantt-window-start',
         '--ghost-gantt-window-rows',
       ]) {
-        expect(declared.some((line) => line.startsWith(`${name}:`))).toBe(false)
-        expect(declared.some((line) => line.includes(`var(${name}`))).toBe(true)
+        expect(lines.some((line) => line.startsWith(`${name}:`))).toBe(false)
+        expect(lines.some((line) => line.includes(`var(${name}`))).toBe(true)
       }
     })
 
@@ -262,22 +271,18 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
       expect(lines).toContain('print-color-adjust: exact')
       expect(lines.some((line) => line.startsWith('clip-path'))).toBe(false)
       expect(lines.some((line) => line.startsWith('-webkit-'))).toBe(false)
-      const rowRule = print.find((rule) =>
-        rule.prelude.endsWith("> :where([data-part='row'])"),
-      )
-      expect(rowRule?.declarations).toEqual([
-        'inset-block-start: var(--_ghost-gantt-window-shift)',
-      ])
-      for (const rule of print) {
-        if (
-          rule.declarations.some((line) =>
-            /^(translate|transform)\b/.test(line),
-          )
-        ) {
-          expect(rule.prelude).toMatch(/today/)
-          expect(rule.prelude).toMatch(/connector/)
-        }
+      // The rows of the table, and everything in the timeline at once.
+      for (const part of ['row', 'plot']) {
+        const rule = print.find((block) =>
+          block.prelude.endsWith(`> [data-part='${part}'])`),
+        )
+        expect(rule?.declarations, part).toEqual([
+          'inset-block-start: var(--_ghost-gantt-window-shift)',
+        ])
       }
+      expect(
+        lines.some((line) => /^(?:translate|transform)\b/.test(line)),
+      ).toBe(false)
     })
 
     it('puts no break rule on the root or rows', () => {

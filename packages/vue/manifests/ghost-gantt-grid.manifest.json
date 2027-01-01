@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttGrid",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "What is behind the bars of a Gantt chart: days off, the lines of weeks, months or quarters, and today.",
+  "summary": "Days off, lines and today in a Gantt chart.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "grid",
+        "description": "In the plot, under everything else: non-working days, lines of units and the today marker. It has no per-day elements; draw the lines of days as a background."
+      },
+      {
+        "name": "non-working",
+        "description": "In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events."
+      },
+      {
+        "name": "unit-line",
+        "description": "In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat."
+      },
+      {
+        "name": "today",
+        "description": "The today marker, positioned by --ghost-gantt-offset."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-offset",
+        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
+      },
+      {
+        "name": "--ghost-gantt-days",
+        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/own-bars"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

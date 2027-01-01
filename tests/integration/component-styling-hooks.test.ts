@@ -706,7 +706,7 @@ const drawALink: readonly ExampleStep[] = [
     )
     Object.defineProperty(document, 'elementsFromPoint', {
       configurable: true,
-      value: () => [find('[data-part="row"]:has([data-kind="milestone"])')],
+      value: () => [find('[data-part="row"][data-kind="milestone"]')],
     })
     await pressAndMove('[data-part="link-finish"]', 20, 60)
   },

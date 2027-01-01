@@ -111,6 +111,10 @@ describe('recipes and exact button fills', () => {
           "background-color < --ghost-action-primary-bg (1)",
           "background-color < --ghost-action-neutral-bg (1)",
         ],
+        "gantt-all": [
+          "background-color < --ghost-action-primary-bg (1)",
+          "background-color < --ghost-action-neutral-bg (1)",
+        ],
         "inline-alert": [
           "--_ghost-inline-alert-tone-color < --ghost-action-neutral-bg (1)",
           "--_ghost-inline-alert-tone-border < --ghost-action-neutral-border (1)",

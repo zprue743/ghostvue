@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
+import { ganttBar, ganttLane, ganttPlot, ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -43,7 +44,7 @@ async function drag(
   point: { x: number; y: number },
   days: number,
 ) {
-  const day = await chart
+  const day = await ganttView(chart)
     .locator('[data-gantt-day]')
     .first()
     .evaluate((label) => label.getBoundingClientRect().width)
@@ -60,7 +61,7 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
   }) => {
     const { chart } = await openPlan(page, playgroundUrl)
     const build = row(chart, 'Build')
-    const progress = await boxOf(build.locator('[data-part="progress"]'))
+    const progress = await boxOf(ganttBar(chart, 'Build', 'progress'))
     // Away from the start edge, which straddles the start of the bar.
     await drag(
       page,
@@ -74,9 +75,9 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
     await expect(build).toHaveAccessibleName('Build June 5 to June 12, 8 days')
 
     const shaded = await boxOf(
-      chart.locator('[data-part="non-working"]').first(),
+      ganttPlot(chart).locator('[data-part="non-working"]').first(),
     )
-    const bar = await boxOf(build.locator('[data-part="bar"]'))
+    const bar = await boxOf(ganttBar(chart, 'Build'))
     await drag(
       page,
       chart,
@@ -92,7 +93,7 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
   }) => {
     const { chart } = await openPlan(page, playgroundUrl)
     const build = row(chart, 'Build')
-    const baseline = build.locator('[data-part="baseline"]')
+    const baseline = ganttBar(chart, 'Build', 'baseline')
     const before = await boxOf(baseline)
     const hit = await page.evaluate(
       ({ x, y }) =>
@@ -102,7 +103,7 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
     expect(hit).not.toBe('baseline')
 
     // From the lower end of the edge, which reaches toward the baseline.
-    const edge = await boxOf(build.locator('[data-part="finish-edge"]'))
+    const edge = await boxOf(ganttBar(chart, 'Build', 'finish-edge'))
     await drag(
       page,
       chart,
@@ -149,12 +150,12 @@ test.describe('GhostGantt working days, progress and baseline @component:GhostGa
         'gantt/working-days',
         { density },
       )
-      const launch = row(preview.getByRole('treegrid'), 'Launch')
-      const cell = await boxOf(launch.locator('[data-part="timeline"]'))
+      const chart = preview.getByRole('treegrid')
+      const lane = await boxOf(ganttLane(chart, 'Launch'))
       // The box around the turned square, so with its corners.
-      const baseline = await boxOf(launch.locator('[data-part="baseline"]'))
+      const baseline = await boxOf(ganttBar(chart, 'Launch', 'baseline'))
       expect(baseline.y + baseline.height).toBeLessThanOrEqual(
-        cell.y + cell.height,
+        lane.y + lane.height,
       )
     })
   }
