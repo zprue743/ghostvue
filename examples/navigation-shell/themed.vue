@@ -126,13 +126,18 @@ const currentPage = computed(() =>
   font-weight: var(--ghost-type-weight-semibold);
 }
 
-/* A border, not a background, so forced colors keep the marker. */
 .shop__link[aria-current='page']::before {
   border-inline-start: 3px solid var(--ghost-action-primary-bg);
   content: '';
   inset-block: var(--ghost-space-gap-sm);
   inset-inline-start: 0;
   position: absolute;
+}
+
+@media (forced-colors: active) {
+  .shop__link[aria-current='page']::before {
+    border-color: Highlight;
+  }
 }
 
 .shop__link:focus-visible {

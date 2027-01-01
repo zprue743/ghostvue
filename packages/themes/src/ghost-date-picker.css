@@ -203,7 +203,33 @@
     justify-content: center;
     min-block-size: var(--_ghost-date-picker-min);
     min-inline-size: var(--_ghost-date-picker-min);
-    padding: var(--ghost-space-inset-2xs);
+    /* What a 1rem icon leaves of a square button, so text beside an icon gets room. */
+    padding: var(--ghost-space-inset-2xs)
+      calc(
+        (var(--_ghost-date-picker-min) - 1rem) / 2 -
+          var(--ghost-border-hairline-width)
+      );
+  }
+
+  /* Only text: the room of a button. */
+  :where(
+    .ghost-theme .ghost-date-picker-trigger:not(:has(*)),
+    .ghost-themed-scope .ghost-date-picker-trigger:not(:has(*)),
+    .ghost-date-picker-trigger[data-themed]:not(:has(*))
+  ) {
+    padding-inline: var(--_ghost-date-picker-padding-inline);
+  }
+
+  /* The default icon is 16px in its markup. Here it grows with the text. */
+  :where(
+      .ghost-theme .ghost-date-picker-trigger,
+      .ghost-themed-scope .ghost-date-picker-trigger,
+      .ghost-date-picker-trigger[data-themed]
+    )
+    > :where(svg[width='16']) {
+    block-size: 1rem;
+    flex: none;
+    inline-size: 1rem;
   }
 
   :where(

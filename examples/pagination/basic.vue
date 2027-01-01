@@ -50,5 +50,6 @@ const page = ref(2)
 .example-pagination :deep(button[aria-current='page']) {
   background: Highlight;
   color: HighlightText;
+  forced-color-adjust: none;
 }
 </style>

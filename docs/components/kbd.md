@@ -53,12 +53,15 @@ minimums: `GhostKbd` is inline chrome, not a 40px action.
 ## Combinations
 
 Each token in `keys` becomes a nested `<kbd data-part="key">`. Separators are a
-literal `+`, so assistive technology reads "Control plus K". Use the default
-slot to append one more key after the tokens:
+literal `+`, so assistive technology reads "Control plus K":
 
 ```vue
-<GhostKbd :keys="['mod']">K</GhostKbd>
+<GhostKbd :keys="['mod', 'k']" />
 ```
+
+The default slot appends content after the tokens, such as
+`<GhostKbd :keys="['mod']">K</GhostKbd>`. The themed `GhostKbd` draws a cap
+around each token, but not around text from the slot.
 
 Known tokens include `mod`, `meta` / `command` / `cmd`, `ctrl` / `control`,
 `alt` / `option`, `shift`, `win` / `super`, `enter` / `return`, `esc` /

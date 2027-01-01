@@ -63,7 +63,7 @@ function publish(api: UseGhostToastReturn) {
     <ToastApi v-slot="api">
       <GhostDialog>
         <GhostDialogTrigger>Edit release notes</GhostDialogTrigger>
-        <GhostDialogContent>
+        <GhostDialogContent class="toast-example-dialog">
           <GhostDialogTitle>Release notes</GhostDialogTitle>
           <GhostDialogDescription>
             The first try to publish fails in this example, so the error toast
@@ -90,9 +90,30 @@ function publish(api: UseGhostToastReturn) {
 
 <!-- Not scoped: the viewport is teleported, outside this component's scope. -->
 <style>
-/* The dialog is headless, so the label needs its own line above the field. */
-.toast-example-label {
-  display: block;
+/* The dialog is headless, so the example places and frames it. */
+.toast-example-dialog {
+  position: fixed;
+  inset-block-start: 4rem;
+  inset-inline: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  padding: 1.25rem;
+  border: 1px solid CanvasText;
+  background: Canvas;
+  color: CanvasText;
+  font-family: system-ui, sans-serif;
+}
+
+.toast-example-dialog > * {
+  margin: 0;
+}
+
+.toast-example-dialog textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
 }
 
 .toast-example-viewport {

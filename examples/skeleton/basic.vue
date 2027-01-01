@@ -3,7 +3,15 @@ import { GhostSkeleton } from '@ghostvue/vue'
 </script>
 
 <template>
-  <GhostSkeleton
-    style="display: inline-block; inline-size: 12rem; block-size: 1rem"
-  />
+  <GhostSkeleton class="placeholder" />
 </template>
+
+<style scoped>
+.placeholder {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+  block-size: 1rem;
+  border-radius: 0.25rem;
+  display: inline-block;
+  inline-size: 12rem;
+}
+</style>

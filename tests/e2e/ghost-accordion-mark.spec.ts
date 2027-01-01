@@ -62,6 +62,21 @@ async function openExample(page: Page, playgroundUrl: string, id: string) {
   await expect(page.locator('.ghost-accordion').first()).toBeVisible()
 }
 
+test('an open panel joins its trigger without rounded corners between them @component:GhostAccordion', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openExample(page, playgroundUrl, 'accordion/themed')
+  const preview = page.getByTestId('ghost-example-preview')
+  const open = preview.locator('button[aria-expanded="true"]').first()
+  const closed = preview.locator('button[aria-expanded="false"]').first()
+  await expect(open).toHaveCSS('border-end-start-radius', '0px')
+  await expect(open).toHaveCSS('border-end-end-radius', '0px')
+  await expect(open).not.toHaveCSS('border-start-start-radius', '0px')
+  await expect(closed).not.toHaveCSS('border-end-start-radius', '0px')
+})
+
 test.describe('Themed GhostAccordion disclosure mark @component:GhostAccordion', () => {
   test('paints a currentColor chevron at the icon size that turns with data-state', async ({
     page,

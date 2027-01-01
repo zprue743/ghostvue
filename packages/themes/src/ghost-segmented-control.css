@@ -73,6 +73,7 @@
      * container can still get narrower than the segments, and they scroll.
      */
     --_ghost-segmented-column-min: min(var(--_ghost-segmented-floor), 10000%);
+    --_ghost-segmented-padding: var(--ghost-space-inset-2xs);
     /* How much of the padding on each side a word can take. */
     --_ghost-segmented-spare: calc(
       var(--_ghost-segmented-padding-inline) - var(--ghost-space-inset-2xs)
@@ -266,37 +267,31 @@
     font: inherit;
     min-block-size: var(--_ghost-segmented-item-min);
     /*
-     * The padding gives way to a word that is wider than its segment.
-     * Percentages are of the column. They count as 0 while the browser works
-     * out the width that the labels want, so the padding is at its smallest
-     * there and the margin makes up for it. In the layout the margin is 0. The
-     * control so keeps the width it would like, and grows back with its
-     * container.
+     * The narrowest padding, so a long word can take the rest. The margin adds
+     * the rest to the width that the control would like. The segment still
+     * fills its column, because its width is set and it sits at the end: the
+     * margin only hangs over the start, where nothing scrolls. Padding or a
+     * margin with a percentage of the column gives other widths in Safari.
+     *
+     * In a root that an app turned into flex, a margin pushes the segments
+     * apart. So there the track takes it away again.
      */
-    --_ghost-segmented-column: calc(100% / var(--_ghost-segmented-share, 1));
-    padding: 0
-      calc(
-        var(--_ghost-segmented-padding-inline) -
-          clamp(
-            0px,
-            (
-                var(--_ghost-segmented-word, 0px) + 2 *
-                  var(--_ghost-segmented-padding-inline) -
-                  var(--_ghost-segmented-column)
-              ) /
-              2,
-            var(--_ghost-segmented-spare)
-          )
-      );
-    margin: 0
-      max(0px, var(--_ghost-segmented-spare) - var(--_ghost-segmented-column));
+    padding: 0 var(--_ghost-segmented-padding);
+    margin: 0;
+    margin-inline-start: max(
+      0px,
+      2 * var(--_ghost-segmented-spare) - var(--_ghost-segmented-track, 0px)
+    );
+    inline-size: 100%;
+    justify-self: end;
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
      * host, and still lets a wrapped label grow the item.
      */
     align-content: center;
-    /* Buttons center by default; non-button `as` hosts should match. */
+    /* Buttons center by default; other `as` hosts and flex ones should match. */
+    justify-content: center;
     text-align: center;
     /*
      * Between words. A word breaks only where nothing measured it: in the

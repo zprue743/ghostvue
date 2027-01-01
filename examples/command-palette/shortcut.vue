@@ -49,8 +49,8 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
 <template>
   <div>
     <p>
-      Press <GhostKbd :keys="['mod']">J</GhostKbd> anywhere on this page to open
-      the formatting commands.
+      Press <GhostKbd :keys="['mod', 'j']" /> anywhere on this page to open the
+      formatting commands.
     </p>
     <textarea aria-label="Draft" rows="3">Release notes draft</textarea>
     <p>

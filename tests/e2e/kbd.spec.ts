@@ -44,6 +44,33 @@ test.describe('GhostKbd', () => {
     }
   })
 
+  test('a symbol with a title has no dotted line under it', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      // Only Apple platforms show symbols for `mod`.
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' })
+        Object.defineProperty(navigator, 'userAgentData', {
+          get: () => undefined,
+        })
+      })
+      await page.goto(
+        `${playground.url}/examples.html?id=command-palette/themed&theme=default`,
+      )
+      const symbol = page
+        .getByTestId('ghost-example-preview')
+        .locator('.ghost-kbd abbr')
+        .first()
+      await expect(symbol).toHaveText('⌘')
+      await expect(symbol).toHaveCSS('text-decoration-line', 'none')
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('themed keycaps have recipe chrome', async ({ page }) => {
     const playground = await startStaticServer('apps/playground/dist')
 
