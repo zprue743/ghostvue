@@ -351,8 +351,10 @@ function createTaskList(tasks: readonly GanttTask[]) {
     move(id: GanttTaskId, to: GanttPosition): void {
       const slot = byId.get(id)
       if (!slot) return
-      const target = to.parentId === null ? undefined : byId.get(to.parentId)
-      if (target && branch(id).has(target)) return
+      if (to.parentId !== null) {
+        const parent = byId.get(to.parentId)
+        if (!parent || branch(id).has(parent)) return
+      }
       detach(slot)
       place(slot, to)
     },
@@ -387,10 +389,11 @@ function setAssignments(
  * Pass the `ids` of an accepted outcome to save new tasks and links under other
  * IDs: everything in `changes` that names them gets the saved ID too.
  *
- * A change is skipped when it names a task or link that is gone, adds an ID that
- * is there already, or would put a task below itself. When the task that a
- * position names as `beforeId` is gone, the position is the end of the parent's
- * tasks.
+ * A change is skipped when the task, the link or the new parent that it is about
+ * is gone, when it adds an ID that is there already, or when it would put a task
+ * below itself. When only the task that a position names as `beforeId` is gone,
+ * the position is the end of the parent's tasks. A new link can name a task that
+ * is not there, as in `GanttDependency`.
  */
 export function applyGanttChanges(
   project: GanttProject,
@@ -403,6 +406,8 @@ export function applyGanttChanges(
   const { ids } = options
   let tasks: ReturnType<typeof createTaskList> | undefined
   let { dependencies, assignments } = project
+  const added = new Set<GanttTaskId>()
+  const assigned = new Set<GanttTaskId>()
   for (const original of changes) {
     const change = ids ? renameGanttChange(original, ids) : original
     switch (change.kind) {
@@ -413,6 +418,7 @@ export function applyGanttChanges(
       case 'add-task':
         tasks ??= createTaskList(project.tasks)
         tasks.add(change.task, change.at)
+        added.add(change.task.id)
         break
       case 'remove-task':
         tasks ??= createTaskList(project.tasks)
@@ -439,6 +445,7 @@ export function applyGanttChanges(
         break
       }
       case 'set-assignments':
+        assigned.add(change.taskId)
         assignments = setAssignments(
           assignments ?? [],
           change.taskId,
@@ -446,6 +453,14 @@ export function applyGanttChanges(
         )
         break
     }
+  }
+  // Only now, because undo can bring back the people of a task before the task.
+  for (const id of assigned) {
+    if (added.has(id) || project.tasks.some((task) => task.id === id)) continue
+    assignments = assignments?.filter(
+      (entry) =>
+        entry.taskId !== id || project.assignments?.includes(entry) === true,
+    )
   }
   return {
     ...project,

@@ -359,6 +359,13 @@ describe('applyGanttChanges', () => {
       { kind: 'add-task', task: task('api'), at: at(null) },
       { kind: 'remove-task', task: task('gone'), at: at(null) },
       into('gone', 'design'),
+      into('after', 'gone'),
+      {
+        kind: 'set-assignments',
+        taskId: 'gone',
+        assignments: [{ taskId: 'gone', resourceId: 'ada' }],
+        previous: [],
+      },
       into('release', 'api'),
       into('build', 'build'),
       {
@@ -379,6 +386,25 @@ describe('applyGanttChanges', () => {
         entry.id === 'api' ? { ...entry, title: 'API' } : entry,
       ),
     })
+  })
+
+  it('brings back a task and its people in any order', () => {
+    const people = [{ taskId: 'after', resourceId: 'ada' }]
+    const project: GanttProject = { ...release, assignments: people }
+    const changes: GanttChange[] = [
+      { kind: 'remove-task', task: task('after'), at: at(null) },
+      {
+        kind: 'set-assignments',
+        taskId: 'after',
+        assignments: [],
+        previous: people,
+      },
+    ]
+    const next = applyGanttChanges(project, changes)
+    expect(next.assignments).toEqual([])
+    expect(applyGanttChanges(next, invertGanttChanges(changes))).toStrictEqual(
+      project,
+    )
   })
 
   it('ends with parents that loop', () => {
