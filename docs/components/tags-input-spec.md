@@ -61,7 +61,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented):** tags with the look of `GhostTag`. See
 > [The look of a tag](#tag-look-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** the focus ring around the whole field, and disabled and read-only fields that look like the others. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** the focus ring around the whole field, and disabled and read-only fields that look like the others. See
 > [Focus, disabled and read-only](#field-states-amendment).
 
 ## Purpose and user problems
@@ -655,7 +655,8 @@ This changes the themed recipe:
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
+> implemented in PR [#1476](https://github.com/zprue743/ghostvue/pull/1476).
 > Where the text above differs, this section replaces it.
 
 With focus, the ring is around the small text box inside the field and crosses its frame. A disabled field has

@@ -10,9 +10,9 @@
       --ghost-control-size-md-padding-inline
     );
     --_ghost-textarea-font-size: var(--ghost-control-size-md-font);
-    --_ghost-textarea-background: var(--ghost-elevation-1-bg);
+    --_ghost-textarea-background: var(--ghost-surface-bg);
     --_ghost-textarea-border-color: var(--ghost-control-border);
-    --_ghost-textarea-color: var(--ghost-surface-fg);
+    --_ghost-textarea-color: var(--ghost-text-default);
 
     appearance: none;
     background-color: var(--_ghost-textarea-background);
@@ -85,6 +85,16 @@
     resize: none;
   }
 
+  /* Not on a touch screen, where the last tap would leave it colored. */
+  @media (hover: hover) {
+    :where(
+      .ghost-theme .ghost-textarea:hover,
+      .ghost-themed-scope .ghost-textarea:hover
+    ) {
+      --_ghost-textarea-border-color: var(--ghost-border-strong);
+    }
+  }
+
   :where(
     .ghost-theme .ghost-textarea:is(:focus-visible),
     .ghost-themed-scope .ghost-textarea:is(:focus-visible)
@@ -103,10 +113,15 @@
     .ghost-themed-scope
       .ghost-textarea:is([aria-invalid='true'], [data-state='invalid'])
   ) {
-    --_ghost-textarea-background: var(--ghost-surface-bg);
     --_ghost-textarea-border-color: var(--ghost-border-danger);
-    --_ghost-textarea-color: var(--ghost-text-default);
     --_ghost-textarea-focus-color: var(--ghost-border-danger);
+  }
+
+  :where(
+    .ghost-theme .ghost-textarea:is([readonly], [data-state='readonly']),
+    .ghost-themed-scope .ghost-textarea:is([readonly], [data-state='readonly'])
+  ) {
+    --_ghost-textarea-background: var(--ghost-surface-muted-bg);
   }
 
   :where(
@@ -119,13 +134,6 @@
 
     cursor: not-allowed;
     resize: none;
-  }
-
-  :where(
-    .ghost-theme .ghost-textarea[data-state='readonly']:not(:disabled),
-    .ghost-themed-scope .ghost-textarea[data-state='readonly']:not(:disabled)
-  ) {
-    --_ghost-textarea-background: var(--ghost-surface-subtle-bg);
   }
 
   @media (forced-colors: active) {

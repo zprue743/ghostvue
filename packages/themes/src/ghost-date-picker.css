@@ -169,9 +169,7 @@
     .ghost-themed-scope .ghost-date-picker-input[aria-invalid='true'],
     .ghost-date-picker-input[data-themed][aria-invalid='true']
   ) {
-    --_ghost-date-picker-input-bg: var(--ghost-status-danger-bg);
     --_ghost-date-picker-input-border: var(--ghost-border-danger);
-    --_ghost-date-picker-input-fg: var(--ghost-status-danger-fg);
   }
 
   :where(

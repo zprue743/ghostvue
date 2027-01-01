@@ -1,10 +1,10 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/tags-input.css": 1400,
+    "@ghostvue/themes/recipes/tags-input.css": 1500,
     "@ghostvue/themes:GhostTagsInput": 4400,
     "@ghostvue/vue:GhostTagsInput": 4200
   },
   "sharedGrowth": {
-    "@ghostvue/themes/default.css": 260
+    "@ghostvue/themes/default.css": 370
   }
 }

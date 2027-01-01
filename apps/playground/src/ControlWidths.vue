@@ -10,6 +10,9 @@ import {
   GhostSelectTrigger,
   GhostSelectValue,
   GhostSlider,
+  GhostTreeSelect,
+  GhostTreeSelectTrigger,
+  GhostTreeSelectValue,
 } from '@ghostvue/themes'
 
 /*
@@ -22,6 +25,8 @@ const statuses = [
   { value: 'open', label: 'Open' },
   { value: 'paid', label: 'Paid' },
 ] as const
+const long = 'Waiting for the customer to approve the changed delivery date'
+const longStatuses = [long, 'Sent back to the platform team for another review']
 </script>
 
 <template>
@@ -122,6 +127,48 @@ const statuses = [
     <GhostNumberInput block aria-label="Block quantity" :default-value="3" />
   </section>
 
+  <section aria-labelledby="narrow-title" class="narrow">
+    <h2 id="narrow-title">Narrow block</h2>
+    <GhostSelect :default-value="long">
+      <GhostSelectTrigger aria-label="Narrow status">
+        <GhostSelectValue />
+      </GhostSelectTrigger>
+      <GhostSelectContent>
+        <GhostSelectOption :value="long">{{ long }}</GhostSelectOption>
+      </GhostSelectContent>
+    </GhostSelect>
+    <GhostSelect multiple :default-value="longStatuses">
+      <GhostSelectTrigger aria-label="Narrow statuses">
+        <GhostSelectValue />
+      </GhostSelectTrigger>
+      <GhostSelectContent>
+        <GhostSelectOption
+          v-for="status in longStatuses"
+          :key="status"
+          :value="status"
+        >
+          {{ status }}
+        </GhostSelectOption>
+      </GhostSelectContent>
+    </GhostSelect>
+    <GhostTreeSelect
+      :default-value="long"
+      :items="[{ value: long, label: long }]"
+    >
+      <GhostTreeSelectTrigger aria-label="Narrow category">
+        <GhostTreeSelectValue />
+      </GhostTreeSelectTrigger>
+    </GhostTreeSelect>
+    <GhostSelect default-value="open">
+      <GhostSelectTrigger aria-label="Own width" style="inline-size: 150px">
+        <GhostSelectValue />
+      </GhostSelectTrigger>
+      <GhostSelectContent>
+        <GhostSelectOption value="open">Open</GhostSelectOption>
+      </GhostSelectContent>
+    </GhostSelect>
+  </section>
+
   <table class="lines">
     <caption>
       Table cells
@@ -192,6 +239,10 @@ body {
 /* A plain block container: only `block` should make a control fill it. */
 .blocks {
   inline-size: 24rem;
+}
+
+.narrow {
+  inline-size: 200px;
 }
 
 .lines {

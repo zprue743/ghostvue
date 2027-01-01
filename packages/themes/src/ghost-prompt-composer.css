@@ -24,6 +24,12 @@
     padding: var(--ghost-space-inset-sm);
   }
 
+  @media (hover: hover) {
+    :where(.ghost-prompt-composer[data-themed]:hover) {
+      border-color: var(--ghost-border-strong);
+    }
+  }
+
   :where(
     .ghost-prompt-composer[data-themed]:has(
         .ghost-prompt-composer-input:focus-visible

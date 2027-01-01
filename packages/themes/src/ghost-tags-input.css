@@ -50,14 +50,40 @@
     --_ghost-tags-input-font: var(--ghost-control-size-lg-font);
   }
 
+  /* Not on a touch screen, where the last tap would leave it colored. */
+  @media (hover: hover) {
+    :where(.ghost-tags-input[data-themed]:hover) {
+      border-color: var(--ghost-border-strong);
+    }
+  }
+
   :where(.ghost-tags-input[data-themed][data-invalid]) {
+    --_ghost-tags-input-ring: var(--ghost-border-danger);
+
     border-color: var(--ghost-border-danger);
   }
 
-  :where(.ghost-tags-input[data-themed][data-readonly]),
-  :where(.ghost-tags-input[data-themed][data-disabled]),
-  :where(.ghost-tags-input[data-themed]:has(> [data-part='input']:disabled)) {
+  :where(.ghost-tags-input[data-themed][data-readonly]) {
     background: var(--ghost-surface-muted-bg);
+  }
+
+  /* The input, not `data-disabled`: a fieldset disables only native controls. */
+  :where(.ghost-tags-input[data-themed]:has(> [data-part='input']:disabled)) {
+    background: var(--ghost-action-disabled-bg);
+    border-color: var(--ghost-action-disabled-border);
+    color: var(--ghost-action-disabled-fg);
+    cursor: not-allowed;
+  }
+
+  /* Only the text box rings the field. A remove button keeps its own ring. */
+  :where(
+    .ghost-tags-input[data-themed]:has(> [data-part='input']:focus-visible)
+  ) {
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid
+      var(--_ghost-tags-input-ring, var(--ghost-focus-ring-color));
+    outline-offset: var(--ghost-focus-ring-offset);
   }
 
   :where(.ghost-tags-input[data-themed]) > :where([data-part='list']) {
@@ -222,12 +248,13 @@
   :where(.ghost-tags-input[data-themed]) > :where([data-part='input']) {
     background: transparent;
     border: 0;
-    border-radius: var(--ghost-action-radius);
     color: inherit;
+    cursor: inherit;
     flex: 1 1 8ch;
     font: inherit;
     min-block-size: var(--_ghost-tags-input-tag);
     min-inline-size: 0;
+    outline: none;
     padding-block: 0;
     padding-inline: var(--ghost-space-inset-xs);
   }
@@ -243,8 +270,26 @@
     opacity: 1;
   }
 
+  /* Nothing can be added, so nothing asks for it. */
   :where(.ghost-tags-input[data-themed])
-    > :where([data-part='input']:focus-visible),
+    > :where([data-part='input']:is(:disabled, [readonly]))::placeholder {
+    opacity: 0;
+  }
+
+  /*
+   * After the tags, an empty text box takes only the room they leave: without a
+   * width and its gap it never wraps to a row of its own.
+   */
+  :where(.ghost-tags-input[data-themed])
+    > :where(
+      [data-part='list']
+        + [data-part='input']:is(:disabled, [readonly]):placeholder-shown
+    ) {
+    flex-basis: 0;
+    margin-inline-start: calc(-1 * var(--ghost-space-gap-xs));
+    padding: 0;
+  }
+
   :where(.ghost-tags-input[data-themed])
     > :where([data-part='list'])
     > :where([data-part='tag'])
@@ -284,8 +329,15 @@
       forced-color-adjust: none;
     }
 
-    :where(.ghost-tags-input[data-themed])
-      > :where([data-part='input']:focus-visible),
+    :where(.ghost-tags-input[data-themed]:has(> [data-part='input']:disabled)) {
+      background: Field;
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    :where(
+      .ghost-tags-input[data-themed]:has(> [data-part='input']:focus-visible)
+    ),
     :where(.ghost-tags-input[data-themed])
       > :where([data-part='list'])
       > :where([data-part='tag'])
