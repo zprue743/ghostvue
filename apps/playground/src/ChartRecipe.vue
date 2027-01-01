@@ -35,7 +35,8 @@ import {
  * others. `crowded` is a line chart that also has labels beside its lines,
  * `values` a bar chart with the value above each bar, and `axes` a combo chart
  * with an axis on both sides. `weeks` and `months` are line charts whose last
- * point has a short and a long label.
+ * point has a short and a long label. `bar-` and `combo-` in front of them draw
+ * the same as bars, and as bars with a line.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
@@ -80,13 +81,14 @@ const labelled = {
 }
 const isLabelled = (kind: string): kind is keyof typeof labelled =>
   Object.hasOwn(labelled, kind)
-const axisPoints = (kind: keyof typeof labelled): LineChartPoint[] =>
-  labelled[kind].map((label) => ({ key: label, label }))
-const axisSeries = (kind: keyof typeof labelled): LineChartSeries[] => [
+const labelsOf = (kind: string) => (isLabelled(kind) ? labelled[kind] : [])
+const axisPoints = (kind: string): LineChartPoint[] =>
+  labelsOf(kind).map((label) => ({ key: label, label }))
+const axisSeries = (kind: string): LineChartSeries[] => [
   {
     key: 'all',
     label: 'All',
-    values: labelled[kind].map((pointKey, i) => ({
+    values: labelsOf(kind).map((pointKey, i) => ({
       pointKey,
       value: (i + 1) * props.factor,
     })),
@@ -212,6 +214,27 @@ const slices: GhostPieChartSlice[] = Array.from({ length: 12 }, (_, i) => ({
       :points="axisPoints(kind)"
       :series="axisSeries(kind)"
       direct-labels="never"
+    />
+    <GhostBarChart
+      v-else-if="isLabelled(kind.replace('bar-', ''))"
+      class="my-chart"
+      label="Requests"
+      :points="axisPoints(kind.replace('bar-', ''))"
+      :series="axisSeries(kind.replace('bar-', ''))"
+    />
+    <GhostComboChart
+      v-else-if="isLabelled(kind.replace('combo-', ''))"
+      class="my-chart"
+      label="Requests"
+      :points="axisPoints(kind.replace('combo-', ''))"
+      :bars="axisSeries(kind.replace('combo-', ''))"
+      :lines="
+        axisSeries(kind.replace('combo-', '')).map((entry) => ({
+          ...entry,
+          key: 'goal',
+          label: 'Goal',
+        }))
+      "
     />
     <GhostBarChart
       v-else-if="kind === 'values'"

@@ -358,3 +358,85 @@ describe('segments and cells', () => {
     expect(incompleteMarkPath(rows.frame, 2, third)).toMatch(/ v /)
   })
 })
+
+describe('labels below columns', () => {
+  const frameOf = (
+    width: number,
+    pointCount: number,
+    tickWidth?: (index: number) => number,
+    more: { dir?: 'rtl'; valueAxisSize?: number } = {},
+  ) => {
+    const options: BarChartFrameOptions = {
+      width,
+      height: 200,
+      geometry: {
+        ...BAR_CHART_GEOMETRY,
+        valueAxisSize: more.valueAxisSize ?? BAR_CHART_GEOMETRY.valueAxisSize,
+      },
+      pointTitleSize: 0,
+      valueTitleSize: 0,
+      dir: more.dir ?? 'ltr',
+      orientation: 'vertical',
+      pointCount,
+      tickWidth,
+    }
+    return createBarChartFrame(options, createBarChartRegion(options), [0, 10])
+  }
+  const centerOf = (frame: ReturnType<typeof frameOf>, index: number) =>
+    frame.place({
+      valueStart: 0,
+      valueSize: 0,
+      pointStart: frame.pointCenter(index),
+      pointSize: 0,
+    }).left
+  const lastTick = ({ pointCount, space }: ReturnType<typeof frameOf>) =>
+    tickIndices(pointCount, space, BAR_CHART_GEOMETRY.tickSpacing).at(-1) ?? 0
+
+  it('keeps the last one inside, in both directions', () => {
+    const plain = frameOf(261, 10)
+    expect(lastTick(plain)).toBe(9)
+    expect(centerOf(plain, 9) + 24).toBeGreaterThan(261)
+
+    const frame = frameOf(261, 10, () => 48)
+    expect(lastTick(frame)).toBe(9)
+    expect(centerOf(frame, 9) + 24).toBeLessThanOrEqual(261)
+    expect(frame.region.left).toBe(plain.region.left)
+    // Presses are found in the narrower region.
+    const { point } = frame.locate(centerOf(frame, 9), 100)
+    expect(Math.floor(point / frame.space)).toBe(9)
+
+    const rtl = frameOf(261, 10, () => 48, { dir: 'rtl' })
+    expect(centerOf(rtl, 9)).toBeCloseTo(261 - centerOf(frame, 9))
+  })
+
+  it('keeps the first one inside beside a narrow value axis', () => {
+    const frame = frameOf(343, 10, () => 60, { valueAxisSize: 0 })
+    expect(centerOf(frame, 0)).toBeGreaterThanOrEqual(30)
+  })
+
+  it('changes nothing where they fit, or are not known', () => {
+    const plain = frameOf(343, 10)
+    expect(frameOf(343, 10, () => 0).region).toEqual(plain.region)
+    expect(frameOf(343, 10, () => 24).region).toEqual(plain.region)
+    expect(frameOf(343, 0, () => 500).region).toEqual(plain.region)
+  })
+
+  it('fits the last one at every width, whichever that is', () => {
+    const widthOf = (index: number) => 30 + ((index * 37) % 60)
+    for (const pointCount of [1, 2, 5, 13, 52])
+      for (let width = 240; width <= 700; width += 7) {
+        const frame = frameOf(width, pointCount, widthOf)
+        const last = lastTick(frame)
+        expect(centerOf(frame, last) + widthOf(last) / 2).toBeLessThanOrEqual(
+          width,
+        )
+      }
+  })
+
+  it('leaves the bars half of the room beside a very long one', () => {
+    const plain = frameOf(343, 10)
+    expect(frameOf(343, 10, () => 5000).region.width).toBeGreaterThanOrEqual(
+      plain.region.width / 2,
+    )
+  })
+})

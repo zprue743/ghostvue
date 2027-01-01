@@ -98,12 +98,15 @@ function onSubmit(event: Event): void {
 .date-picker-validation {
   display: grid;
   gap: 0.5rem;
+  /* The field gets narrower than a date where there is no room for it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 
 .date-picker-validation__group {
   display: grid;
   gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .date-picker-validation__row {

@@ -49,6 +49,8 @@ const today = new CalendarDate(2026, 11, 17)
 .date-picker-controlled {
   display: grid;
   gap: 0.5rem;
+  /* The field gets narrower than a date where there is no room for it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 
@@ -56,6 +58,7 @@ const today = new CalendarDate(2026, 11, 17)
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+  max-inline-size: 100%;
 }
 
 .date-picker-controlled p {

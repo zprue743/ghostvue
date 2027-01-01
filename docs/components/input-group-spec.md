@@ -668,7 +668,9 @@ and `block` (`boolean`, default `false`), as on `GhostInput`.
 - **Touch.** The frame grows to fit a button that follows the coarse-pointer
   size floor. It never shrinks the button.
 - **Long text** wraps in its own track, and the input keeps at least half the
-  width, as in [Layout rules](#layout-rules).
+  width, as in [Layout rules](#layout-rules). Whole words win over that half: where the
+  longest word of a text does not fit beside it, the input gets narrower, down to `4rem`. Only
+  then does a word break.
 
 Hooks: classes `ghost-input-group` and `ghost-input-group-text`, `data-part`
 `root` and `text`, `data-state` on the root.

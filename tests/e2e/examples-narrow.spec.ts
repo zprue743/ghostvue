@@ -137,6 +137,12 @@ const largeTextExamples = [
   'config-provider/shared-locale',
   'data-table/column-chooser',
   'data-table/header-filter-choices',
+  'date-picker/basic',
+  'date-picker/controlled',
+  'date-picker/form',
+  'date-picker/full-width',
+  'date-picker/range',
+  'date-picker/validation',
   'empty-state/search-results',
   'field/billing-address-headless',
   'field/short-form',
@@ -211,6 +217,64 @@ test.describe('Examples at double text size on a phone', () => {
       await expect
         .poll(() => stage.evaluate((el) => el.scrollWidth - el.clientWidth))
         .toBe(0)
+    })
+  }
+
+  for (const id of [
+    'date-picker/controlled',
+    'date-picker/form',
+    'date-picker/full-width',
+    'date-picker/validation',
+  ] as const) {
+    test(`${id} keeps its calendar buttons in view`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const preview = await waitForExamplePreview(page, playgroundUrl, id)
+        await enlargeText(page)
+        await page.evaluate((value) => {
+          document.documentElement.dir = value
+        }, dir)
+        // With the gallery's own padding too: a card with less room than a date.
+        for (const margin of ['gallery', 'phone']) {
+          if (margin === 'phone')
+            await page.addStyleTag({ content: PHONE_MARGIN })
+          const stage = await boxOf(preview.getByTestId('ghost-example-stage'))
+          const fields = preview.locator('.ghost-input-group')
+          const triggers = preview.locator('.ghost-date-picker-trigger')
+          expect(await triggers.count()).toBeGreaterThan(0)
+          for (const part of [
+            ...(await fields.all()),
+            ...(await triggers.all()),
+          ]) {
+            const box = await boxOf(part)
+            expect(box.x, `${dir} ${margin}`).toBeGreaterThan(stage.x - 1)
+            expect(box.right, `${dir} ${margin}`).toBeLessThan(stage.right + 1)
+          }
+        }
+      }
+    })
+  }
+
+  for (const id of ['date-picker/range', 'date-picker/full-width'] as const) {
+    test(`${id} wraps before it cuts a date off`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await enlargeText(page)
+      await page.addStyleTag({ content: PHONE_MARGIN })
+      const inputs = preview.locator('input[type="text"]')
+      const start = inputs.nth(-2)
+      const end = inputs.nth(-1)
+      for (const input of [start, end]) {
+        await expect(input).toHaveValue(/^\d{4}-\d\d-\d\d$/)
+        expect(
+          await input.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(0)
+      }
+      expect((await boxOf(end)).y).toBeGreaterThan((await boxOf(start)).bottom)
     })
   }
 
