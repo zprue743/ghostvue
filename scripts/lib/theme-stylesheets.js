@@ -7,7 +7,9 @@
  * registry says so in `themesCssRequires`, and the themes manifest collection
  * publishes it as `palettes` and `recipes`. An opt-in recipe that restyles the
  * component of another recipe, such as the progress ring, names that recipe in
- * `themesCssVariants`. It then requires it and belongs to the same family.
+ * `themesCssVariants`. It then requires it and belongs to the same family. One that
+ * contains other recipes, and is loaded in their place, names them in
+ * `themesCssBundles`.
  *
  * An opt-in recipe can also come in pieces, for an app that arranges the parts of
  * the component itself. `themesCssParts` names the recipe that has the piece
@@ -43,6 +45,7 @@ export function buildRecipeRecords({
   requires,
   variants = {},
   parts = {},
+  bundles = {},
   families,
 }) {
   const files = [...inDefault, ...optIn]
@@ -68,6 +71,15 @@ export function buildRecipeRecords({
     }
   }
 
+  for (const [file, contained] of Object.entries(bundles)) {
+    const before = optIn.slice(0, Math.max(optIn.indexOf(file), 0))
+    if (!contained.every((recipe) => before.includes(recipe))) {
+      violations.push(
+        `${file} has to be an opt-in recipe, after the opt-in recipes it contains.`,
+      )
+    }
+  }
+
   /**
    * Everything a file requires, directly or through another recipe, with the
    * condition. In load order, because each file is visited once its own
@@ -90,9 +102,10 @@ export function buildRecipeRecords({
     }
     visiting.add(file)
     const original = variants[file]
+    const contained = bundles[file] ?? []
     const direct = [
       ...(original === undefined ? [] : [{ recipe: original }]),
-      ...(requires[file] ?? []),
+      ...[file, ...contained].flatMap((recipe) => requires[recipe] ?? []),
     ].filter(({ recipe }) => {
       if (known.has(recipe)) return true
       violations.push(`${file} requires ${recipe}, which is not a recipe.`)
@@ -121,7 +134,7 @@ export function buildRecipeRecords({
   const order = [...resolved.keys()]
   const recipes = order.flatMap((file) => {
     const part = parts[file]
-    const styled = part?.of ?? variants[file] ?? file
+    const styled = part?.of ?? variants[file] ?? bundles[file]?.[0] ?? file
     const family = families.get(slugOf(styled))
     if (family === undefined) {
       if (!UTILITY_RECIPES.has(file)) {
@@ -198,6 +211,7 @@ export async function readThemeStylesheets(repositoryRoot) {
     requires: registry.themesCssRequires,
     variants: registry.themesCssVariants,
     parts: registry.themesCssParts,
+    bundles: registry.themesCssBundles,
     families: new Map(families),
   })
   return {

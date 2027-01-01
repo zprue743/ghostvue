@@ -379,6 +379,8 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST305–GHOST309: Features of GhostGantt and GhostScheduler
       | 'GHOST305'
       | 'GHOST306'
+      // Reserved range GHOST310–GHOST319: GhostGantt
+      | 'GHOST310'
       // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
       | 'GHOST320'
       | 'GHOST321'

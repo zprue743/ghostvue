@@ -120,13 +120,25 @@ describe('@ghostvue/themes opt-in stylesheets (#386)', () => {
     for (const file of readdirSync(themesSrc).filter((name) =>
       /^ghost-[\w-]+\.css$/.test(name),
     )) {
-      // Published as standalone recipes/<slug>.css files. Only one that also
-      // comes in pieces is made of those.
-      expect(localImports(file), file).toEqual(
-        Object.entries(recipePieces())
-          .filter(([, { of }]) => of === file)
-          .map(([piece]) => `./${piece}`),
-      )
+      // Published as standalone recipes/<slug>.css files. The Gantt recipe is
+      // large and has a file for each part; `gantt-all.css` includes `gantt.css`.
+      // A recipe that also comes in pieces is made of those.
+      const imports = localImports(file)
+      if (file === 'ghost-gantt.css') {
+        expect(imports.sort()).toEqual(
+          readdirSync(resolve(themesSrc, 'gantt'))
+            .map((name) => `./gantt/${name}`)
+            .sort(),
+        )
+      } else if (file === 'ghost-gantt-all.css') {
+        expect(imports).toEqual(['./ghost-gantt.css'])
+      } else {
+        expect(imports, file).toEqual(
+          Object.entries(recipePieces())
+            .filter(([, { of }]) => of === file)
+            .map(([piece]) => `./${piece}`),
+        )
+      }
     }
   })
 })
@@ -205,7 +217,7 @@ describe('default theme recipe import table', () => {
         existsSync(
           resolve(
             process.cwd(),
-            `packages/vue/manifests/ghost-${slug}.manifest.json`,
+            `packages/vue/manifests/ghost-${slug.replace(/-all$/, '')}.manifest.json`,
           ),
         )
       expect(hasComponent ? headless : plain, file).toContain(`\`${slug}.css\``)

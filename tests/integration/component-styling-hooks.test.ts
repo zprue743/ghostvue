@@ -11,6 +11,7 @@ import {
   defineComponent,
   h,
   isVNode,
+  onUnmounted,
   shallowRef,
 } from 'vue'
 
@@ -707,7 +708,7 @@ const drawALink: readonly ExampleStep[] = [
     )
     Object.defineProperty(document, 'elementsFromPoint', {
       configurable: true,
-      value: () => [find('[data-part="row"]:has([data-kind="milestone"])')],
+      value: () => [find('[data-part="row"][data-kind="milestone"]')],
     })
     await pressAndMove('[data-part="link-finish"]', 20, 60)
   },
@@ -932,6 +933,26 @@ const fixtures: Readonly<Record<string, Component>> = {
   // An agenda has its empty state only without a valid range.
   'fixture/scheduler-empty-agenda': emptySchedule('agenda', 0),
   'fixture/scheduler-empty': emptySchedule('timeline'),
+  // jsdom has no layout, so the header says that it is wider than the table.
+  'fixture/gantt-wide-table': defineComponent(() => {
+    const spies = [
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400),
+      vi
+        .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+        .mockImplementation(function (this: HTMLElement) {
+          return this.dataset['part'] === 'header' ? 900 : 100
+        }),
+    ]
+    onUnmounted(() => {
+      for (const spy of spies) spy.mockRestore()
+    })
+    return () =>
+      h(headless.GhostGantt, {
+        'aria-label': 'Plan with many columns',
+        tasks: [],
+        range: ganttRange,
+      })
+  }),
 }
 
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {

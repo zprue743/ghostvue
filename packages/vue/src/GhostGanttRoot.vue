@@ -1,0 +1,295 @@
+<script setup lang="ts">
+import { computed, onMounted, provide, useAttrs, watch } from 'vue'
+
+import GanttDatesEditor from './GanttDatesEditor.vue'
+import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { logGhostCode } from './dev-codes'
+import {
+  errorText,
+  ganttContextKey,
+  useGanttRowAttrs,
+  type GanttContext,
+} from './gantt-context'
+import { readBaseline, readProgress } from './gantt-model'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
+import type {
+  GanttExposed,
+  GhostGanttEmits,
+  GhostGanttProps,
+} from './ghost-gantt'
+import type { GhostHostAttributes } from './ghost-host-attributes'
+import { useGanttController } from './use-gantt-controller'
+import { useGanttSplit } from './use-gantt-split'
+import { useGhostId } from './use-ghost-id'
+
+/*
+ * The state of one chart, for the parts inside it
+ * (docs/components/gantt-spec.md#gantt-0-12-parts), with the status element and
+ * the Edit dates dialog, which every arrangement needs.
+ *
+ * `class` and `style` go to the root element and listeners to the view, where events
+ * from both sides pass. Every other fallthrough attribute goes to the treegrid, and
+ * the name also to the view.
+ */
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<
+    GhostGanttProps & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
+  {
+    dependencies: () => [],
+    startDependency: undefined,
+    columns: () => ['dependencies'],
+    expanded: undefined,
+    defaultExpanded: 'all',
+    selected: undefined,
+    defaultSelected: undefined,
+    selectionMode: 'single',
+    taskErrors: () => [],
+    taskAttrs: undefined,
+    timeScale: 'day',
+    split: undefined,
+    defaultSplit: undefined,
+    isNonWorkingDay: undefined,
+    today: undefined,
+    locale: undefined,
+    dir: undefined,
+    portalTo: undefined,
+    rowWindow: undefined,
+    messages: undefined,
+  },
+)
+
+const emit = defineEmits<GhostGanttEmits>()
+
+defineSlots<{
+  /** A `GhostGanttView`, and anything else, such as a toolbar. */
+  default?(): unknown
+}>()
+
+const attrs = useAttrs()
+const configMessages = useConfigMessages('gantt', () => props.messages)
+const locale = useConfigLocale(props)
+const baseId = useGhostId('ghost-gantt')
+
+// Development warnings, once per chart each.
+const warned = new Set<string>()
+function warnOnce(key: string, report: () => void): void {
+  if (warned.has(key)) return
+  warned.add(key)
+  report()
+}
+
+const gantt = useGanttController({
+  tasks: () => props.tasks,
+  dependencies: () => props.dependencies,
+  range: () => props.range,
+  timeScale: () => props.timeScale,
+  isNonWorkingDay: () => props.isNonWorkingDay,
+  onNonWorkingDayError: (error) => {
+    if (process.env.NODE_ENV === 'production') return
+    warnOnce('non-working-day', () => {
+      logGhostCode('GHOST081', { error: errorText(error) })
+    })
+  },
+  expanded: () => props.expanded,
+  defaultExpanded: () => props.defaultExpanded,
+  selected: () => props.selected,
+  defaultSelected: () => props.defaultSelected,
+  selectionMode: () => props.selectionMode,
+  taskErrors: () => props.taskErrors,
+  locale: () => locale.value,
+  dir: () => props.dir,
+  messages: () => configMessages.value,
+  editorKey: () => baseId.value,
+  onEditRequest: (request) => {
+    emit('editRequest', request)
+  },
+  rowWindow: () => props.rowWindow,
+  startDependency: () => props.startDependency,
+  onUpdateExpanded: (expanded) => {
+    emit('update:expanded', expanded)
+  },
+  onUpdateSelected: (selected) => {
+    emit('update:selected', selected)
+  },
+})
+
+const split = useGanttSplit({
+  gantt,
+  split: () => props.split,
+  defaultSplit: () => props.defaultSplit,
+  onUpdate: (next) => {
+    emit('update:split', next)
+  },
+  onEnd: (next) => {
+    emit('splitEnd', next)
+  },
+})
+
+const sharedAttrs = computed(() => {
+  // Reading `class` also tracks attributes that are added later.
+  const { class: className, style, ...rest } = attrs
+  const pick = (listeners: boolean) =>
+    Object.fromEntries(
+      Object.entries(rest).filter(
+        ([name]) => /^on[^a-z]/.test(name) === listeners,
+      ),
+    )
+  return {
+    root: { class: className, style },
+    treegrid: pick(false),
+    view: pick(true),
+  }
+})
+
+provide<GanttContext>(ganttContextKey, {
+  gantt,
+  split,
+  props,
+  treegridAttrs: computed(() => sharedAttrs.value.treegrid),
+  viewListeners: computed(() => sharedAttrs.value.view),
+  baseId,
+  tableId: computed(() =>
+    typeof attrs['id'] === 'string' ? attrs['id'] : `${baseId.value}-table`,
+  ),
+  locale,
+  warnOnce,
+  rowAttrs: useGanttRowAttrs(gantt, props, warnOnce),
+})
+
+// ---- Development diagnostics ----------------------------------------------------------
+
+if (process.env.NODE_ENV !== 'production') {
+  onMounted(() => {
+    if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
+      warnOnce('name', () => {
+        logGhostCode('GHOST045')
+      })
+    }
+    if (!gantt.treegridElement.value) {
+      warnOnce('table', () => {
+        logGhostCode('GHOST310')
+      })
+    }
+  })
+  watch(
+    [gantt.hierarchy, gantt.dependencyProblems],
+    ([hierarchy, dependencies]) => {
+      for (const id of hierarchy.problems.duplicateIds) {
+        warnOnce(`task:${id}`, () => {
+          logGhostCode('GHOST046', { kind: 'task', id })
+        })
+      }
+      for (const id of dependencies.duplicateIds) {
+        warnOnce(`dependency:${id}`, () => {
+          logGhostCode('GHOST046', { kind: 'dependency', id })
+        })
+      }
+      for (const { id, type } of dependencies.unknownTypes) {
+        warnOnce(`dependency-type:${id}`, () => {
+          logGhostCode('GHOST079', { id, type })
+        })
+      }
+      for (const { id, lagDays } of dependencies.badLags) {
+        warnOnce(`dependency-lag:${id}`, () => {
+          logGhostCode('GHOST080', { id, lagDays: String(lagDays) })
+        })
+      }
+      for (const { id, parentId } of hierarchy.problems.missingParents) {
+        warnOnce(`missing:${id}:${parentId}`, () => {
+          logGhostCode('GHOST047', {
+            id,
+            parentId,
+            problem: 'names no task in tasks',
+          })
+        })
+      }
+      for (const { id, parentId } of hierarchy.problems.cyclicParents) {
+        warnOnce(`cycle:${id}:${parentId}`, () => {
+          logGhostCode('GHOST047', {
+            id,
+            parentId,
+            problem: 'forms a parent cycle',
+          })
+        })
+      }
+      for (const entry of hierarchy.rows) {
+        const { task } = entry
+        const { schedule } = task
+        if (
+          schedule.kind === 'span' &&
+          schedule.finish.compare(schedule.start) < 0
+        ) {
+          warnOnce(`span:${entry.id}`, () => {
+            logGhostCode('GHOST048', { id: entry.id })
+          })
+        }
+        if (task.progress != null && readProgress(task) === undefined) {
+          warnOnce(`progress:${entry.id}`, () => {
+            logGhostCode('GHOST082', {
+              id: entry.id,
+              progress: String(task.progress),
+            })
+          })
+        }
+        if (task.baseline && !readBaseline(task)) {
+          warnOnce(`baseline:${entry.id}`, () => {
+            logGhostCode('GHOST083', { id: entry.id })
+          })
+        }
+      }
+    },
+    { immediate: true },
+  )
+  watch(gantt.lateWindow, (isLate) => {
+    if (isLate) {
+      warnOnce('late-window', () => {
+        logGhostCode('GHOST086')
+      })
+    }
+  })
+  watch(
+    () => props.range,
+    (range) => {
+      if (range.finish.compare(range.start) < 0) {
+        warnOnce(
+          `range:${range.start.toString()}:${range.finish.toString()}`,
+          () => {
+            logGhostCode('GHOST049', {
+              start: range.start.toString(),
+              finish: range.finish.toString(),
+            })
+          },
+        )
+      }
+    },
+    { immediate: true },
+  )
+}
+
+defineExpose<GanttExposed>({
+  focusTask: gantt.focusTask,
+  announce: gantt.announce,
+})
+</script>
+
+<template>
+  <div
+    :class="sharedAttrs.root.class"
+    :style="sharedAttrs.root.style"
+    :dir="dir"
+    class="ghost-gantt"
+    data-part="root"
+    data-ghost-gantt
+    :data-time-scale="timeScale"
+    :data-gantt-split="split.only.value"
+  >
+    <slot />
+    <GhostVisuallyHidden role="status" aria-live="polite" data-part="status">
+      {{ gantt.statusMessage.value }}
+    </GhostVisuallyHidden>
+    <GanttDatesEditor />
+  </div>
+</template>

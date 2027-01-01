@@ -138,13 +138,13 @@ async function goToShop(): Promise<void> {
   gap: var(--ghost-space-gap-sm);
 }
 
-/* Low rows: without other columns, a row holds at most two lines. */
+/*
+ * Low rows: without other columns, a row holds at most two lines. The chart
+ * scrolls inside its height. Without a limit, all rows are in the page.
+ */
 .long-plan__chart {
   --ghost-gantt-row-height: 3rem;
-}
 
-/* The rows scroll in here. Without a limit, all of them are in the page. */
-.long-plan__chart :deep([data-part='treegrid']) {
   max-block-size: 26rem;
 }
 </style>

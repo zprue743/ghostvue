@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
+import { ganttBar, ganttRow as row, ganttView } from '../support/gantt'
 import {
   expectQuietButton,
   expectQuietButtonDefers,
@@ -47,19 +48,13 @@ async function openRecipe(
   return chart
 }
 
-function row(chart: Locator, title: string): Locator {
-  return chart.getByRole('row').filter({
-    has: chart.page().getByRole('rowheader', { name: title, exact: true }),
-  })
-}
-
 /** Presses a bar (Design by default) and drags it two days later without releasing. */
 async function holdPreview(
   page: Page,
   chart: Locator,
   title = 'Design',
 ): Promise<void> {
-  const bar = row(chart, title).locator('[data-part="bar"]')
+  const bar = ganttBar(chart, title)
   const box = await bar.boundingBox()
   if (!box) throw new Error(`${title} bar is not rendered`)
   const days = Number(
@@ -162,15 +157,12 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
         ]
       }),
     ).toEqual(['', '', ''])
-    const design = row(chart, 'Design').locator('[data-part="bar"]')
+    const design = ganttBar(chart, 'Design')
     // Comfortable fallback: one control height (32px) per day.
     await expect(design).toHaveCSS('width', '96px')
     await expect(design).toHaveCSS('position', 'absolute')
-    await expect(chart).toHaveCSS('overflow-x', 'auto')
-    await expect(row(chart, 'Build').locator('[data-part="title"]')).toHaveCSS(
-      'position',
-      'sticky',
-    )
+    await expect(ganttView(chart)).toHaveCSS('overflow-x', 'auto')
+    await expect(chart).toHaveCSS('position', 'sticky')
   })
 
   test('density changes the fallback day width and row height', async ({
@@ -185,7 +177,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     for (const density of Object.keys(sizes) as Density[]) {
       const chart = await openRecipe(page, playgroundUrl, { density })
       const design = row(chart, 'Design')
-      const bar = await design.locator('[data-part="bar"]').boundingBox()
+      const bar = await ganttBar(chart, 'Design').boundingBox()
       const box = await design.boundingBox()
       sizes[density] = { day: (bar?.width ?? 0) / 3, row: box?.height ?? 0 }
     }
@@ -201,7 +193,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
   }) => {
     const chart = await openRecipe(page, playgroundUrl)
     const root = page.locator('[data-ghost-gantt]')
-    const design = row(chart, 'Design').locator('[data-part="bar"]')
+    const design = ganttBar(chart, 'Design')
     await expect(root).toHaveCSS('font-size', '13px')
     await page.addStyleTag({
       content:
@@ -215,11 +207,11 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
   // cells, the today line and the connectors. A plan where only the column
   // grew would leave the last two behind.
   const listLayout = (chart: Locator) =>
-    chart.evaluate((treegrid) => {
-      const rtl = getComputedStyle(treegrid).direction === 'rtl'
-      const outer = treegrid.getBoundingClientRect()
+    ganttView(chart).evaluate((view) => {
+      const rtl = getComputedStyle(view).direction === 'rtl'
+      const outer = view.getBoundingClientRect()
       const part = (selector: string) => {
-        const element = treegrid.querySelector(selector)
+        const element = view.querySelector(selector)
         if (!element) throw new Error(`${selector} is not rendered`)
         const box = element.getBoundingClientRect()
         return {
@@ -230,7 +222,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       return {
         header: part('[data-part="header"] > [data-part="title"]').width,
         task: part('[data-part="row"] > [data-part="title"]').width,
-        timeline: part('[data-part="row"] > [data-part="timeline"]').start,
+        timeline: part('[data-part="timeline"]').start,
         today: part('[data-part="today"]').start,
         connector: part('[data-part="connector"]').start,
       }
@@ -248,7 +240,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       // On an ancestor, then on the chart, which wins.
       for (const [selector, width] of [
         ['body', 256],
-        ['.release-plan-chart', 320],
+        ['.release-plan-chart', 288],
       ] as const) {
         await page.addStyleTag({
           content: `${selector} { --ghost-gantt-task-width: ${String(width)}px; }`,
@@ -273,9 +265,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await page.setViewportSize({ width: 390, height: 900 })
     const chart = await openRecipe(page, playgroundUrl)
     const half =
-      (await page
-        .locator('[data-ghost-gantt]')
-        .evaluate((element) => element.getBoundingClientRect().width)) / 2
+      (await ganttView(chart).evaluate((element) => element.clientWidth)) / 2
     const before = await listLayout(chart)
     expect(before.task).toBeCloseTo(128, 0)
     expect(half).toBeGreaterThan(144)
@@ -312,8 +302,8 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     const chart = await openRecipe(page, playgroundUrl)
     const design = row(chart, 'Design')
     const build = row(chart, 'Build')
-    const designBar = await design.locator('[data-part="bar"]').boundingBox()
-    const buildBar = await build.locator('[data-part="bar"]').boundingBox()
+    const designBar = await ganttBar(chart, 'Design').boundingBox()
+    const buildBar = await ganttBar(chart, 'Build').boundingBox()
     const designRow = await design.boundingBox()
     const buildRow = await build.boundingBox()
     if (!designBar || !buildBar || !designRow || !buildRow) {
@@ -365,9 +355,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     playgroundUrl,
   }) => {
     const chart = await openRecipe(page, playgroundUrl)
-    const designBar = await row(chart, 'Design')
-      .locator('[data-part="bar"]')
-      .boundingBox()
+    const designBar = await ganttBar(chart, 'Design').boundingBox()
     if (!designBar) throw new Error('Fixture bars are not rendered')
     const connector = page.locator('[data-part="connector"]').first()
     const designFinish = designBar.x + designBar.width
@@ -412,7 +400,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     playgroundUrl,
   }) => {
     const chart = await openRecipe(page, playgroundUrl)
-    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    const bar = ganttBar(chart, 'Design')
     const designBar = await bar.boundingBox()
     if (!designBar) throw new Error('Fixture bars are not rendered')
     const connector = page.locator('[data-part="connector"]').first()
@@ -428,11 +416,14 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     })
     const box = await connector.boundingBox()
     if (!box) throw new Error('Connector is not rendered')
+    // Of the two: a lane is over both of them and has no paint of its own there.
     const topmost = (x: number, y: number) =>
       page.evaluate(
         ([px, py]) => {
-          const hit = document.elementFromPoint(px, py)
-          return hit?.closest('[data-part]')?.getAttribute('data-part') ?? null
+          const parts = document
+            .elementsFromPoint(px, py)
+            .map((element) => element.getAttribute('data-part'))
+          return parts.find((part) => part === 'bar' || part === 'connector')
         },
         [x, y] as const,
       )
@@ -458,7 +449,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     // outline while it is dragged. Bars paint over connectors, so an arrow
     // tip inside the outline would be hidden by it.
     const expectTipClear = async (connector: Locator, successor: string) => {
-      const bar = row(chart, successor).locator('[data-part="bar"]')
+      const bar = ganttBar(chart, successor)
       const box = await bar.boundingBox()
       if (!box) throw new Error(`${successor} bar is not rendered`)
       const reach = await outlineReach(bar)
@@ -479,7 +470,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     playgroundUrl,
   }) => {
     const chart = await openRecipe(page, playgroundUrl)
-    const bar = row(chart, 'Design').locator('[data-part="bar"]')
+    const bar = ganttBar(chart, 'Design')
     // Edge centers that hit-test to their own element, not a clipped one.
     const hits = async (part: 'start-edge' | 'finish-edge') =>
       bar.locator(`[data-part="${part}"]`).evaluate((edge, name) => {
@@ -492,7 +483,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
         return hit?.getAttribute('data-part') ?? hit?.tagName ?? 'nothing'
       }, part)
 
-    // A one-day bar has its edges fully outside it, past the timeline cell.
+    // A one-day bar has its edges fully outside it, past the days of the range.
     await bar.evaluate((element) => {
       if (!(element instanceof HTMLElement)) return
       element.style.setProperty('--ghost-gantt-offset', '0')
@@ -504,27 +495,30 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       if (!(element instanceof HTMLElement)) return
       element.style.setProperty('--ghost-gantt-offset', '29')
     })
-    await chart.evaluate((element) => {
+    await ganttView(chart).evaluate((element) => {
       element.scrollLeft = element.scrollWidth
     })
-    expect(await hits('finish-edge')).toBe('finish-edge')
+    // The bar slides there.
+    await expect.poll(() => hits('finish-edge')).toBe('finish-edge')
   })
 
-  test('narrow layout collapses Dates and Dependencies visually but not for assistive technology', async ({
+  test('narrow layout cuts Dates and Dependencies off but not for assistive technology', async ({
     page,
     playgroundUrl,
   }) => {
     await page.setViewportSize({ width: 390, height: 900 })
     const chart = await openRecipe(page, playgroundUrl)
     const launch = row(chart, 'Launch')
-    const dates = launch.locator('[data-part="dates"]')
-    await expect(dates).toHaveCSS('position', 'absolute')
-    await expect(dates).toHaveCSS('width', '1px')
+    const table = await chart.boundingBox()
+    const dates = await launch.locator('[data-part="dates"]').boundingBox()
+    expect(dates?.x).toBeGreaterThanOrEqual(
+      (table?.x ?? Number.NaN) + (table?.width ?? Number.NaN) - 1,
+    )
     await expect(launch).toHaveAccessibleName('Launch Milestone, June 9')
     await expect(launch).toHaveAccessibleDescription(
       /After Review finishes .*a missing task, qa/,
     )
-    const overflow = await chart.evaluate((element) => ({
+    const overflow = await ganttView(chart).evaluate((element) => ({
       chart: element.scrollWidth > element.clientWidth,
       page:
         document.documentElement.scrollWidth >
@@ -533,9 +527,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     expect(overflow).toEqual({ chart: true, page: false })
     // Edge targets keep at least 24×24 CSS pixels.
     for (const part of ['start-edge', 'finish-edge']) {
-      const edge = await row(chart, 'Review')
-        .locator(`[data-part="${part}"]`)
-        .boundingBox()
+      const edge = await ganttBar(chart, 'Review', part).boundingBox()
       expect(edge?.width).toBeGreaterThanOrEqual(24)
       expect(edge?.height).toBeGreaterThanOrEqual(24)
     }
@@ -648,7 +640,7 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
       for (const mode of ['light', 'dark'] as const) {
         const chart = await openRecipe(page, playgroundUrl, { theme, mode })
         for (const title of ['Design', 'Build', 'Review']) {
-          const bar = row(chart, title).locator('[data-part="bar"]')
+          const bar = ganttBar(chart, title)
           await expect(bar).toHaveText(title)
           expect(
             await contrast(bar),
@@ -690,10 +682,10 @@ test.describe('Gantt recipe room for the timeline @component:GhostGantt', () => 
     playgroundUrl,
   }) => {
     const chart = await openAt(page, playgroundUrl, 'inline-size: 734px;')
-    const outer = await boxOf(chart)
+    const outer = await boxOf(ganttView(chart))
     expect(outer.width).toBeCloseTo(734, 0)
     const timeline = await boxOf(
-      chart.locator('[data-part="header"] > [data-part="timeline"]'),
+      ganttView(chart).locator('[data-part="timeline"]'),
     )
     expect(outer.x + outer.width - timeline.x).toBeGreaterThanOrEqual(
       0.4 * outer.width,
@@ -948,10 +940,8 @@ test.describe('Gantt recipe room for the timeline @component:GhostGantt', () => 
       expect(task.width, title).toBeCloseTo(200, 1)
     }
     // Connectors are laid out in whole rows of the same height.
-    const design = await boxOf(
-      row(chart, 'Design').locator('[data-part="bar"]'),
-    )
-    const build = await boxOf(row(chart, 'Build').locator('[data-part="bar"]'))
+    const design = await boxOf(ganttBar(chart, 'Design'))
+    const build = await boxOf(ganttBar(chart, 'Build'))
     expect(build.y - design.y).toBeCloseTo(120, 1)
   })
 

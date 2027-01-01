@@ -1,0 +1,6 @@
+/*
+ * GhostGantt with the styles of all its features, published as
+ * `@ghostvue/themes/recipes/gantt-all.css`. It takes the place of `gantt.css` and
+ * of the recipe of each feature (docs/components/gantt-spec.md#gantt-0-12-styles).
+ */
+@import './ghost-gantt.css';

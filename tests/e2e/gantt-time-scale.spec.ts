@@ -6,6 +6,7 @@ import {
   type GhostExampleHost,
   waitForExamplePreview,
 } from '../support/examples'
+import { ganttBar, ganttRoot, ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -65,22 +66,20 @@ async function setScale(preview: Locator, chart: Locator, to: GanttTimeScale) {
     .evaluate((element: HTMLElement) => {
       element.click()
     })
-  await expect(chart.locator('..')).toHaveAttribute('data-time-scale', to)
+  await expect(ganttRoot(chart)).toHaveAttribute('data-time-scale', to)
 }
 
-/* The bar's start goes just past the pinned column, so a press lands on it. */
+/* The bar's start goes just past the table, so a press lands on it. */
 async function scrollToBar(chart: Locator, title: string): Promise<Locator> {
-  const bar = row(chart, title).locator('[data-part="bar"]')
+  const bar = ganttBar(chart, title)
   await bar.evaluate((element: HTMLElement) => {
-    const grid = element.closest('[role="treegrid"]')
-    const pinned = grid?.querySelector(
-      '[data-part="header"] [data-part="title"]',
-    )
-    if (!grid || !pinned) throw new Error('The chart is not drawn')
-    const to = pinned.getBoundingClientRect()
+    const view = element.closest('[data-part="view"]')
+    const table = view?.querySelector('[role="treegrid"]')
+    if (!view || !table) throw new Error('The chart is not drawn')
+    const to = table.getBoundingClientRect()
     const from = element.getBoundingClientRect()
-    grid.scrollLeft +=
-      getComputedStyle(grid).direction === 'rtl'
+    view.scrollLeft +=
+      getComputedStyle(view).direction === 'rtl'
         ? from.right - to.left + 100
         : from.left - to.right - 100
   })
@@ -96,35 +95,36 @@ async function pointIn(bar: Locator): Promise<{ x: number; y: number }> {
 
 /** What is where: positions are measured from the inline start of the chart. */
 function readPlace(chart: Locator, title: string) {
-  return chart.evaluate((grid: HTMLElement, name) => {
-    const rtl = getComputedStyle(grid).direction === 'rtl'
-    const box = grid.getBoundingClientRect()
+  return ganttView(chart).evaluate((view: HTMLElement, name) => {
+    const rtl = getComputedStyle(view).direction === 'rtl'
+    const box = view.getBoundingClientRect()
     const from = (rect: DOMRect) =>
       rtl ? box.right - rect.right : rect.left - box.left
-    const header = grid.querySelector('[data-part="header"]')
-    const timeline = header
-      ?.querySelector('[data-part="timeline"]')
+    const plot = view
+      .querySelector('[data-part="plot"]')
       ?.getBoundingClientRect()
-    const task = header
-      ?.querySelector('[data-part="title"]')
+    const table = view
+      .querySelector('[role="treegrid"]')
       ?.getBoundingClientRect()
-    const row = [...grid.querySelectorAll('[data-part="row"]')].find((entry) =>
-      entry.querySelector('[role="rowheader"]')?.textContent.includes(name),
+    const index = [...view.querySelectorAll('[data-part="row"]')].findIndex(
+      (entry) =>
+        entry.querySelector('[role="rowheader"]')?.textContent.includes(name),
     )
-    const bar = row
+    const lane = view.querySelectorAll('[data-part="lane"]')[index]
+    const bar = lane
       ?.querySelector('[data-part="bar"], [data-part="milestone"]')
       ?.getBoundingClientRect()
-    if (!timeline || !task || !bar) throw new Error('The chart is not drawn')
-    const dayWidth = timeline.width / 365
-    const visibleFrom = Math.max(from(task) + task.width, from(timeline))
-    const visibleTo = Math.min(box.width, from(timeline) + timeline.width)
-    const scrolled = Math.abs(grid.scrollLeft)
+    if (!plot || !table || !bar) throw new Error('The chart is not drawn')
+    const dayWidth = plot.width / 365
+    const visibleFrom = Math.max(from(table) + table.width, from(plot))
+    const visibleTo = Math.min(box.width, from(plot) + plot.width)
+    const scrolled = Math.abs(view.scrollLeft)
     return {
       dayWidth,
       bar: from(bar),
-      middleDay: ((visibleFrom + visibleTo) / 2 - from(timeline)) / dayWidth,
+      middleDay: ((visibleFrom + visibleTo) / 2 - from(plot)) / dayWidth,
       atLimit:
-        scrolled < 1 || scrolled > grid.scrollWidth - grid.clientWidth - 1,
+        scrolled < 1 || scrolled > view.scrollWidth - view.clientWidth - 1,
       visibleFrom,
       visibleTo,
     }
@@ -168,7 +168,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
         content:
           '[data-part="bar"], [data-part="milestone"] { transition-duration: 20s !important; }',
       })
-      await expect(row(chart, 'Beta').locator('[data-part="bar"]')).toHaveCSS(
+      await expect(ganttBar(chart, 'Beta')).toHaveCSS(
         'transition-duration',
         '20s',
       )
@@ -195,8 +195,8 @@ for (const dir of ['ltr', 'rtl'] as const) {
       const { preview, chart } = await openRoadmap(page, playgroundUrl, dir)
       await setScale(preview, chart, 'day')
       const sign = dir === 'rtl' ? -1 : 1
-      await chart.evaluate((grid, left) => {
-        grid.scrollLeft = left
+      await ganttView(chart).evaluate((view, left) => {
+        view.scrollLeft = left
       }, sign * 5000)
       let place = await readPlace(chart, 'Beta')
       let kept = 0
@@ -219,8 +219,8 @@ for (const dir of ['ltr', 'rtl'] as const) {
       const { preview, chart } = await openRoadmap(page, playgroundUrl, dir)
       for (const { scale } of SCALES) {
         await setScale(preview, chart, scale)
-        const drift = await chart.evaluate((grid: HTMLElement) => {
-          const rtl = getComputedStyle(grid).direction === 'rtl'
+        const drift = await ganttView(chart).evaluate((view: HTMLElement) => {
+          const rtl = getComputedStyle(view).direction === 'rtl'
           const edge = (element: Element | undefined) => {
             const rect = element?.getBoundingClientRect()
             return rect ? (rtl ? rect.right : rect.left) : NaN
@@ -229,16 +229,11 @@ for (const dir of ['ltr', 'rtl'] as const) {
             element instanceof HTMLElement
               ? element.style.getPropertyValue('--ghost-gantt-offset')
               : ''
-          const labels = [...grid.querySelectorAll('[data-gantt-day]')]
-          const lines = [...grid.querySelectorAll('[data-part="unit-line"]')]
-          const origin = edge(
-            grid.querySelector('[data-part="header"] [data-part="timeline"]') ??
-              undefined,
-          )
-          const width =
-            (grid
-              .querySelector('[data-part="timeline"]')
-              ?.getBoundingClientRect().width ?? 0) / 365
+          const labels = [...view.querySelectorAll('[data-gantt-day]')]
+          const lines = [...view.querySelectorAll('[data-part="unit-line"]')]
+          const plot = view.querySelector('[data-part="plot"]') ?? undefined
+          const origin = edge(plot)
+          const width = (plot?.getBoundingClientRect().width ?? 0) / 365
           const at = (element: Element) =>
             origin + (rtl ? -1 : 1) * Number(offsetOf(element)) * width
           return {
@@ -248,7 +243,7 @@ for (const dir of ['ltr', 'rtl'] as const) {
               ...[
                 ...labels,
                 ...lines,
-                ...grid.querySelectorAll('[data-part="bar"]'),
+                ...view.querySelectorAll('[data-part="bar"]'),
               ].map((element) => Math.abs(edge(element) - at(element))),
             ),
           }
@@ -282,7 +277,9 @@ test.describe('GhostGantt dragging and time scales @component:GhostGantt', () =>
       await expect(bar).not.toHaveAttribute('data-state', 'previewing')
       await page.mouse.up()
       await expect(row(chart, 'Beta')).toContainText('May 3 to August 27')
-      await expect(chart.locator('[data-part$="-edge"]')).toHaveCount(0)
+      await expect(
+        ganttView(chart).locator('[data-part$="-edge"]'),
+      ).toHaveCount(0)
       await row(chart, 'Beta').focus()
       await page.keyboard.press('Enter')
       await expect(

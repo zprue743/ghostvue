@@ -79,6 +79,12 @@ playgroundTest('section behavior', async ({ page, playgroundUrl }) => {
 - `expectFocus(locator)` — assertion wrapper for focused elements.
 - `pressSequence(page, ['Tab', 'Shift+Tab', 'Enter'])` — ordered key dispatch.
 
+## Gantt helpers
+
+`tests/support/gantt.ts` finds the rest of a chart from its treegrid, which a test gets by
+role and name. Bars are not inside their row, so `ganttBar(treegrid, 'Design')` goes to the
+lane beside it. `ganttView` is the element that scrolls. Import it directly.
+
 ## Scrollbar helpers
 
 - `classicScrollbarLaunchOptions` — `test.use({ launchOptions })` value that

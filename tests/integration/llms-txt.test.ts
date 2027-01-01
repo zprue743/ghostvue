@@ -681,6 +681,15 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
       'GhostScheduler: locale',
       'GhostScheduler: messages',
     ])
+    expect(
+      missingSignatures(text.replace('; splitEnd: number', ''), manifests),
+    ).toEqual(['GhostGantt: @splitEnd'])
+    expect(
+      missingSignatures(
+        text.replace('; messages?: Partial<GanttMessages>', ''),
+        manifests,
+      ),
+    ).toEqual(['GhostGanttRoot: messages', 'GhostGantt: messages'])
   })
 
   it('names the props that only the themed component has', async () => {
@@ -723,11 +732,11 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
       expect(usage, root).not.toBeNull()
       const [, id = '', code = ''] = usage ?? []
       expect(code, root).toMatch(new RegExp(`<${root}[\\s>]`, 'u'))
-      expect(code, root).not.toMatch(/<!--|\sclass="/u)
+      expect(code, root).not.toMatch(/<!--|\s(?:class|data-testid)="|<path/u)
       // Nothing is made up: every line is in the file, in the same order.
       const source = (
         await readFile(resolve(process.cwd(), 'examples', `${id}.vue`), 'utf8')
-      ).replace(/\s+class="[^"]*"/gu, '')
+      ).replace(/\s+(?:class|data-testid)="[^"]*"/gu, '')
       let position = 0
       for (const line of code.split('\n')) {
         const found = source.indexOf(line.trim(), position)

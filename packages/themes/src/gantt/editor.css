@@ -1,0 +1,73 @@
+/* The Edit dates dialog. */
+@layer ghostvue-theme {
+  /*
+   * The Edit dates dialog portals out of the chart, so these rules start at
+   * the editor hook and apply when it portals into a theme scope (the theme
+   * host on <html> or <body>). The dialog surface, inputs and buttons come
+   * from their own recipes; only the field layout and messages live here.
+   */
+  :where(
+    .ghost-theme [data-ghost-gantt-editor],
+    .ghost-themed-scope [data-ghost-gantt-editor]
+  ) {
+    & > :where([data-part='editor-notice']) {
+      color: var(--ghost-text-info);
+      font-size: var(--ghost-type-size-sm);
+      margin: 0;
+    }
+
+    & > :where([data-part='error']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-sm);
+      font-weight: var(--ghost-type-weight-medium);
+      margin: 0;
+    }
+
+    /* Fields fill the dialog; Save and Cancel follow at the inline end. */
+    & > :where([data-part='editor-form']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
+      justify-content: flex-end;
+    }
+
+    /* The outline look of Edit dates in a row, so Save stands out. */
+    & > :where([data-part='editor-form']) > :where([data-part='cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    /* Label above, then the date, then its error. */
+    & > :where([data-part='editor-form']) > :where([data-part='field']) {
+      display: grid;
+      gap: var(--ghost-space-gap-xs);
+      flex: 1 0 100%;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &
+      > :where([data-part='editor-form'])
+      > :where([data-part='field'])
+      > :where(label) {
+      font-size: var(--ghost-type-size-sm);
+      font-weight: var(--ghost-type-weight-medium);
+    }
+
+    &
+      > :where([data-part='editor-form'])
+      > :where([data-part='field'])
+      > :where([data-part='field-error']) {
+      color: var(--ghost-text-danger);
+      font-size: var(--ghost-type-size-sm);
+    }
+  }
+}

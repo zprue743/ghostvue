@@ -11,14 +11,29 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'",
-    "export { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'"
+    "export { default as GhostGanttBars } from './GhostGanttBars.vue'",
+    "export { default as GhostGanttDivider } from './GhostGanttDivider.vue'",
+    "export { default as GhostGanttGrid } from './GhostGanttGrid.vue'",
+    "export { default as GhostGanttLinks } from './GhostGanttLinks.vue'",
+    "export { default as GhostGanttRoot } from './GhostGanttRoot.vue'",
+    "export { default as GhostGanttTable } from './GhostGanttTable.vue'",
+    "export { default as GhostGanttTimeline } from './GhostGanttTimeline.vue'",
+    "export { default as GhostGanttView } from './GhostGanttView.vue'",
+    "export type {\n  GanttCellSlotProps,\n  GanttColumn,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttTimelinePositions,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
+    "export { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'",
+    "export {\n  useGhostGantt,\n  type UseGhostGanttReturn,\n} from './use-ghost-gantt'"
   ],
   "examples": [
     {
       "id": "gantt/release-plan",
       "title": "Read-only release plan",
       "description": "The headless chart themed by the opt-in recipes/gantt.css stylesheet. A named treegrid with one Tab stop: rows read their title, inclusive dates, and finish-to-start dependencies, including a link to a task that is not in the schedule. Arrow keys move between rows and expand or collapse the release.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/split-view",
+      "title": "Table, chart or both",
+      "description": "Drag the divider, or focus it and use the arrow keys, Home, End and Enter, to go from only the table to only the chart. The control above sets the same number, and the page saves it. With only the chart in view, the rows can still be reached and are read aloud.",
       "layer": "themed"
     },
     {
@@ -91,6 +106,18 @@
       "id": "gantt/long-plan",
       "title": "A plan with thousands of tasks",
       "description": "Only the rows near the visible ones are in the page. The arrow keys, End and focusTask() reach every row that is not collapsed, and opening a region above keeps the rows in place. The second button opens a region and its shop and moves the focus there.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/own-layout",
+      "title": "Arrange the parts yourself",
+      "description": "The chart put together from its parts. The page adds buttons that move the focus to a milestone, and draws a release freeze between the grid and the bars.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/own-bars",
+      "title": "Replace a part",
+      "description": "Each region's rollout is a row of steps that grow with their share of the traffic. The page draws them in place of the bars, and leaves out the divider and the links.",
       "layer": "themed"
     }
   ]

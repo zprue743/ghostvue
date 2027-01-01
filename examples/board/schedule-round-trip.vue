@@ -681,7 +681,7 @@ function teammateReordersSchedule(): void {
 
 /*
  * The read-only subset of the headless Gantt stylesheet in the
- * gantt/release-plan example: list and timeline columns, rows, bars and the
+ * gantt/edit-dates example: table, divider, timeline, rows, bars and the
  * today marker. The chart publishes integer day offsets as custom
  * properties; these rules multiply them by --ghost-gantt-day-width and
  * --ghost-gantt-row-height. Its own class keeps these sizes from reaching
@@ -691,78 +691,165 @@ function teammateReordersSchedule(): void {
 .round-trip-gantt {
   --ghost-gantt-day-width: 1.5rem;
   --ghost-gantt-row-height: 3rem;
-  /* No task here has dependencies, so that column stays narrow. */
-  --round-trip-gantt-columns: 9rem 11rem 7rem;
-  --round-trip-gantt-list-width: 27rem;
   --round-trip-gantt-header-height: 3rem;
+  /* Room before the first day and after the last. */
+  --round-trip-gantt-gutter: 1.5rem;
 
   color: var(--ghost-surface-fg, CanvasText);
   font-size: 0.875rem;
   max-inline-size: 100%;
 }
 
-.round-trip-gantt [data-part='treegrid'] {
+.round-trip-gantt [data-part='view'] {
   border: 1px solid var(--ghost-border-default, GrayText);
   border-radius: var(--ghost-radius-md, 0.375rem);
+  /* Makes 1cqi one percent of the visible width. */
+  container-type: inline-size;
+  isolation: isolate;
   max-block-size: 28rem;
   overflow: auto;
-  position: relative;
+}
+
+.round-trip-gantt [data-part='body'] {
+  display: flex;
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+.round-trip-gantt [data-part='treegrid'] {
+  background-color: var(--ghost-surface-bg, Canvas);
+  box-sizing: border-box;
+  flex: none;
+  inline-size: calc(var(--ghost-gantt-split) * 1cqi);
+  inset-inline-start: 0;
+  max-inline-size: max(60cqi, var(--ghost-gantt-split, 0) * 1cqi);
+  overflow: clip;
+  position: sticky;
+  z-index: 2;
+}
+
+.round-trip-gantt [data-part='divider'] {
+  --round-trip-gantt-divider: var(--ghost-border-default, GrayText);
+
+  background: linear-gradient(
+      var(--round-trip-gantt-divider),
+      var(--round-trip-gantt-divider)
+    )
+    center / 1px 100% no-repeat;
+  cursor: col-resize;
+  flex: none;
+  inline-size: 1.5rem;
+  inset-inline-start: clamp(
+    0px,
+    var(--ghost-gantt-table-width, 0px) - 0.75rem,
+    100cqi - 1.5rem
+  );
+  margin-inline: -0.75rem;
+  outline: none;
+  position: sticky;
+  z-index: 3;
+}
+
+.round-trip-gantt[data-gantt-split='chart'] [data-part='divider'] {
+  margin-inline: 0 -1.5rem;
+}
+
+.round-trip-gantt[data-gantt-split='table'] [data-part='divider'] {
+  margin-inline: -1.5rem 0;
+}
+
+.round-trip-gantt
+  [data-part='divider']:is(:hover, :focus-visible, [data-dragging]) {
+  --round-trip-gantt-divider: var(--ghost-focus-ring-color, Highlight);
+
+  background-size: 4px 100%;
 }
 
 .round-trip-gantt [role='row'] {
-  display: grid;
-  grid-template-columns:
-    var(--round-trip-gantt-columns)
-    calc(var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width));
+  box-sizing: border-box;
+  display: flex;
   inline-size: max-content;
+  min-inline-size: 100%;
+  position: relative;
 }
 
-.round-trip-gantt [data-part='row'] {
+/* A row and its bar are two elements, so both need the same fixed height. */
+.round-trip-gantt :is([data-part='row'], [data-part='lane']) {
+  --round-trip-gantt-fill: var(--ghost-surface-bg, Canvas);
+
   block-size: var(--ghost-gantt-row-height);
 }
 
 .round-trip-gantt [data-part='header'] {
-  background-color: var(--ghost-surface-muted-bg, Canvas);
+  --round-trip-gantt-fill: var(--ghost-surface-muted-bg, Canvas);
+
+  background-color: var(--round-trip-gantt-fill);
   block-size: var(--round-trip-gantt-header-height);
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  box-sizing: border-box;
   font-weight: 600;
   inset-block-start: 0;
   position: sticky;
   z-index: 3;
 }
 
-.round-trip-gantt :is([data-part='header'], [data-part='row']) > * {
-  align-content: center;
+.round-trip-gantt [role='row'] > * {
   align-items: center;
-  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  background-color: var(--round-trip-gantt-fill);
   box-sizing: border-box;
+  align-content: center;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
+  inline-size: 12rem;
   overflow: hidden;
   padding: 0.25rem 0.5rem;
+  /* Moved by the scrollbar of a table that is narrower than its columns. */
+  translate: var(--ghost-gantt-table-offset, 0);
 }
 
-.round-trip-gantt
-  :is([data-part='header'], [data-part='row'])
-  > [data-part='title'] {
+.round-trip-gantt [data-part='row'] > * {
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+}
+
+.round-trip-gantt [role='row'] > [data-part='title'] {
+  flex: 1 0 auto;
+  inline-size: 9rem;
+  position: relative;
+  translate: none;
+  z-index: 1;
+}
+
+/* No task here has dependencies, so that column stays narrow. */
+.round-trip-gantt [role='row'] > [data-part='dependencies'] {
+  inline-size: 7rem;
+}
+
+.round-trip-gantt [data-part='table-scrollbar'] {
   background-color: var(--ghost-surface-bg, Canvas);
-  inset-inline-start: 0;
+  inset-block-end: 0;
+  overflow: auto hidden;
   position: sticky;
   z-index: 2;
 }
 
-.round-trip-gantt [data-part='header'] > [data-part='title'] {
-  background-color: var(--ghost-surface-muted-bg, Canvas);
+.round-trip-gantt [data-part='row'] {
+  outline: none;
 }
 
-.round-trip-gantt [data-part='row']:focus-visible {
-  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
-  outline-offset: -2px;
+.round-trip-gantt [data-gantt-focus]::after {
+  border: solid var(--ghost-focus-ring-color, Highlight);
+  border-width: 2px 0;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
 }
 
-.round-trip-gantt [data-part='row'][data-selected] > * {
-  /* A tint, as the Gantt recipe uses, so primary bars stay visible on it. */
-  background-color: color-mix(
+.round-trip-gantt :is([data-part='row'], [data-part='lane'])[data-selected] {
+  --round-trip-gantt-fill: color-mix(
     in oklch,
     var(--ghost-action-primary-bg, Highlight)
       calc(100% * var(--ghost-state-mix-soft, 0.12)),
@@ -770,32 +857,28 @@ function teammateReordersSchedule(): void {
   );
 }
 
-.round-trip-gantt [data-part='dependencies'] {
+.round-trip-gantt [data-part='row'] > [data-part='dependencies'] {
   color: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
   line-height: 1.25;
 }
 
 .round-trip-gantt [data-part='timeline'] {
-  background-image: linear-gradient(
-    to right,
-    var(--ghost-border-muted, GrayText) 1px,
-    transparent 1px
-  );
-  background-size: var(--ghost-gantt-day-width) 100%;
-  padding: 0;
-  position: relative;
+  flex: 1 0 auto;
+  isolation: isolate;
+  overflow: clip;
+  padding-inline: var(--round-trip-gantt-gutter);
 }
 
-.round-trip-gantt [data-part='header'] > [data-part='timeline'] {
-  background-image: none;
+.round-trip-gantt [data-part='timeline'] > [data-part='header'] {
+  margin-inline: calc(-1 * var(--round-trip-gantt-gutter));
 }
 
-.round-trip-gantt [data-gantt-month],
-.round-trip-gantt [data-gantt-day] {
+.round-trip-gantt :is([data-gantt-month], [data-gantt-day]) {
   inline-size: calc(var(--ghost-gantt-days) * var(--ghost-gantt-day-width));
   inset-inline-start: calc(
-    var(--ghost-gantt-offset) * var(--ghost-gantt-day-width)
+    var(--round-trip-gantt-gutter) + var(--ghost-gantt-offset) *
+      var(--ghost-gantt-day-width)
   );
   position: absolute;
   text-align: center;
@@ -815,6 +898,51 @@ function teammateReordersSchedule(): void {
   inset-block-end: 0.25rem;
 }
 
+.round-trip-gantt [data-part='plot'] {
+  inline-size: calc(
+    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
+  );
+  isolation: isolate;
+  position: relative;
+}
+
+.round-trip-gantt :is([data-part='grid'], [data-part='links']) {
+  inset: 0;
+  position: absolute;
+}
+
+.round-trip-gantt [data-part='grid'] {
+  background-image: linear-gradient(
+    to right,
+    var(--ghost-border-muted, GrayText) 1px,
+    transparent 1px
+  );
+  background-size: var(--ghost-gantt-day-width) 100%;
+}
+
+.round-trip-gantt [data-part='today'] {
+  border-inline-start: 2px solid var(--ghost-status-danger-fg, CanvasText);
+  inset-block: 0;
+  inset-inline-start: calc(
+    (var(--ghost-gantt-offset) + 0.5) * var(--ghost-gantt-day-width)
+  );
+  position: absolute;
+}
+
+.round-trip-gantt [data-part='lane'] {
+  position: relative;
+}
+
+.round-trip-gantt [data-part='lane']::before {
+  background-color: var(--round-trip-gantt-fill);
+  border-block-end: 1px solid var(--ghost-border-muted, GrayText);
+  content: '';
+  inset-block: 0;
+  inset-inline: -100vw;
+  position: absolute;
+  z-index: -1;
+}
+
 .round-trip-gantt [data-part='bar'] {
   background-color: var(--ghost-action-primary-bg, Highlight);
   block-size: 1.25rem;
@@ -823,27 +951,6 @@ function teammateReordersSchedule(): void {
   inset-block-start: calc(50% - 0.625rem);
   inset-inline-start: calc(
     var(--ghost-gantt-offset) * var(--ghost-gantt-day-width)
-  );
-  position: absolute;
-}
-
-.round-trip-gantt [data-gantt-layer] {
-  block-size: calc(var(--ghost-gantt-rows) * var(--ghost-gantt-row-height));
-  inline-size: calc(
-    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
-  );
-  inset-block-start: var(--round-trip-gantt-header-height);
-  inset-inline-start: var(--round-trip-gantt-list-width);
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-}
-
-.round-trip-gantt [data-part='today'] {
-  border-inline-start: 2px solid var(--ghost-status-danger-fg, CanvasText);
-  inset-block: 0;
-  inset-inline-start: calc(
-    (var(--ghost-gantt-offset) + 0.5) * var(--ghost-gantt-day-width)
   );
   position: absolute;
 }

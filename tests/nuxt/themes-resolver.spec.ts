@@ -303,9 +303,10 @@ test.describe('GhostVueThemesResolver', () => {
       recipes.filter(
         (file) => !visited.has(`@ghostvue/themes/recipes/${file}`),
       ),
-      // Styles that an application imports by hand: utility classes, and the ring
-      // shape of a progress bar, which the tag alone does not ask for.
-    ).toEqual(['layout.css', 'progress-ring.css', 'prose.css'])
+      // Styles that an application imports by hand: utility classes, the ring
+      // shape of a progress bar, which the tag alone does not ask for, and the Gantt
+      // chart with all of its additions, where the tag asks for the chart.
+    ).toEqual(['gantt-all.css', 'layout.css', 'progress-ring.css', 'prose.css'])
   })
 
   test('notices a date picker without the calendar recipe', async ({

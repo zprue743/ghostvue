@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { waitForExamplePreview } from '../support/examples'
+import { ganttBar } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -28,7 +29,7 @@ async function dragBar(
   spanDays: number,
   days: number,
 ): Promise<void> {
-  const bar = row(scope, title).locator('[data-part="bar"]')
+  const bar = ganttBar(scope.getByRole('treegrid'), title)
   await bar.scrollIntoViewIfNeeded()
   const box = await bar.boundingBox()
   if (!box) throw new Error(`${title} has no bar`)

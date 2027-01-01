@@ -604,7 +604,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'GhostGantt row window without a limited height',
     message:
-      'GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give its [data-part="treegrid"] a max-block-size and overflow: auto.',
+      'GhostGantt mounted {count} rows although it has a rowWindow, because nothing limits its height. Give the chart a max-block-size. Without the recipe, give it to its [data-part="view"], with overflow: auto.',
     relatedDocs: './components/gantt.md#long-charts',
   },
   GHOST086: {
@@ -1621,6 +1621,14 @@ export const ghostCodes = {
       '{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.',
     relatedDocs: './components/gantt.md',
   },
+  // Reserved range GHOST310–GHOST319: GhostGantt
+  GHOST310: {
+    level: 'warn',
+    title: 'GhostGanttRoot without a GhostGanttTable',
+    message:
+      'GhostGanttRoot has no GhostGanttTable inside, so its tasks have no text and no keys for people who use a keyboard or a screen reader. Put one in the GhostGanttView. To show only the chart, keep it and set split to 0.',
+    relatedDocs: './components/gantt.md#parts',
+  },
   // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
   GHOST320: {
     level: 'warn',
@@ -1777,8 +1785,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST305',
     last: 'GHOST309',
   },
-  // (docs/components/scheduler-spec.md#scheduler-0-12-parts). The gap is for the
-  // parts of GhostGantt, which are developed at the same time.
+  // Parts (docs/components/gantt-spec.md#gantt-0-12-parts). The first range is full.
+  { component: 'GhostGantt', first: 'GHOST310', last: 'GHOST319' },
+  // (docs/components/scheduler-spec.md#scheduler-0-12-parts).
   {
     component: 'Parts of GhostScheduler',
     first: 'GHOST320',

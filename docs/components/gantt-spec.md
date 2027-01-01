@@ -3,6 +3,14 @@ schemaVersion: 1.0.0
 component: GhostGantt
 components:
   - GhostGantt
+  - GhostGanttBars
+  - GhostGanttDivider
+  - GhostGanttGrid
+  - GhostGanttLinks
+  - GhostGanttRoot
+  - GhostGanttTable
+  - GhostGanttTimeline
+  - GhostGanttView
 packages:
   - '@ghostvue/vue'
 specStatus: approved
@@ -10,6 +18,14 @@ approval:
   evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
+  - packages/vue/manifests/ghost-gantt-bars.manifest.json
+  - packages/vue/manifests/ghost-gantt-divider.manifest.json
+  - packages/vue/manifests/ghost-gantt-grid.manifest.json
+  - packages/vue/manifests/ghost-gantt-links.manifest.json
+  - packages/vue/manifests/ghost-gantt-root.manifest.json
+  - packages/vue/manifests/ghost-gantt-table.manifest.json
+  - packages/vue/manifests/ghost-gantt-timeline.manifest.json
+  - packages/vue/manifests/ghost-gantt-view.manifest.json
 sections:
   purpose:
     applicable: true

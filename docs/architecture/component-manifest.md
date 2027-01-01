@@ -515,7 +515,9 @@ then requires that recipe and has the same `family` and `scope`. A piece of an
 opt-in recipe, such as `scheduler-agenda.css`, goes in `themesCssParts`, with the
 recipe that has all of it and the components that it styles. The collection
 lists it like any other recipe of that `family`; the resolver, the Nuxt module
-and the MCP server read which one a component needs.
+and the MCP server read which one a component needs. An opt-in recipe that
+contains others and takes their place, such as `gantt-all.css`, goes in
+`themesCssBundles` with their names, and comes after them in the list.
 `tests/integration/theme-stylesheets.test.ts` mounts every
 example and fails when the records differ from the stylesheets that style what
 each component renders.

@@ -27,6 +27,7 @@ const pages: Record<string, string> = {
   'combo-chart': '/chart-recipe.html?chart=combo',
   'data-grid': '/data-grid-recipe.html',
   gantt: '/gantt-recipe.html',
+  'gantt-all': '/gantt-recipe.html',
   heatmap: '/chart-recipe.html?chart=heatmap',
   layout: '/layout-recipe.html',
   'line-chart': '/chart-recipe.html?chart=line',

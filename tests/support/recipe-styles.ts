@@ -1,11 +1,21 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 import type { Component, ComponentInternalInstance, VNode } from 'vue'
 
 import { componentKeys, visitExamples } from './component-hosts'
 
-/** Every `ghost-<slug>.css` of `@ghostvue/themes` as published, by slug. */
+/** A source sheet with its relative imports in place. */
+async function readSheet(path: string): Promise<string> {
+  let css = await readFile(path, 'utf8')
+  for (const [statement, file = ''] of css.matchAll(/@import '(\.[^']+)';/gu)) {
+    const imported = await readSheet(resolve(dirname(path), file))
+    css = css.replace(statement, () => imported)
+  }
+  return css
+}
+
+/** Every `ghost-<slug>.css` of `@ghostvue/themes`, by slug. */
 export async function readRecipeFiles(
   repositoryRoot: string,
 ): Promise<Record<string, string>> {
@@ -17,21 +27,10 @@ export async function readRecipeFiles(
     await Promise.all(
       files.map(async (file) => [
         file.slice('ghost-'.length, -'.css'.length),
-        await readRecipe(directory, file),
+        await readSheet(join(directory, file)),
       ]),
     ),
   ) as Record<string, string>
-}
-
-/** A recipe with the pieces that it imports, such as `ghost-scheduler.css`. */
-async function readRecipe(directory: string, file: string): Promise<string> {
-  const css = await readFile(join(directory, file), 'utf8')
-  const pieces = await Promise.all(
-    [...css.matchAll(/^@import '\.\/([^']+)';$/gmu)].map(([, piece = '']) =>
-      readRecipe(directory, piece),
-    ),
-  )
-  return [css.replaceAll(/^@import .*$/gmu, ''), ...pieces].join('\n')
 }
 
 /**

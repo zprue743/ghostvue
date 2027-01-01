@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttView",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The one scroll surface of a chart, for the table and the timeline together, so that rows and bars cannot come apart. A region with the name of the chart, and no Tab stop: the keyboard scrolls it by moving between the rows.",
+  "summary": "Scroll surface for the table and the timeline of a Gantt chart.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "`GhostGanttTable`, and what the chart should show beside it."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "view",
+        "description": "The one scroll surface, for the table and the timeline together: a region with the chart's name, and no Tab stop. Event listeners land here."
+      },
+      {
+        "name": "body",
+        "description": "In the view, as wide as the table and the whole timeline. Both are beside each other in it."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-gantt-range-days",
+        "description": "Set on the view: the number of day columns in range."
+      },
+      {
+        "name": "--ghost-gantt-split",
+        "description": "Set on the view: the share of the table in percent, as a number from 0 to 100. Unset while neither split, defaultSplit nor the divider has given one."
+      },
+      {
+        "name": "--ghost-gantt-table-width",
+        "description": "Set on the view: the width of the table in pixels, as measured. Place the divider with it. Unset on a server."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "gantt/own-layout",
+    "gantt/own-bars"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}
