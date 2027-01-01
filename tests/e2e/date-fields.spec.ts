@@ -166,6 +166,42 @@ test('a button with text uses the font of the theme', async ({
   )
 })
 
+test('a button has room beside its text, and its icon grows with the text', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openFixture(page, playgroundUrl)
+  const padding = (locator: Locator) =>
+    locator.evaluate((node) => getComputedStyle(node).paddingInline)
+  // The inputs have the side padding of every control of their size.
+  for (const [id, input] of [
+    ['text-trigger', page.getByRole('textbox', { name: 'Date alone' })],
+    ['text-time-trigger', page.getByRole('combobox', { name: 'Time alone' })],
+  ] as const)
+    expect(await padding(page.getByTestId(id)), id).toBe(await padding(input))
+
+  const parts = (name: string) =>
+    page.getByRole('button', { name, exact: true }).evaluate((node) => {
+      const button = node.getBoundingClientRect()
+      const icon = node.querySelector('svg')?.getBoundingClientRect()
+      return {
+        button: [button.width, button.height],
+        icon: [icon?.width, icon?.height],
+      }
+    })
+  for (const name of ['Choose lone date', 'Choose lone time'])
+    expect(await parts(name), name).toEqual({
+      button: [36, 36],
+      icon: [16, 16],
+    })
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  for (const name of ['Choose lone date', 'Choose lone time'])
+    expect(await parts(name), name).toEqual({
+      button: [72, 72],
+      icon: [32, 32],
+    })
+})
+
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true })
 
