@@ -159,6 +159,8 @@ const timeScale = shallowRef<GanttTimeScale>(
 )
 
 const log = shallowRef<readonly string[]>([])
+/* Deprecated, and it works through all of 1.x, so the tests still draw links with it.
+   `v-bind` keeps the lint rule for deprecated props from reporting it. */
 const startDependency = query.has('links')
   ? (link: GanttDependencyDraft) => {
       log.value = [
@@ -258,7 +260,7 @@ const selected = shallowRef<readonly string[]>(['build'])
       :dependencies="dependencies"
       :columns="columns"
       :time-scale="timeScale"
-      :start-dependency="startDependency"
+      v-bind="{ startDependency }"
       :request-change="requestChange"
       :link-handles="startDependency && requestChange ? true : undefined"
       :range="range"

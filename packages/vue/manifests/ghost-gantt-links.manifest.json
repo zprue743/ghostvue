@@ -4,7 +4,7 @@
   "name": "GhostGanttLinks",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "The lines between linked tasks of a Gantt chart, and the one that is being drawn with startDependency.",
+  "description": "The lines between linked tasks of a Gantt chart, and the one that is being drawn.",
   "summary": "Lines between the linked tasks of a Gantt chart.",
   "relations": {
     "family": "gantt",

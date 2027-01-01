@@ -112,6 +112,8 @@ export interface GanttControllerOptions {
   requestChange: () => GhostGanttProps['requestChange']
   features: () => readonly GanttFeatureHooks[]
   linkHandles: () => boolean | undefined
+  /** A person drew a link, and `requestChange` is asked for it. */
+  onLinkDrawn: () => void
   range: () => GanttRange
   timeScale: () => GanttTimeScale
   /** `isNonWorkingDay` threw. The date counts as worked. */
@@ -1645,6 +1647,7 @@ export function useGanttController(options: GanttControllerOptions) {
       options.startDependency()?.(drawn)
       return
     }
+    options.onLinkDrawn()
     const isThere = links.value.some(
       ({ predecessorId, successorId, type }) =>
         predecessorId === drawn.predecessorId &&

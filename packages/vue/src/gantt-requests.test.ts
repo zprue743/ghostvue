@@ -762,6 +762,21 @@ describe('requestChange', () => {
       expect(warn).not.toHaveBeenCalled()
 
       expect(handlesWith({ linkHandles: true })).toBe(true)
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('names the other ways to add a link once a person draws one', async () => {
+      const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined)
+      const features = [feature({ hasLinkColumn: () => true })]
+      mountPlan({ props: { linkHandles: true, features } })
+      await link()
+      expect(warn).not.toHaveBeenCalled()
+      mounted?.unmount()
+
+      mountPlan({ props: { linkHandles: true } })
+      await link()
+      await link()
+      expect(warn).toHaveBeenCalledOnce()
       expect(String(warn.mock.calls[0]?.[0])).toContain('GHOST312')
     })
   })

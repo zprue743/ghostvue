@@ -139,6 +139,18 @@ const gantt = useGanttController({
   },
   rowWindow: () => props.rowWindow,
   startDependency: () => props.startDependency,
+  onLinkDrawn: () => {
+    if (process.env.NODE_ENV === 'production') return
+    if (
+      props.linkHandles === true &&
+      !hooks.value.some((hook) => hook.hasLinkColumn?.())
+    ) {
+      // The chart can't see if the app has a form, so this waits for a drawn link.
+      warnOnce('link-handles', () => {
+        logGhostCode('GHOST312')
+      })
+    }
+  },
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
   },
@@ -291,20 +303,6 @@ if (process.env.NODE_ENV !== 'production') {
             logGhostCode('GHOST311', { feature })
           })
         }
-      }
-    },
-    { immediate: true },
-  )
-  watch(
-    () =>
-      props.linkHandles === true &&
-      props.requestChange !== undefined &&
-      !hooks.value.some((hook) => hook.hasLinkColumn?.()),
-    (needsForm) => {
-      if (needsForm) {
-        warnOnce('link-handles', () => {
-          logGhostCode('GHOST312')
-        })
       }
     },
     { immediate: true },

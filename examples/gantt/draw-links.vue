@@ -2,7 +2,7 @@
 import '@ghostvue/themes/recipes/gantt.css'
 import { shallowRef, useTemplateRef } from 'vue'
 
-import { pushGanttSuccessors } from '@ghostvue/core/gantt'
+import { applyGanttChanges, pushGanttSuccessors } from '@ghostvue/core/gantt'
 import {
   GhostButton,
   GhostSelect,
@@ -14,10 +14,13 @@ import {
 import {
   CalendarDate,
   GhostGantt,
+  type GanttChangeRequest,
   type GanttDependency,
   type GanttDependencyDraft,
   type GanttDependencyType,
   type GanttExposed,
+  type GanttMessages,
+  type GanttOutcome,
   type GanttTask,
 } from '@ghostvue/vue'
 
@@ -71,13 +74,10 @@ const chart = useTemplateRef<GanttExposed>('chart')
 // The select lists teleport here, inside the theme scope.
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
-const result = shallowRef('')
-function report(message: string): void {
-  result.value = message
-  chart.value?.announce(message)
-}
+// Beside the form too, because the chart shows a refusal at the task that would wait.
+const refusal = shallowRef('')
 
-/* The chart asks for every link that someone draws. These checks are the app's. */
+/* The chart asks for every link. These checks are the app's. */
 function reasonAgainst(link: GanttDependencyDraft): string | undefined {
   const { predecessorId: from, successorId: to } = link
   if (from === to) return 'Choose two different tasks.'
@@ -98,27 +98,48 @@ function reasonAgainst(link: GanttDependencyDraft): string | undefined {
     : undefined
 }
 
-/* The same function for a drawn link and for the form. */
-function addLink(link: GanttDependencyDraft): void {
-  const reason = reasonAgainst(link)
-  if (reason !== undefined) {
-    report(reason)
-    return
+/* Every link comes here: a drawn one, one from the form, and one to remove. */
+function requestChange({ changes }: GanttChangeRequest): GanttOutcome {
+  refusal.value = ''
+  for (const change of changes) {
+    const message =
+      change.kind === 'add-dependency'
+        ? reasonAgainst(change.dependency)
+        : undefined
+    if (message !== undefined) {
+      refusal.value = message
+      return { status: 'rejected', message }
+    }
   }
-  dependencies.value = [
-    ...dependencies.value,
-    { ...link, id: `${link.predecessorId}-${link.successorId}` },
-  ]
-  report(
-    `Link added from ${titleOf(link.predecessorId)} to ${titleOf(link.successorId)}, ${typeNames[link.type].toLowerCase()}.`,
-  )
+  const project = { tasks, dependencies: dependencies.value }
+  dependencies.value = applyGanttChanges(project, changes).dependencies ?? []
+  return { status: 'accepted' }
 }
 
-function removeLink(link: GanttDependency): void {
-  dependencies.value = dependencies.value.filter(({ id }) => id !== link.id)
-  report(
-    `Link removed from ${titleOf(link.predecessorId)} to ${titleOf(link.successorId)}.`,
-  )
+/* What a screen reader says after each of them. */
+const messages: Partial<GanttMessages> = {
+  outcome: ({ request }) =>
+    request.changes
+      .map((change) => {
+        if (
+          change.kind !== 'add-dependency' &&
+          change.kind !== 'remove-dependency'
+        ) {
+          return ''
+        }
+        const { predecessorId, successorId, type } = change.dependency
+        const verb = change.kind === 'add-dependency' ? 'added' : 'removed'
+        return `Link ${verb} from ${titleOf(predecessorId)} to ${titleOf(successorId)}, ${typeNames[type].toLowerCase()}.`
+      })
+      .join(' '),
+}
+
+async function removeLink(link: GanttDependency): Promise<void> {
+  const at = dependencies.value.indexOf(link)
+  const beforeId = dependencies.value[at + 1]?.id ?? null
+  await chart.value?.request('link', [
+    { kind: 'remove-dependency', dependency: link, beforeId },
+  ])
   // The button is gone, so the focus goes to the task that waits no more.
   chart.value?.focusTask(link.successorId)
 }
@@ -128,11 +149,15 @@ const type = shallowRef<GanttDependencyType>('finish-to-start')
 const to = shallowRef('launch')
 
 function submit(): void {
-  addLink({
+  const dependency: GanttDependency = {
+    id: `${from.value}-${to.value}`,
+    type: type.value,
     predecessorId: from.value,
     successorId: to.value,
-    type: type.value,
-  })
+  }
+  void chart.value?.request('link', [
+    { kind: 'add-dependency', dependency, beforeId: null },
+  ])
 }
 </script>
 
@@ -147,7 +172,9 @@ function submit(): void {
         :dependencies="dependencies"
         :range="range"
         :columns="[]"
-        :start-dependency="addLink"
+        :messages="messages"
+        :request-change="requestChange"
+        link-handles
       />
       <!-- Dragging needs a pointer. This form does the same from the keyboard. -->
       <form class="links__form" @submit.prevent="submit">
@@ -192,7 +219,7 @@ function submit(): void {
         </GhostSelect>
         <GhostButton type="submit">Add link</GhostButton>
       </form>
-      <p class="links__result">{{ result }}</p>
+      <p class="links__result">{{ refusal }}</p>
       <ul class="links__list" aria-label="Links">
         <li v-for="link in dependencies" :key="link.id" class="links__item">
           <span
