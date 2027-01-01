@@ -6,6 +6,11 @@
  */
 
 export {
+  applyGanttChanges,
+  invertGanttChanges,
+  setGanttTask,
+} from './gantt-changes.js'
+export {
   buildGanttHierarchy,
   checkGanttDependencies,
   deriveGanttEditIntent,
@@ -22,6 +27,17 @@ export {
 // The date value above, so a server needs no second copy of the library.
 export { parseDate, type CalendarDate } from '@internationalized/date'
 export type {
+  GanttChange,
+  GanttChangeAction,
+  GanttChangeRequest,
+  GanttOutcome,
+  GanttPosition,
+  GanttTaskValues,
+} from './gantt-changes.js'
+export type {
+  GanttAssignment,
+  GanttCalendar,
+  GanttConstraints,
   GanttDependency,
   GanttDependencyData,
   GanttDependencyEdge,
@@ -31,7 +47,9 @@ export type {
   GanttHierarchy,
   GanttHierarchyProblems,
   GanttMilestone,
+  GanttProject,
   GanttRange,
+  GanttResource,
   GanttRowEntry,
   GanttSchedule,
   GanttScheduledDates,
@@ -42,6 +60,10 @@ export type {
   GanttUnscheduled,
 } from './gantt-model.js'
 export type {
+  GanttPlan,
+  GanttPlanConflict,
+  GanttPlannedMove,
+  GanttPlannedTask,
   GanttPlanOptions,
   GanttPlanProblem,
   GanttScheduleChange,
