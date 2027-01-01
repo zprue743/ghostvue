@@ -251,6 +251,7 @@ describe('parts of GhostGantt', () => {
           ? new DOMRect(100, 0, 200, 90)
           : new DOMRect(0, 0, 0, part === 'row' ? 30 : 0)
       })
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
     })
     afterEach(() => {
       vi.restoreAllMocks()
@@ -277,9 +278,9 @@ describe('parts of GhostGantt', () => {
       const isRtl = dir === 'rtl'
       expect(at(isRtl ? 299 : 101)).toBe('2027-06-01')
       expect(at(isRtl ? 235 : 165)).toBe('2027-06-04')
-      // A point beside the timeline is the nearest date on it.
-      expect(at(isRtl ? 900 : 0)).toBe('2027-06-01')
-      expect(at(isRtl ? 0 : 900)).toBe('2027-06-10')
+      // Before the range, and after it.
+      expect(at(isRtl ? 301 : 99)).toBe('2027-05-31')
+      expect(at(isRtl ? 99 : 301)).toBe('2027-06-11')
       expect(chart?.rows.value.map(({ top, height }) => [top, height])).toEqual(
         [
           [0, 30],

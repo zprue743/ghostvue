@@ -82,7 +82,7 @@
       },
       {
         "name": "lane",
-        "description": "The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, in the day and week scales."
+        "description": "The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, while a day is at least 6px wide."
       },
       {
         "name": "baseline",

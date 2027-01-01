@@ -379,6 +379,11 @@ function onEditRequest(request: GanttEditRequest) {
   z-index: 2;
 }
 
+/* Like the lane, past the days when they are narrower than the chart. */
+.gantt-demo [data-part='lane'][data-gantt-focus]::after {
+  inset-inline: -100vw;
+}
+
 /* A tint, as the Gantt recipe uses, so primary bars stay visible on it. */
 .gantt-demo :is([data-part='row'], [data-part='lane'])[data-selected] {
   --gantt-demo-fill: color-mix(
@@ -450,15 +455,15 @@ function onEditRequest(request: GanttEditRequest) {
     var(--gantt-demo-gutter) + var(--ghost-gantt-offset) *
       var(--ghost-gantt-day-width)
   );
+  overflow: hidden;
   position: absolute;
   text-align: center;
+  white-space: nowrap;
 }
 
 .gantt-demo [data-gantt-month] {
   inset-block-start: 0.25rem;
-  overflow: hidden;
   text-align: start;
-  white-space: nowrap;
 }
 
 .gantt-demo [data-gantt-day] {
@@ -490,6 +495,20 @@ function onEditRequest(request: GanttEditRequest) {
     transparent 1px
   );
   background-size: var(--ghost-gantt-day-width) 100%;
+}
+
+/* After a zoom the chart has an element for each line, of a day or a longer unit. */
+.gantt-demo [data-part='grid']:has(> [data-part='unit-line']) {
+  background-image: none;
+}
+
+.gantt-demo [data-part='unit-line'] {
+  border-inline-start: 1px solid var(--ghost-border-muted, GrayText);
+  inset-block: 0;
+  inset-inline-start: calc(
+    var(--ghost-gantt-offset) * var(--ghost-gantt-day-width)
+  );
+  position: absolute;
 }
 
 .gantt-demo [data-part='today'] {

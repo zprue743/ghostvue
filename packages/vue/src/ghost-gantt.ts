@@ -270,12 +270,19 @@ export interface GanttExposed {
     action: GanttChangeAction,
     changes: readonly GanttChange[],
   ) => Promise<GanttOutcome>
+  /** Makes a day wider by half. The date in the middle stays. */
+  zoomIn: () => void
+  /** The way back from `zoomIn`. */
+  zoomOut: () => void
+  /** Shows all tasks, or the whole `range` when that is shorter. */
+  zoomToFit: () => void
+  /** Scrolls a date to the middle of the timeline. */
+  scrollToDate: (date: CalendarDate) => void
 }
 
 /**
- * What the lower labels of the timeline header count. Dates, requests and
- * **Edit dates** stay in days at every scale; bars can be dragged in `day` and
- * `week`.
+ * What the lower labels of the timeline header count until something zooms. Dates,
+ * requests and **Edit dates** stay in days at every scale.
  */
 export type GanttTimeScale = 'day' | 'week' | 'month' | 'quarter'
 
@@ -434,12 +441,40 @@ export interface GhostGanttProps {
    */
   taskAttrs?: ((task: GanttTask) => GanttTaskAttrs | undefined) | undefined
   /**
-   * What the timeline header counts. Bars can be dragged in `day` and `week`;
-   * in `month` and `quarter` a day is too narrow, and Edit dates is the path.
-   * The application renders the control that changes it.
+   * What the timeline header counts until something zooms, and how wide a day is
+   * then. A change of it ends a zoom. Bars can be dragged in `day` and `week`; in
+   * `month` and `quarter` a day is too narrow, and Edit dates is the path. The
+   * application renders the control that changes it.
    * @default 'day'
    */
   timeScale?: GanttTimeScale
+  /**
+   * Controlled width of a day in pixels (`v-model:zoom`). The units of the header
+   * follow from it. Without it `timeScale` decides until somebody zooms.
+   * @default undefined
+   */
+  zoom?: number | undefined
+  /**
+   * First width of a day in pixels when `zoom` is omitted.
+   * @default undefined
+   */
+  defaultZoom?: number | undefined
+  /**
+   * The smallest width of a day that a zoom can reach.
+   * @default 0.2
+   */
+  minZoom?: number
+  /**
+   * The largest width of a day that a zoom can reach.
+   * @default 120
+   */
+  maxZoom?: number
+  /**
+   * `false` leaves the wheel, two fingers and the `Alt` keys to the browser. `zoom`
+   * and the exposed methods still work.
+   * @default true
+   */
+  zoomable?: boolean
   /**
    * Controlled width of the table, in percent of the chart (`v-model:split`). 0
    * shows only the timeline and 100 only the table.
@@ -491,6 +526,11 @@ export interface GhostGanttEmits {
   'update:split': [split: number]
   /** The width of the table once the divider is released, to save it. */
   splitEnd: [split: number]
+  /**
+   * The width of a day that a person or an exposed method asked for: once for a
+   * button or key, and at most once in a frame for the wheel and two fingers.
+   */
+  'update:zoom': [zoom: number]
 }
 
 /** Slots of {@link GhostGanttTable}. */
@@ -529,15 +569,4 @@ export interface GanttRow {
   readonly top: number
   /** In pixels. 0 until the chart is in the page. */
   readonly height: number
-}
-
-/** Positions on the timeline, for an own part. */
-export interface GanttTimelinePositions {
-  /**
-   * Pixels from the inline start of the range to the start of the date, as it is
-   * on the screen now. Reactive, and 0 until the chart is in the page.
-   */
-  xOf: (date: CalendarDate) => number
-  /** The date under a point of the screen, in the range. */
-  dateAtPoint: (clientX: number) => CalendarDate
 }

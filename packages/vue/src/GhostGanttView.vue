@@ -55,6 +55,7 @@ const viewStyle = computed(() => ({
     @focusin="gantt.onViewFocus"
     @focusout="gantt.onViewFocusout"
     @keyup="gantt.onViewFocus"
+    @keydown="gantt.axis.onKeydown"
   >
     <div data-part="body">
       <slot />

@@ -85,7 +85,7 @@
         (1 - 2 * var(--_ghost-gantt-back)) *
           (
             (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
-              var(--_ghost-gantt-day) + var(--_ghost-gantt-in)
+              var(--_ghost-gantt-share) + var(--_ghost-gantt-in)
           )
       );
       inset-block-start: calc(
@@ -95,7 +95,7 @@
       );
       inset-inline-start: calc(
         min(var(--ghost-gantt-from-day), var(--ghost-gantt-to-day)) *
-          var(--_ghost-gantt-day) + var(--_ghost-gantt-back) *
+          var(--_ghost-gantt-share) + var(--_ghost-gantt-back) *
           var(--_ghost-gantt-in)
       );
       position: absolute;
@@ -145,6 +145,11 @@
           (2 * var(--_ghost-gantt-back) - 1) *
           var(--ghost-border-hairline-width) / 2
       );
+      /*
+       * The middle of a hairline is at half a pixel. A little more of it rounds to
+       * the same side in every column, and in both reading directions.
+       */
+      margin: 0 -0.05px 0 0.05px;
       position: absolute;
       rotate: calc(var(--_ghost-gantt-up) * 180deg);
     }

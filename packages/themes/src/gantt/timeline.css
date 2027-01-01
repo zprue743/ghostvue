@@ -10,12 +10,14 @@
        * the days, and the divider covers the start.
        */
       --_ghost-gantt-gutter: var(--_ghost-gantt-edge);
-      /* From the last day to the end of a view that is wider than the range. */
+      /*
+       * From the last day to the end of a view that is wider than the range. 100% is
+       * the plot, in which it is used.
+       */
       --_ghost-gantt-rest: max(
         var(--_ghost-gantt-gutter),
         100cqi - var(--ghost-gantt-table-width, 0px) -
-          var(--_ghost-gantt-gutter) - var(--ghost-gantt-range-days) *
-          var(--_ghost-gantt-day)
+          var(--_ghost-gantt-gutter) - 100%
       );
 
       flex: 1 0 auto;
@@ -29,6 +31,23 @@
       --_ghost-gantt-gutter: calc(1.5 * var(--_ghost-gantt-edge) + 1.5rem);
     }
 
+    /*
+     * The header and the plot are as wide as the days, and a zoom sets that width.
+     * Everything there can be many of is placed by the share of one day, so a zoom
+     * changes two elements and not each of them.
+     */
+    & :where([data-part='timeline'] > *) {
+      --_ghost-gantt-day: var(
+        --ghost-gantt-day-width,
+        var(--_ghost-gantt-day-default)
+      );
+      --_ghost-gantt-share: calc(100% / var(--ghost-gantt-range-days));
+
+      inline-size: calc(
+        var(--ghost-gantt-range-days) * var(--_ghost-gantt-day)
+      );
+    }
+
     & :where([data-part='timeline'] > [data-part='header']) {
       background-color: var(--ghost-surface-muted-bg);
       block-size: var(--_ghost-gantt-header);
@@ -37,78 +56,129 @@
       box-sizing: border-box;
       font-weight: var(--ghost-type-weight-semibold);
       inset-block-start: 0;
-      margin-inline: calc(var(--_ghost-gantt-gutter) * -1);
       position: sticky;
       z-index: 2;
+
+      /* Goes on over the free space at both ends. */
+      &::before {
+        background: inherit;
+        block-size: var(--_ghost-gantt-header);
+        border-block-end: inherit;
+        box-sizing: border-box;
+        content: '';
+        inset-block-start: 0;
+        inset-inline: calc(var(--_ghost-gantt-gutter) * -1)
+          calc(var(--_ghost-gantt-rest) * -1);
+        position: absolute;
+        z-index: -1;
+      }
     }
 
-    & :where([data-part='timeline'] > [data-part='header'] > *) {
+    /*
+     * One line high. A label that is wider than its cell wraps under that line, so it
+     * is left out as a whole.
+     */
+    &
+      :where([data-part='timeline'] > [data-part='header'])
+      :where([data-gantt-month], [data-gantt-day]) {
+      block-size: 1lh;
       box-sizing: border-box;
-      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      display: flex;
+      flex-wrap: wrap;
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-share));
       inset-inline-start: calc(
-        var(--_ghost-gantt-gutter) + var(--ghost-gantt-offset) *
-          var(--_ghost-gantt-day)
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share)
       );
-      overflow: hidden;
+      overflow: clip;
       position: absolute;
       white-space: nowrap;
+
+      &::before {
+        block-size: 100%;
+        content: '';
+      }
     }
 
-    & :where([data-part='header'] > [data-gantt-month]) {
+    & :where([data-part='header'] [data-gantt-month]) {
       border-inline-start: var(--_ghost-gantt-line);
       inset-block-start: var(--ghost-space-inset-2xs);
       padding-inline: var(--ghost-space-inset-2xs);
     }
 
-    & :where([data-part='header'] > [data-gantt-day]) {
+    /* Stays beside the table until its cell ends. */
+    & :where([data-gantt-month] > [data-gantt-label]) {
+      inset-inline-start: calc(
+        var(--ghost-gantt-table-width, 0px) + var(--ghost-space-inset-2xs)
+      );
+      position: sticky;
+    }
+
+    & :where([data-part='header'] [data-gantt-day]) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-type-size-xs);
       font-variant-numeric: tabular-nums;
       font-weight: var(--ghost-type-weight-regular);
       inset-block-end: var(--ghost-space-inset-2xs);
-      text-align: center;
+      justify-content: center;
     }
 
     /* A unit of several days is labeled at its start, like a month. */
-    &:where([data-time-scale]:not([data-time-scale='day']))
-      :where([data-part='header'] > [data-gantt-day]) {
+    &
+      :where([data-part='timeline']:not([data-gantt-unit='day']))
+      :where([data-part='header'] [data-gantt-day]) {
+      justify-content: flex-start;
       padding-inline: var(--ghost-space-inset-2xs);
-      text-align: start;
+    }
+
+    /* Other units after a zoom: copies of the old cells go, and the new ones come. */
+    & :where([data-part='header'] > [data-gantt-fade]) {
+      animation: ghost-gantt-fade var(--ghost-motion-fade-duration) reverse
+        forwards;
+    }
+
+    &
+      :where(
+        [data-part='header']:has(> [data-gantt-fade='month'])
+          > [data-gantt-month],
+        [data-part='header']:has(> [data-gantt-fade='day']) > [data-gantt-day]
+      ) {
+      animation: ghost-gantt-fade var(--ghost-motion-fade-duration);
     }
 
     & :where([data-part='timeline'] > [data-part='plot']) {
-      inline-size: calc(
-        var(--ghost-gantt-range-days) * var(--_ghost-gantt-day)
-      );
       isolation: isolate;
       /* Without `GhostGanttBars` nothing in it has a height. */
       min-block-size: calc(var(--ghost-gantt-rows) * var(--_ghost-gantt-row));
       position: relative;
     }
 
-    /* Day grid: one hairline per day column, no per-day elements. */
     & :where([data-part='plot'] > [data-part='grid']) {
+      inset: 0;
+      position: absolute;
+    }
+
+    /*
+     * Day grid: one hairline per day column, no per-day elements. The chart renders
+     * the lines of longer units, which differ in length, and those after a zoom.
+     */
+    &
+      :where(
+        [data-part='plot']
+          > [data-part='grid']:not(:has(> [data-part='unit-line']))
+      ) {
       background-image: linear-gradient(
         to right,
         var(--ghost-border-muted) var(--ghost-border-hairline-width),
         transparent var(--ghost-border-hairline-width)
       );
       background-size: var(--_ghost-gantt-day) 100%;
-      inset: 0;
-      position: absolute;
-    }
-
-    /* Longer units differ in length, so the chart renders their lines. */
-    &:where([data-time-scale]:not([data-time-scale='day']))
-      :where([data-part='plot'] > [data-part='grid']) {
-      background-image: none;
     }
 
     & :where([data-part='grid'] > *) {
       box-sizing: border-box;
       inset-block: 0;
       inset-inline-start: calc(
-        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share)
       );
       position: absolute;
     }
@@ -121,7 +191,7 @@
       border-inline-start: var(--ghost-focus-ring-width) solid
         var(--ghost-border-danger);
       inset-inline-start: calc(
-        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) -
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-share) -
           var(--ghost-focus-ring-width) / 2
       );
     }
@@ -133,7 +203,7 @@
         var(--ghost-border-default) 0 var(--ghost-border-hairline-width),
         transparent var(--ghost-border-hairline-width) 0.375rem
       );
-      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-share));
     }
 
     @media (forced-colors: active) {
@@ -175,6 +245,11 @@
       & :where([data-part='timeline'] > [data-part='plot']) {
         inset-block-start: var(--_ghost-gantt-window-shift);
       }
+    }
+  }
+  @keyframes ghost-gantt-fade {
+    from {
+      opacity: 0;
     }
   }
 }

@@ -15,6 +15,7 @@ import type {
 import {
   useGhostTimeline,
   useTimelineAxis,
+  type TimelineAxis,
   type TimelineSurface,
 } from './use-ghost-timeline'
 
@@ -40,7 +41,9 @@ function mountAxis<TDate = CalendarDate>(
         scroller,
         ...options,
       }
-      axis = surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
+      axis = surface
+        ? useTimelineAxis(all, surface).timeline
+        : useGhostTimeline(all)
       return () =>
         h('div', {
           ref: (element) => {
@@ -222,5 +225,45 @@ describe('useTimelineAxis', () => {
     )
     await nextTick()
     expect(axis.headers.value.bottom[0]?.unit).toBe('day')
+  })
+
+  it('measures the range from its own element, with free space at both ends', async () => {
+    let axis!: TimelineAxis<CalendarDate>
+    const scroller = document.createElement('div')
+    const plot = scroller.appendChild(document.createElement('div'))
+    document.body.append(scroller)
+    vi.spyOn(scroller, 'clientWidth', 'get').mockReturnValue(WIDTH)
+    // CSS makes a day 10 pixels wide, after 50 pixels of free space.
+    vi.spyOn(plot, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(50 - scroller.scrollLeft, 0, 3650, 100),
+    )
+    let hasCssWidth = true
+    const wrapper = mount(
+      defineComponent(() => {
+        axis = useTimelineAxis(
+          { timeline: year, scroller, defaultZoom: 36 },
+          { plot: () => plot, hasCssWidth: () => hasCssWidth },
+        )
+        return () => null
+      }),
+    )
+    await nextTick()
+    const { timeline, anchorAt, move, isMeasured } = axis
+    expect(isMeasured()).toBe(true)
+    expect(timeline.zoom.value).toBe(10)
+    // The free space is not a part of the range.
+    expect(timeline.visible.value).toEqual({ from: 0, to: 65 })
+    expect(timeline.dateAtPoint(50).toString()).toBe('2027-01-01')
+    expect(anchorAt(20)).toEqual({ position: 20, x: 250 })
+    // Not in view, so the middle.
+    expect(anchorAt(200)).toEqual({ position: 30, x: 350 })
+
+    hasCssWidth = false
+    move(0.1, { position: 30, x: 350 }, false)
+    // Past the limits too, and never past the free space.
+    expect(timeline.zoom.value).toBe(0.1)
+    await nextTick()
+    expect(scroller.scrollLeft).toBe(0)
+    wrapper.unmount()
   })
 })

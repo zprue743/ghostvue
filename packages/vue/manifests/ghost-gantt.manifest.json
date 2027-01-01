@@ -4,7 +4,7 @@
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and dependencies of four types with lag (including links to tasks that are not in the schedule), beside an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale. A divider between them shows only the table, only the chart, or both. Optional non-working days, progress and baseline dates are drawn and described with each row. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules. It is made of exported parts, which an application can arrange itself.",
+  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and dependencies of four types with lag (including links to tasks that are not in the schedule), beside an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale, with zoom from single days to ten years. A divider between them shows only the table, only the chart, or both. Optional non-working days, progress and baseline dates are drawn and described with each row. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules. It is made of exported parts, which an application can arrange itself.",
   "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
   "relations": {
     "family": "gantt",
@@ -68,6 +68,13 @@
       "deprecated": false
     },
     {
+      "name": "defaultZoom",
+      "type": "number",
+      "required": false,
+      "description": "First width of a day in pixels when `zoom` is omitted.",
+      "deprecated": false
+    },
+    {
       "name": "dependencies",
       "type": "readonly GanttDependency[]",
       "default": "[]",
@@ -123,10 +130,26 @@
       "deprecated": false
     },
     {
+      "name": "maxZoom",
+      "type": "number",
+      "default": 120,
+      "required": false,
+      "description": "The largest width of a day that a zoom can reach.",
+      "deprecated": false
+    },
+    {
       "name": "messages",
       "type": "Partial<GanttMessages>",
       "required": false,
       "description": "Overrides for labels, descriptions, and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "minZoom",
+      "type": "number",
+      "default": 0.2,
+      "required": false,
+      "description": "The smallest width of a day that a zoom can reach.",
       "deprecated": false
     },
     {
@@ -240,6 +263,21 @@
       "required": false,
       "description": "Optional today marker. Never computed with `new Date()`.",
       "deprecated": false
+    },
+    {
+      "name": "zoom",
+      "type": "number",
+      "required": false,
+      "description": "Controlled width of a day in pixels (`v-model:zoom`). The units of the header\nfollow from it. Without it `timeScale` decides until somebody zooms.",
+      "deprecated": false
+    },
+    {
+      "name": "zoomable",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "`false` leaves the wheel, two fingers and the `Alt` keys to the browser. `zoom`\nand the exposed methods still work.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -260,6 +298,12 @@
       "event": "update:split",
       "type": "number",
       "description": "Width of the table in percent. Emits at each step of a drag and for each key. A canceled drag emits the width it started with."
+    },
+    {
+      "prop": "zoom",
+      "event": "update:zoom",
+      "type": "number",
+      "description": "Width of a day in pixels, and undefined while CSS sets it. Emits the final width once when a key, a button or zoomToFit starts to move, and at most once in a frame for the wheel and two fingers."
     }
   ],
   "events": [
@@ -419,6 +463,30 @@
       "kind": "method",
       "type": "(action: GanttChangeAction, changes: readonly GanttChange[]) => Promise<GanttOutcome>",
       "description": "Sends changes of your own controls through `requestChange`, as one request. They\nare shown at once, and the outcome is announced. Resolves with the outcome, once\nthe chart shows it. `canceled` while another change waits for its answer."
+    },
+    {
+      "name": "scrollToDate",
+      "kind": "method",
+      "type": "(date: CalendarDate) => void",
+      "description": "Scrolls a date to the middle of the timeline."
+    },
+    {
+      "name": "zoomIn",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Makes a day wider by half. The date in the middle stays."
+    },
+    {
+      "name": "zoomOut",
+      "kind": "method",
+      "type": "() => void",
+      "description": "The way back from `zoomIn`."
+    },
+    {
+      "name": "zoomToFit",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Shows all tasks, or the whole `range` when that is shorter."
     }
   ],
   "host": {
@@ -483,7 +551,10 @@
       "Enter": "On an editable row, opens the Edit dates dialog with focus in its first field. On the divider: to the nearest end, or back to both sides. Otherwise nothing.",
       "F2": "Same as Enter.",
       "Space": "When selected is bound: selects the row in single mode, toggles it in multiple mode. Otherwise nothing.",
-      "Escape": "During an active drag of a bar, an edge or the divider: cancels it (default-prevented). In the Edit dates dialog: closes it without emitting and returns focus to the row. Otherwise not handled on a row, so an enclosing dialog may close."
+      "Escape": "During an active drag of a bar, an edge or the divider: cancels it (default-prevented). In the Edit dates dialog: closes it without emitting and returns focus to the row. Otherwise not handled on a row, so an enclosing dialog may close.",
+      "Alt+Equal": "Alt and +: zooms in, with the date in the middle in place. On a row or the divider, unless zoomable is false.",
+      "Alt+Minus": "Alt and -: zooms out, in the same way.",
+      "Alt+Digit0": "Alt and 0: zooms until all tasks fit."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -704,6 +775,37 @@
               "title": "GhostGantt divider @component:GhostGantt › Escape cancels a drag, and the table is as wide as before @cross-browser",
               "package": "@ghostvue/vue"
             }
+          ],
+          "Alt+Equal": [
+            {
+              "spec": "tests/e2e/gantt-zoom.spec.ts",
+              "title": "GhostGantt zoom, ltr @component:GhostGantt › keeps the date in the middle with the keys @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-zoom.spec.ts",
+              "title": "GhostGantt zoom, rtl @component:GhostGantt › keeps the date in the middle with the keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Alt+Minus": [
+            {
+              "spec": "tests/e2e/gantt-zoom.spec.ts",
+              "title": "GhostGantt zoom, ltr @component:GhostGantt › keeps the date in the middle with the keys @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/gantt-zoom.spec.ts",
+              "title": "GhostGantt zoom, rtl @component:GhostGantt › keeps the date in the middle with the keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Alt+Digit0": [
+            {
+              "spec": "tests/e2e/gantt-zoom.spec.ts",
+              "title": "GhostGantt zoom @component:GhostGantt › shows all tasks, or a date in the middle",
+              "package": "@ghostvue/vue"
+            }
           ]
         }
       },
@@ -725,6 +827,7 @@
     "gantt/print-preview",
     "gantt/undo",
     "gantt/time-scale",
+    "gantt/zoom",
     "gantt/dependency-types",
     "gantt/draw-links",
     "gantt/working-days",

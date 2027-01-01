@@ -1,7 +1,7 @@
+import type { CalendarDate } from '@internationalized/date'
 import { computed, shallowRef, watch, type ComputedRef } from 'vue'
 
 import { useGanttContext } from './gantt-context'
-import { rangeDays } from './gantt-model'
 import type {
   GanttChange,
   GanttChangeAction,
@@ -9,8 +9,8 @@ import type {
   GanttProject,
   GanttRow,
   GanttTaskId,
-  GanttTimelinePositions,
 } from './ghost-gantt'
+import type { UseGhostTimelineReturn } from './ghost-timeline'
 
 /** What {@link useGhostGantt} returns. */
 export interface UseGhostGanttReturn {
@@ -18,8 +18,8 @@ export interface UseGhostGanttReturn {
   rows: ComputedRef<readonly GanttRow[]>
   /** Those that are mounted. All of them without a row window. */
   mountedRows: ComputedRef<readonly GanttRow[]>
-  /** Positions on the timeline. */
-  timeline: GanttTimelinePositions
+  /** The time axis: where dates are, what is in view, and the zoom. */
+  timeline: UseGhostTimelineReturn<CalendarDate>
   /** The data on the screen: with a drag or a pending request, as it would be after it. */
   shown: ComputedRef<GanttProject>
   /** Whether a request waits for its answer. No other can start until then. */
@@ -47,28 +47,21 @@ export interface UseGhostGanttReturn {
 export function useGhostGantt(): UseGhostGanttReturn {
   const { gantt } = useGanttContext('useGhostGantt')
 
-  /* Read from the page, because CSS owns both widths. */
-  const dayWidth = shallowRef(0)
+  /* Read from the page, because CSS owns it. */
   const rowHeight = shallowRef(0)
   function measure(): void {
-    const plot = gantt.plotElement.value
     const row = gantt.treegridElement.value?.querySelector<HTMLElement>(
       ':scope > [data-part="row"]',
     )
-    if (plot) {
-      dayWidth.value =
-        plot.getBoundingClientRect().width / rangeDays(gantt.range.value) || 0
-    }
     if (row) rowHeight.value = row.getBoundingClientRect().height
   }
   watch(
-    [gantt.plotElement, gantt.treegridElement, gantt.range],
-    ([plot, table], _, onCleanup) => {
+    gantt.treegridElement,
+    (table, _, onCleanup) => {
       measure()
-      if (typeof ResizeObserver === 'undefined') return
+      if (!table || typeof ResizeObserver === 'undefined') return
       const observer = new ResizeObserver(measure)
-      if (plot) observer.observe(plot)
-      if (table) observer.observe(table)
+      observer.observe(table)
       onCleanup(() => {
         observer.disconnect()
       })
@@ -94,21 +87,7 @@ export function useGhostGantt(): UseGhostGanttReturn {
         entry ? (rows.value[index] ?? []) : [],
       ),
     ),
-    timeline: {
-      xOf: (date) => date.compare(gantt.range.value.start) * dayWidth.value,
-      dateAtPoint(clientX) {
-        const { start, finish } = gantt.range.value
-        const box = gantt.plotElement.value?.getBoundingClientRect()
-        if (!box || box.width === 0) return start
-        const isRtl = gantt.readDirection() === 'rtl'
-        const share =
-          (isRtl ? box.right - clientX : clientX - box.left) / box.width
-        const day = Math.floor(share * rangeDays(gantt.range.value))
-        return start.add({
-          days: Math.min(finish.compare(start), Math.max(0, day)),
-        })
-      },
-    },
+    timeline: gantt.axis.timeline,
     shown: gantt.shown,
     pending: computed(() => gantt.requests.pending.value !== null),
     selected: computed(() => gantt.selectedIds.value ?? []),

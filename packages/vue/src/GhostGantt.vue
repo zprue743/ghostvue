@@ -39,6 +39,9 @@ const props = withDefaults(
     assignments: () => [],
     // A boolean that is left out would be `false`.
     linkHandles: undefined,
+    minZoom: 0.2,
+    maxZoom: 120,
+    zoomable: true,
   },
 )
 
@@ -56,6 +59,10 @@ defineExpose<GanttExposed>({
   request: (action, changes) =>
     root.value?.request(action, changes) ??
     Promise.resolve({ status: 'canceled' }),
+  zoomIn: () => root.value?.zoomIn(),
+  zoomOut: () => root.value?.zoomOut(),
+  zoomToFit: () => root.value?.zoomToFit(),
+  scrollToDate: (date) => root.value?.scrollToDate(date),
 })
 </script>
 
@@ -68,6 +75,7 @@ defineExpose<GanttExposed>({
     @update:selected="emit('update:selected', $event)"
     @update:split="emit('update:split', $event)"
     @split-end="emit('splitEnd', $event)"
+    @update:zoom="emit('update:zoom', $event)"
   >
     <GhostGanttView>
       <GhostGanttTable>

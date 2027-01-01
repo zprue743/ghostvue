@@ -44,10 +44,10 @@
       color: var(--ghost-action-primary-fg);
       font-size: var(--ghost-type-size-xs);
       font-weight: var(--ghost-type-weight-medium);
-      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-share));
       inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 2);
       inset-inline-start: calc(
-        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share)
       );
       line-height: var(--_ghost-gantt-bar);
       /*
@@ -56,7 +56,11 @@
        */
       overflow: clip;
       overflow-clip-margin: 2.25rem;
-      padding-inline: var(--ghost-space-inset-2xs);
+      /* A bar of one day can be narrower than both, and is no wider for it. */
+      padding-inline: min(
+        var(--ghost-space-inset-2xs),
+        var(--ghost-gantt-days) * var(--_ghost-gantt-share) / 2
+      );
       position: absolute;
       text-overflow: ellipsis;
       /*
@@ -124,13 +128,13 @@
       block-size: 0.1875rem;
       border-radius: var(--ghost-radius-pill);
       box-sizing: border-box;
-      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-day));
+      inline-size: calc(var(--ghost-gantt-days) * var(--_ghost-gantt-share));
       inset-block-start: calc(
         50% + var(--_ghost-gantt-bar) / 2 + var(--ghost-focus-ring-offset) +
           var(--ghost-focus-ring-width) + 0.125rem
       );
       inset-inline-start: calc(
-        var(--ghost-gantt-offset) * var(--_ghost-gantt-day)
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share)
       );
       position: absolute;
     }
@@ -151,7 +155,7 @@
         100% - 0.625rem
       );
       inset-inline-start: calc(
-        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) - 0.25rem
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-share) - 0.25rem
       );
       rotate: 45deg;
     }
@@ -168,7 +172,7 @@
       font-size: var(--ghost-type-size-xs);
       inset-block-start: calc(50% - var(--_ghost-gantt-marker) / 2);
       inset-inline-start: calc(
-        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-day) -
+        (var(--ghost-gantt-offset) + 0.5) * var(--_ghost-gantt-share) -
           var(--_ghost-gantt-marker) / 2
       );
       line-height: var(--_ghost-gantt-marker);
@@ -193,26 +197,24 @@
       position: absolute;
     }
 
-    & :where([data-part='lane'] > [data-editable]) {
+    & :where([data-gantt-drag] [data-part='lane'] > [data-editable]) {
       cursor: grab;
     }
 
     /* An empty lane in which the first dates can be drawn. */
-    &:where([data-time-scale='day'], [data-time-scale='week'])
-      :where([data-part='lane'][data-kind='unscheduled'][data-editable]) {
+    &
+      :where([data-gantt-drag] [data-part='lane']):where(
+        [data-kind='unscheduled'][data-editable]
+      ) {
       cursor: crosshair;
     }
 
     /*
-     * A day is 2 to 4 pixels wide here: bars cannot be dragged, and a short
-     * one keeps its true start and a visible width.
+     * A day is only a few pixels wide: bars cannot be dragged, and a short one
+     * keeps its true start and a visible width.
      */
-    &:where([data-time-scale='month'], [data-time-scale='quarter'])
-      :where([data-part='lane'] > [data-editable]) {
-      cursor: auto;
-    }
-
-    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+    &
+      :where([data-part='timeline']:not([data-gantt-drag]))
       :where([data-part='lane'] > [data-part='bar']) {
       min-inline-size: 0.25rem;
       padding-inline: 0;
@@ -226,8 +228,7 @@
     & :where([data-part='bar'] > [data-part$='-edge']) {
       --_ghost-gantt-edge-offset: min(
         var(--_ghost-gantt-edge) / -2,
-        var(--ghost-gantt-days) * var(--_ghost-gantt-day) / 2 - 1.5 *
-          var(--_ghost-gantt-edge)
+        50% - 1.5 * var(--_ghost-gantt-edge)
       );
 
       block-size: max(100%, var(--_ghost-gantt-edge));
@@ -271,7 +272,7 @@
      */
     & :where([data-part='lane'] > [data-part^='link-']) {
       --_ghost-gantt-half: calc(
-        var(--ghost-gantt-days, 1) * var(--_ghost-gantt-day) / 2
+        var(--ghost-gantt-days, 1) * var(--_ghost-gantt-share) / 2
       );
       --_ghost-gantt-link: max(
         var(--_ghost-gantt-half) + var(--_ghost-gantt-edge) / 2,
@@ -283,15 +284,16 @@
       inline-size: 1.5rem;
       inset-block-start: calc(50% - 0.75rem);
       inset-inline-start: calc(
-        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share) +
           var(--_ghost-gantt-half) + var(--_ghost-gantt-link)
       );
       opacity: 0;
       position: absolute;
     }
 
-    /* No edge targets at these scales. */
-    &:where([data-time-scale='month'], [data-time-scale='quarter'])
+    /* No edge targets there. */
+    &
+      :where([data-part='timeline']:not([data-gantt-drag]))
       :where([data-part='lane'] > [data-part^='link-']) {
       --_ghost-gantt-link: max(var(--_ghost-gantt-half), 0.25rem);
     }
@@ -313,7 +315,7 @@
 
     & :where([data-part='lane'] > [data-part='link-start']) {
       inset-inline-start: calc(
-        var(--ghost-gantt-offset) * var(--_ghost-gantt-day) +
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share) +
           var(--_ghost-gantt-half) - var(--_ghost-gantt-link) - 1.5rem
       );
     }
