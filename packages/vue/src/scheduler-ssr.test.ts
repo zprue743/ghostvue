@@ -17,6 +17,11 @@ import {
   type ResourceEvent,
 } from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
+import GhostSchedulerAgenda from './GhostSchedulerAgenda.vue'
+import GhostSchedulerDays from './GhostSchedulerDays.vue'
+import GhostSchedulerEditor from './GhostSchedulerEditor.vue'
+import GhostSchedulerRoot from './GhostSchedulerRoot.vue'
+import GhostSchedulerTimeline from './GhostSchedulerTimeline.vue'
 import type { SchedulerAllDayEvent, SchedulerView } from './ghost-scheduler'
 
 const chicago = (local: string, offset: string) =>
@@ -117,37 +122,40 @@ const fixtures: Record<
   },
 }
 
+function propsOf(name: string, allDayEvents: SchedulerAllDayEvent[] = []) {
+  const fixture = fixtures[name]
+  if (!fixture) throw new Error(name)
+  return {
+    'aria-label': 'Schedule',
+    events: fixture.events,
+    allDayEvents,
+    range: fixture.range,
+    timeZone: 'America/Chicago',
+    selectedEvents: ['workshop'],
+    selectedInterval: { start: june8('09:00'), end: june8('10:00') },
+    // The first evening and night, so the agenda has it on two dates.
+    shadedIntervals: [
+      {
+        label: 'Closed',
+        start: fixture.range.start.add({ hours: 18 }),
+        end: fixture.range.start.add({ hours: 32 }),
+      },
+    ],
+    now: fixture.range.start.add({ hours: 10 }),
+    requestReschedule: () => ({ status: 'accepted' as const }),
+  }
+}
+
 function render(
   name: string,
   view: SchedulerView = 'timeline',
   allDayEvents: SchedulerAllDayEvent[] = [],
 ) {
-  const fixture = fixtures[name]
-  if (!fixture) throw new Error(name)
   return renderToString(
     createSSRApp(
       defineComponent({
         setup: () => () =>
-          h(GhostScheduler, {
-            'aria-label': 'Schedule',
-            events: fixture.events,
-            allDayEvents,
-            range: fixture.range,
-            timeZone: 'America/Chicago',
-            view,
-            selectedEvents: ['workshop'],
-            selectedInterval: { start: june8('09:00'), end: june8('10:00') },
-            // The first evening and night, so the agenda has it on two dates.
-            shadedIntervals: [
-              {
-                label: 'Closed',
-                start: fixture.range.start.add({ hours: 18 }),
-                end: fixture.range.start.add({ hours: 32 }),
-              },
-            ],
-            now: fixture.range.start.add({ hours: 10 }),
-            requestReschedule: () => ({ status: 'accepted' as const }),
-          }),
+          h(GhostScheduler, { ...propsOf(name, allDayEvents), view }),
       }),
     ),
   )
@@ -318,5 +326,39 @@ describe('GhostScheduler SSR', () => {
     const fall = await render('fall')
     expect(fall).toContain('1:00 AM (UTC-5, first)')
     expect(fall).toContain('1:00 AM (UTC-6, second)')
+  })
+
+  /* docs/components/scheduler-spec.md#scheduler-0-12-parts */
+  it.each([
+    ['timeline', GhostSchedulerTimeline],
+    ['days', GhostSchedulerDays],
+    ['agenda', GhostSchedulerAgenda],
+  ] as const)(
+    'renders %s alone on the server as GhostScheduler does',
+    async (view, part) => {
+      const html = await renderToString(
+        createSSRApp({
+          render: () => h(GhostSchedulerRoot, propsOf('week'), () => h(part)),
+        }),
+      )
+      const bare = (text: string) =>
+        text.replace(/<!--[\s\S]*?-->/g, '').replace(/ style=""/, '')
+      // The root is written before the view inside it is known.
+      expect(html).not.toContain('data-view')
+      expect(bare(html)).toBe(
+        bare(await render('week', view)).replace(` data-view="${view}"`, ''),
+      )
+    },
+  )
+
+  it('renders nothing for an editor alone, and no error', async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(GhostSchedulerRoot, propsOf('day'), () => h(GhostSchedulerEditor)),
+      }),
+    )
+    expect(html).toContain('Times in Central Time (America/Chicago).')
+    expect(html).not.toContain('role="dialog"')
   })
 })
