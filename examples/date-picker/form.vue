@@ -115,7 +115,7 @@ function onReset(): void {
         :min-value="today"
         :validate-range="validateStay"
       >
-        <GhostField name="checkIn">
+        <GhostField name="checkIn" class="date-picker-form__date">
           <GhostFieldLabel>Check-in</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
             <GhostInputGroup v-slot="control" v-bind="field">
@@ -124,7 +124,7 @@ function onReset(): void {
           </GhostFieldControl>
           <GhostFieldError />
         </GhostField>
-        <GhostField name="checkOut">
+        <GhostField name="checkOut" class="date-picker-form__date">
           <GhostFieldLabel>Check-out</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
             <GhostInputGroup v-slot="control" v-bind="field">
@@ -149,6 +149,8 @@ function onReset(): void {
 .date-picker-form {
   display: grid;
   gap: var(--ghost-space-gap-md);
+  /* The field gets narrower than a date where there is no room for it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 
@@ -157,6 +159,11 @@ function onReset(): void {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ghost-space-gap-sm);
+  max-inline-size: 100%;
+}
+
+.date-picker-form__date {
+  max-inline-size: 100%;
 }
 
 .date-picker-form__legend {

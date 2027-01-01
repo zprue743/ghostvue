@@ -19,6 +19,7 @@ import {
   stackPoints,
   type BarChartFrameOptions,
   asMeasured,
+  at,
   indexChart,
   observationAt,
   pathData,
@@ -250,12 +251,18 @@ const totals = computed(() => {
 
 // ---- Layout ----------------------------------------------------------------------------
 
-const { size, geometry, dir } = useChartMeasurement({
+const { size, geometry, dir, tickWidths } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
   defaultGeometry: DEFAULT_COMBO_GEOMETRY,
   readGeometry: readComboChartGeometry,
+  pointLabels: {
+    axis: 'axis-point',
+    ticks: (): readonly { readonly key: string }[] =>
+      drawing.value.axes.at(-1)?.ticks ?? [],
+    data: (): unknown => index.value,
+  },
   labelAxes: [
     ['--ghost-combo-chart-value-axis-size', '[data-part="axis-value"]'],
     ['--ghost-combo-chart-line-axis-size', '[data-part="axis-line-value"]'],
@@ -280,6 +287,7 @@ const plan = computed(() => {
     orientation: 'vertical',
     pointCount: points.length,
     slots: props.barLayout === 'grouped' ? Math.max(1, series.length) : 1,
+    tickWidth: (i) => tickWidths.value.get(at(points, i).key) ?? 0,
   }
   const region = createComboRegion(
     options,

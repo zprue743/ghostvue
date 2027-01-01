@@ -5,6 +5,7 @@ import {
   pathData,
   shareValues,
   slotKey,
+  tickIndices,
   type ChartIndex,
   type ChartScale,
 } from './chart-model.js'
@@ -368,6 +369,11 @@ export interface BarChartFrameOptions {
   readonly pointCount: number
   /** @default 1 */
   readonly slots?: number
+  /**
+   * Width of the label below the column of a point, 0 when it is not known. The
+   * frame's region is narrower where a label would end outside the chart.
+   */
+  readonly tickWidth?: ((pointIndex: number) => number) | undefined
 }
 
 /** The plotting region, before the scale that depends on its length. */
@@ -403,13 +409,63 @@ export function createBarChartRegion(
   }
 }
 
+/**
+ * The region of a column chart, made narrower until the first and the last label
+ * under it are inside the chart. They are centered on their points, and a long
+ * one is wider than a narrow bar.
+ */
+function fitPointLabels(
+  region: BarChartRect,
+  { width, dir, pointCount, geometry }: BarChartFrameOptions,
+  labelWidth: (pointIndex: number) => number,
+): BarChartRect {
+  const rtl = dir === 'rtl'
+  const logicalLeft = rtl ? width - region.left - region.width : region.left
+  // A label that needs more than this sticks out: the bars need the room.
+  const most = region.width / 4
+  let start = 0
+  let end = 0
+  /*
+   * Less width can leave another label at the end, so this repeats until both
+   * fit. The room only grows from the same start: equal widths always give the
+   * same layout, and a layout never alternates with the next.
+   */
+  for (;;) {
+    const size = region.width - start - end
+    const space = size / pointCount
+    const last = tickIndices(pointCount, space, geometry.tickSpacing).pop() ?? 0
+    const first = logicalLeft + start + space / 2
+    const before = Math.ceil(labelWidth(0) / 2 - first)
+    const after = Math.ceil(first + last * space + labelWidth(last) / 2 - width)
+    const nextStart = Math.min(most, start + Math.max(0, before))
+    const nextEnd = Math.min(most, end + Math.max(0, after))
+    if (nextStart === start && nextEnd === end)
+      return start + end > 0
+        ? { ...region, left: region.left + (rtl ? end : start), width: size }
+        : region
+    start = nextStart
+    end = nextEnd
+  }
+}
+
 export function createBarChartFrame(
   options: BarChartFrameOptions,
-  region: BarChartRect,
+  available: BarChartRect,
   domain: readonly [number, number],
 ): BarChartFrame {
-  const { orientation, dir, pointCount, geometry, slots = 1 } = options
+  const {
+    orientation,
+    dir,
+    pointCount,
+    geometry,
+    slots = 1,
+    tickWidth,
+  } = options
   const vertical = orientation === 'vertical'
+  const region =
+    vertical && tickWidth && pointCount > 0
+      ? fitPointLabels(available, options, tickWidth)
+      : available
   const rtl = dir === 'rtl'
   const valueLength = vertical ? region.height : region.width
   const pointLength = vertical ? region.width : region.height

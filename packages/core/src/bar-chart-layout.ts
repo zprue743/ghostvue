@@ -93,6 +93,8 @@ export interface BarChartDrawingInput extends LineChartSize {
     part: BarChartSizedPart,
     text: string,
   ) => LineChartSize | undefined
+  /** Widths of the labels below columns that are known, by the key of the point. */
+  readonly tickWidths?: ReadonlyMap<string, number> | undefined
   /** Text of the value ticks. In `percent` the values are shares. */
   readonly formatAxis: (value: number) => string
 }
@@ -226,6 +228,9 @@ export function barValueLabels<
   })
 }
 
+const endOf = ({ left, width }: BarChartRect, dir: LineChartDirection) =>
+  dir === 'rtl' ? left : left + width
+
 const referencePart = ({ band }: BarChartReferenceLayout) =>
   band ? 'reference-band-label' : 'reference-label'
 
@@ -247,6 +252,7 @@ export function drawBarChart(
     referenceLines,
     referenceBands,
     textSize,
+    tickWidths,
     ...input
   }: BarChartDrawingInput,
 ): {
@@ -256,7 +262,7 @@ export function drawBarChart(
   /** Height above the bars, before labels of references take some of it. */
   readonly readoutHeight: number
 } {
-  const { geometry, formatAxis } = input
+  const { geometry, formatAxis, dir } = input
   const { series, points, values } = index
   const { textScale } = geometry
   const vertical = orientation === 'vertical'
@@ -268,6 +274,7 @@ export function drawBarChart(
     valueTitleSize: valueLabel ? titleSize : 0,
     pointCount: points.length,
     slots: layout === 'grouped' ? Math.max(1, series.length) : 1,
+    tickWidth: tickWidths && ((i) => tickWidths.get(at(points, i).key) ?? 0),
   }
   const bare = createBarChartRegion(options)
   const length = vertical ? bare.height : bare.width
@@ -293,12 +300,16 @@ export function drawBarChart(
       ),
     )
     const frame = createBarChartFrame(options, region, scale.domain)
+    // The labels of references beside columns follow the end of the region.
+    const moved = endOf(frame.region, dir) - endOf(region, dir)
     return {
       frame,
       scale,
       segments: layoutSegments(frame, stacks),
       visible,
-      labels,
+      labels: moved
+        ? labels.map((label) => ({ ...label, x: label.x + moved }))
+        : labels,
       valueLabels: [] as (BarChartValueLabel & BarChartLabelPosition)[],
     }
   }
@@ -339,7 +350,7 @@ export function drawBarChart(
   const { frame, scale, segments, visible, labels, valueLabels } =
     plan ?? layoutWith(plain)
 
-  const { region, space, width, height, dir } = frame
+  const { region, space, width, height } = frame
   const rtl = dir === 'rtl'
   const right = region.left + region.width
   const bottom = region.top + region.height

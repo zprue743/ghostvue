@@ -190,13 +190,17 @@ const referencePoints = computed(() =>
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
-const { size, geometry, dir, measure } = useChartMeasurement({
+const { size, geometry, dir, tickWidths, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
   defaultGeometry: LINE_CHART_GEOMETRY,
   readGeometry,
-  onMeasure: measureTicks,
+  pointLabels: {
+    axis: 'axis-x',
+    ticks: (): readonly { readonly key: string }[] => drawing.value.xTicks,
+    data: (): unknown => index.value,
+  },
   labelAxes: [['--ghost-line-chart-y-axis-width', '[data-part="axis-y"]']],
   labels: (): string => drawing.value.yTicks.map(({ text }) => text).join(),
   taken: (): number =>
@@ -389,40 +393,6 @@ function measureMarks(): void {
 
 onMounted(measureMarks)
 watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
-
-/* Widths of the x tick labels drawn so far, by point. The chart keeps the labels at
- * both ends inside. Empty on the server and in the first render. */
-const tickWidths = shallowRef<ReadonlyMap<string, number>>(new Map())
-let widthsFor: readonly unknown[] = []
-
-function measureTicks(): void {
-  const labels =
-    plotRef.value?.querySelectorAll<SVGTextElement>(
-      '[data-part="axis-x"] > [data-part="tick"]',
-    ) ?? []
-  // Room for one label can hide it for another. Its width stays known, or the
-  // two layouts would alternate.
-  const basis = [index.value, geometry.value]
-  const widths = new Map(
-    basis.every((value, i) => value === widthsFor[i]) ? tickWidths.value : [],
-  )
-  widthsFor = basis
-  drawing.value.xTicks.forEach(({ key }, i) => {
-    const label = labels[i]
-    // Not in a test DOM.
-    const width =
-      label && 'getComputedTextLength' in label
-        ? label.getComputedTextLength()
-        : 0
-    // A hidden chart has none. It is measured when it shows.
-    if (width > 0) widths.set(key, width)
-  })
-  if (String([...widths]) !== String([...tickWidths.value]))
-    tickWidths.value = widths
-}
-
-onMounted(measureTicks)
-watch(drawing, measureTicks, { flush: 'post' })
 
 const gridStyle = computed((): CSSProperties => ({
   position: 'absolute',

@@ -92,8 +92,18 @@ export interface UseChartMeasurementOptions<Geometry extends object> {
    * alternate forever. Empty without such texts.
    */
   readonly scaleInputs?: () => readonly unknown[]
-  /** After each measurement of a chart that is laid out. */
-  readonly onMeasure?: () => void
+  /**
+   * The labels below the plot, when the layout keeps those at both ends inside.
+   * They are centered on their points.
+   */
+  readonly pointLabels?: {
+    /** `data-part` of the axis. */
+    readonly axis: string
+    /** The drawn ones, in order. A new list for every layout. */
+    readonly ticks: () => readonly { readonly key: string }[]
+    /** Changes with the data, and with it the texts. */
+    readonly data: () => unknown
+  }
   readonly readGeometry: (
     read: (property: string) => string,
     textScale: number,
@@ -115,10 +125,15 @@ export function useChartMeasurement<Geometry extends object>(
   size: ShallowRef<LineChartSize>
   geometry: ShallowRef<Geometry>
   dir: ComputedRef<LineChartDirection>
+  /**
+   * Widths of the `pointLabels` drawn so far, by point. Empty on the server and in
+   * the first render.
+   */
+  tickWidths: ShallowRef<ReadonlyMap<string, number>>
   /** Measures at once, for a style change that no resize reports. */
   measure: () => void
 } {
-  const { elements, scaleInputs = () => [] } = options
+  const { elements, pointLabels, scaleInputs = () => [] } = options
   const size = shallowRef<LineChartSize>({ ...options.initialSize })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
   // Follows a `dir` change on an ancestor; `measure` picks up any other change.
@@ -129,6 +144,36 @@ export function useChartMeasurement<Geometry extends object>(
   // The room so far for the same `scaleInputs`, plot size and text size.
   let room = 0
   let roomFor = ''
+
+  const tickWidths = shallowRef<ReadonlyMap<string, number>>(new Map())
+  let widthsFor: readonly unknown[] = []
+
+  function measurePointLabels(): void {
+    if (!pointLabels) return
+    const labels =
+      elements.plot.value?.querySelectorAll<SVGTextElement>(
+        `[data-part="${pointLabels.axis}"] > [data-part="tick"]`,
+      ) ?? []
+    // Room for one label can hide it for another. Its width stays known, or the
+    // two layouts would alternate.
+    const basis = [pointLabels.data(), geometry.value]
+    const widths = new Map(
+      basis.every((value, i) => value === widthsFor[i]) ? tickWidths.value : [],
+    )
+    widthsFor = basis
+    pointLabels.ticks().forEach(({ key }, i) => {
+      const label = labels[i]
+      // Not in a test DOM.
+      const width =
+        label && 'getComputedTextLength' in label
+          ? label.getComputedTextLength()
+          : 0
+      // A hidden chart has none. It is measured when it shows.
+      if (width > 0) widths.set(key, width)
+    })
+    if (String([...widths]) !== String([...tickWidths.value]))
+      tickWidths.value = widths
+  }
 
   function measure(): void {
     measureFrame = 0
@@ -175,7 +220,7 @@ export function useChartMeasurement<Geometry extends object>(
       geometry.value = nextGeometry
     const nextSize = { width, height }
     if (!sameLengths(nextSize, size.value)) size.value = nextSize
-    options.onMeasure?.()
+    measurePointLabels()
   }
 
   function scheduleMeasure(): void {
@@ -209,6 +254,9 @@ export function useChartMeasurement<Geometry extends object>(
   }
 
   onMounted(() => {
+    measurePointLabels()
+    if (pointLabels)
+      watch(pointLabels.ticks, measurePointLabels, { flush: 'post' })
     observePlot()
     // The plot is re-created after the empty state; observe the new element.
     watch(elements.plot, observePlot, { flush: 'post' })
@@ -232,7 +280,7 @@ export function useChartMeasurement<Geometry extends object>(
     cancelAnimationFrame(measureFrame)
   })
 
-  return { size, geometry, dir, measure }
+  return { size, geometry, dir, tickWidths, measure }
 }
 
 /** Every tick text, for {@link UseChartMeasurementOptions.labels}. */

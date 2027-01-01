@@ -253,3 +253,86 @@ test('the headless group works around a native input @cross-browser', async ({
   await expect(input).toBeFocused()
   await expectNoAxeViolations(page, scope)
 })
+
+/** Boxes of the three parts of the address field, and the lines of its text. */
+async function addressAt(group: Locator, width: number, text: string) {
+  return group.evaluate(
+    (element, { width, text }) => {
+      element.style.inlineSize = `${String(width)}px`
+      const prefix = element.querySelector('.ghost-input-group-text')
+      const input = element.querySelector('input')
+      const button = element.querySelector('button')
+      if (!prefix || !input || !button) throw new Error('Not rendered')
+      prefix.textContent = text
+      const range = document.createRange()
+      range.selectNodeContents(prefix)
+      const tops = Array.from(range.getClientRects(), ({ top }) =>
+        Math.round(top),
+      )
+      return {
+        lines: new Set(tops).size,
+        input: input.getBoundingClientRect().width,
+        button: button.getBoundingClientRect().width,
+        overflow: element.scrollWidth - element.clientWidth,
+      }
+    },
+    { width, text },
+  )
+}
+
+test('a short text stays on one line, and the input gives way @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input-group/address',
+  )
+  const group = preview.locator('.ghost-input-group')
+  const wide = await addressAt(group, 360, 'https://')
+  expect(wide.lines).toBe(1)
+
+  for (const size of ['sm', 'md', 'lg']) {
+    await group.evaluate((element, value) => {
+      element.dataset['size'] = value
+    }, size)
+    for (const width of [200, 250]) {
+      const label = `${size} ${String(width)}px`
+      const narrow = await addressAt(group, width, 'https://')
+      expect(narrow.lines, label).toBe(1)
+      expect(narrow.button, label).toBe(wide.button)
+      expect(narrow.overflow, label).toBeLessThanOrEqual(0)
+      // Room for a few characters is left to type in.
+      expect(narrow.input, label).toBeGreaterThanOrEqual(64)
+    }
+  }
+})
+
+test('several words wrap beside half the field, and a word too long breaks @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input-group/address',
+  )
+  const group = preview.locator('.ghost-input-group')
+
+  const words = await addressAt(group, 250, 'for each seat and month')
+  expect(words.lines).toBeGreaterThan(1)
+  expect(words.input).toBeGreaterThanOrEqual(250 / 2 - 2)
+  expect(words.overflow).toBeLessThanOrEqual(0)
+
+  for (const width of [150, 200]) {
+    const long = await addressAt(
+      group,
+      width,
+      'https://status.accounts.example.com/',
+    )
+    expect(long.lines, String(width)).toBeGreaterThan(1)
+    expect(long.overflow, String(width)).toBeLessThanOrEqual(0)
+    expect(long.input, String(width)).toBeGreaterThanOrEqual(63)
+  }
+})

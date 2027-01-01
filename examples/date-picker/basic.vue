@@ -38,12 +38,19 @@ const today = new CalendarDate(2026, 11, 17)
 .date-picker-basic {
   display: grid;
   gap: 0.5rem;
+  /* The field gets narrower than a date where there is no room for it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 }
 
 .date-picker-basic__row {
   display: inline-flex;
   gap: 0.25rem;
+  max-inline-size: 100%;
+}
+
+.date-picker-basic__row > input {
+  min-inline-size: 0;
 }
 </style>
 

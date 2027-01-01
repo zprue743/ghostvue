@@ -113,11 +113,28 @@
     align-items: center;
     color: var(--_ghost-input-group-text-color);
     display: inline-flex;
-    flex: 0 1 auto;
+    /*
+     * As wide as its longest word, and up to one line where the input leaves
+     * room. The input's own numbers are below: it gives way first.
+     */
+    flex: 9999 1 min-content;
+    max-inline-size: max-content;
     min-inline-size: 0;
     overflow-wrap: anywhere;
     padding-inline: var(--_ghost-input-group-start, 0px)
       var(--_ghost-input-group-end, 0px);
+  }
+
+  /*
+   * With "anywhere" the longest word is one letter. Text in a flex box would not
+   * break without it, so a text with an icon or another element keeps it.
+   */
+  :where(
+    .ghost-theme .ghost-input-group-text:not(:has(> *)),
+    .ghost-themed-scope .ghost-input-group-text:not(:has(> *))
+  ) {
+    display: block;
+    overflow-wrap: break-word;
   }
 
   /*
@@ -334,14 +351,17 @@
     box-sizing: border-box;
     color: inherit;
     cursor: inherit;
-    /* Half the frame first, then the rest: text wraps only past the other half. */
-    flex: 1 1 50%;
+    /*
+     * Half the frame, then what the texts leave. Only their longest words can take
+     * it below half, and never below room for a few characters.
+     */
+    flex: 1 9999 50%;
     font: inherit;
     font-feature-settings: inherit;
     letter-spacing: inherit;
     margin: 0;
     min-block-size: 0;
-    min-inline-size: 50%;
+    min-inline-size: min(50%, 4rem);
     outline: none;
     padding-block: var(--_ghost-input-group-padding-block);
     padding-inline: var(--_ghost-input-group-start, var(--ghost-space-gap-sm))

@@ -71,6 +71,8 @@ const period = shallowRef<GhostDatePickerValue>({
 .invoice-dates {
   display: grid;
   gap: var(--ghost-space-stack-md);
+  /* The field gets narrower than a date where there is no room for it. */
+  grid-template-columns: minmax(0, 1fr);
   max-inline-size: 26rem;
 }
 
@@ -83,5 +85,6 @@ const period = shallowRef<GhostDatePickerValue>({
 
 .invoice-dates__date {
   flex: 1 1 0;
+  max-inline-size: 100%;
 }
 </style>
