@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
@@ -67,7 +67,7 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented):** more room for the timeline and shorter rows. See
 > [More room for the timeline](#timeline-room-amendment).
 
-> **Additions (proposed 2027-01-01 for 0.12.0, not approved):** live planning, float and the critical path, a table
+> **Additions (approved 2027-01-01 for 0.12.0, not built yet):** live planning, float and the critical path, a table
 > with cells to edit, a divider, people, undo and parts for own layouts. See
 > [0.12.0 additions](#gantt-additions-0-12).
 
@@ -2579,12 +2579,12 @@ the three size variables stay.
 
 **Not now:** labels beside or in the bars. They need their own text rules and wait for 1.1.
 
-## 0.12.0 additions: planning, table and parts (proposed) {#gantt-additions-0-12}
+## 0.12.0 additions: planning, table and parts (approved) {#gantt-additions-0-12}
 
 > [!IMPORTANT]
-> **Proposed on 2027-01-01. Not approved.** Where this section differs from the [non-goals](#non-goals),
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Nothing is built yet. Where this section differs from the [non-goals](#non-goals),
 > [D1, D2, D8](#gantt-decisions), [D9, D10, D12](#gantt-additions-decisions), [D14, D15, D18](#gantt-additions-0-10-decisions) or the text
-> before it, this section applies once it is approved. Each part ships as its own change.
+> before it, this section applies. Each part ships as its own change.
 
 The chart becomes a planning tool: a table that people edit in place, a divider between table and chart, linked tasks that move live,
 float, the critical path, people and their load, undo, and a smoother look. The application still owns the data and decides what to save.
