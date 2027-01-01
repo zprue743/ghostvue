@@ -23,8 +23,7 @@ trigger. `Tab` from **Done** continues to the next control in the page, and
 panel closes it and leaves focus on the clicked control when it can take focus.
 The panel opens `bottom-end`,
 flips above the trigger near the bottom of the viewport, and shifts to stay
-inside narrow screens, keeping an 8px gap from the viewport edges through the
-`flip` and `shift` padding options. Its width is the smaller of 20rem and the
+inside narrow screens, 8px from their edges. Its width is the smaller of 20rem and the
 viewport minus 4rem. The themed surface follows the page's light and dark
 appearance, and scrolls when large text makes it taller than its room.
 
@@ -63,8 +62,8 @@ Without a theme, the content gives your CSS the same two hooks:
 }
 ```
 
-- To keep a gap to the window edge, subtract it:
-  `calc(var(--ghost-popover-available-height) - 8px)`.
+- The room reaches to the window edge. To end 8px before it, as the themed popover
+  does, subtract them: `calc(var(--ghost-popover-available-height) - 8px)`.
 - Pick a trigger that leaves room beside it. For content that needs most of the
   window, use a [dialog](./dialog.md).
 - A popover that scrolls cuts off a menu or list rendered inside it with
@@ -75,6 +74,17 @@ Without a theme, the content gives your CSS the same two hooks:
 The themed popover opens 6px below its trigger and is centered on it. Set `placement`
 or `offset` on `GhostPopoverContent` to move it, for example
 `placement="bottom-start"` to line up the start edges.
+
+Where there is no room, the popover moves back onto the screen and stays 8px away
+from the edge. It opens on the other side of its trigger when it would come closer
+than that. For another gap, pass it to both props:
+
+```vue
+<GhostPopoverContent :flip="{ padding: 16 }" :shift="{ padding: 16 }" />
+```
+
+`{ padding: 0 }` lets the popover touch the edge. Every other popup, such as a menu,
+a select list or a tooltip, has the same 8px and the same props.
 
 ## Advanced: headless composition
 

@@ -20,6 +20,8 @@
     font-feature-settings: var(--ghost-type-feature-default);
     font-size: var(--ghost-type-size-sm);
     line-height: var(--ghost-type-line-snug);
+    /* Long text wraps 8px before both sides of a narrow window. */
+    max-inline-size: calc(100vw - 4 * var(--ghost-space-inset-2xs));
     padding: var(--ghost-space-inset-md);
     pointer-events: auto;
     z-index: 50;
@@ -30,7 +32,11 @@
      * a focus ring clear of the edge.
      */
     &:where([data-overflow='vertical']) {
-      max-block-size: var(--ghost-hover-card-available-height);
+      /* 8px short of the window edge, so the card does not look cut off. */
+      max-block-size: calc(
+        var(--ghost-hover-card-available-height) - 2 *
+          var(--ghost-space-inset-2xs)
+      );
       overflow: auto;
       scroll-padding-block: var(--ghost-space-inset-md);
     }

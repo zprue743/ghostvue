@@ -35,7 +35,7 @@ import { isFocusable } from './get-tabbable-elements'
 import { createRegistrationOwner } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useMenuPresence } from './use-menu-presence'
 
@@ -118,7 +118,7 @@ function activeOption(surface: HTMLElement): HTMLElement | null {
 // does.
 const inputWidthProperty = '--ghost-combobox-input-width'
 
-const floating = useFloatingWithMiddleware(
+const floating = usePopupFloating(
   () => context.inputElement.value,
   presentElement,
   {

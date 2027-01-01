@@ -16,7 +16,7 @@
       "type": "boolean | GhostComboboxFlipOptions",
       "default": true,
       "required": false,
-      "description": "Moves to the other side when there is no room.",
+      "description": "Moves to the other side when there is no room. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -68,7 +68,7 @@
       "type": "boolean | GhostComboboxShiftOptions",
       "default": true,
       "required": false,
-      "description": "Shifts along the input to stay in view.",
+      "description": "Shifts along the input to stay in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {

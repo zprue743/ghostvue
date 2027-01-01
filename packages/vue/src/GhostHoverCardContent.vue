@@ -54,9 +54,15 @@ const props = withDefaults(
       placement?: GhostHoverCardPlacement
       /** Distance or axis offsets passed to `useFloating`. */
       offset?: GhostHoverCardOffsetOptions | boolean | undefined
-      /** Flip to an opposite side when overflowing the viewport or boundary. */
+      /**
+       * Flip to an opposite side when overflowing the viewport or boundary.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostHoverCardFlipOptions
-      /** Shift along the cross axis to keep the card in view. */
+      /**
+       * Shift along the cross axis to keep the card in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostHoverCardShiftOptions
       /** CSS positioning strategy passed to `useFloating`. */
       strategy?: GhostHoverCardStrategy

@@ -169,7 +169,6 @@ defineExpose<GhostCitationExposed>({
       v-if="hasPreview"
       class="ghost-citation-preview"
       :offset="BUILT_IN_POPUP_OFFSET"
-      :shift="{ padding: 8 }"
       v-bind="previewAttrs"
     >
       <slot name="preview" v-bind="source" :description="description">

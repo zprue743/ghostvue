@@ -2,10 +2,10 @@
   "limits": {
     "@ghostvue/themes/recipes/select.css": 2100,
     "@ghostvue/themes:GhostSelect": 4900,
-    "@ghostvue/themes:GhostSelectContent": 15900,
+    "@ghostvue/themes:GhostSelectContent": 16100,
     "@ghostvue/themes:GhostSelectTrigger": 1800,
     "@ghostvue/vue:GhostSelect": 4800,
-    "@ghostvue/vue:GhostSelectContent": 15700,
+    "@ghostvue/vue:GhostSelectContent": 15900,
     "@ghostvue/vue:GhostSelectGroup": 500,
     "@ghostvue/vue:GhostSelectLabel": 500,
     "@ghostvue/vue:GhostSelectOption": 1700,

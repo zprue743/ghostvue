@@ -4,7 +4,7 @@ import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useFloating, useFloatingWithMiddleware } from './use-floating'
+import { useFloating, usePopupFloating } from './use-floating'
 
 const floatingDomMocks = vi.hoisted(() => ({
   cleanup: vi.fn(),
@@ -201,7 +201,7 @@ describe('useFloating', () => {
         setup() {
           const anchor = ref<HTMLElement | null>(null)
           const floating = ref<HTMLElement | null>(null)
-          useFloatingWithMiddleware(
+          usePopupFloating(
             anchor,
             floating,
             { flip },

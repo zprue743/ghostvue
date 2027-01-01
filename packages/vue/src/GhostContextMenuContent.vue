@@ -10,6 +10,7 @@ import {
 } from 'vue'
 
 import {
+  createContextMenuVirtualReference,
   ghostContextMenuContextKey,
   ghostContextMenuFocusStateKey,
   resolveContextMenuHtmlElement,
@@ -27,6 +28,7 @@ import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import { isFocusable } from './get-tabbable-elements'
+import { POPUP_EDGE } from './popup-position'
 import { useContentPartId } from './registration-owner'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
@@ -91,8 +93,17 @@ const { presentElement, openElement: contentElement } = presence
 
 const contentId = useContentPartId(context, () => context.isOpen.value)
 
+// At the edge the menu hangs from a point `POPUP_EDGE` further in. That moves it
+// away from the pointer and never under it, where a release chooses an item.
+const awayFromEdge = createContextMenuVirtualReference(() => {
+  const { x, y } = context.pointerPosition.value
+  const inside = (value: number, size: number) =>
+    Math.max(POPUP_EDGE, Math.min(value, size - POPUP_EDGE))
+  return { x: inside(x, window.innerWidth), y: inside(y, window.innerHeight) }
+})
+
 const floating = useMenuFloating(
-  () => context.virtualReference.value,
+  () => (props.shift === true ? awayFromEdge : context.virtualReference.value),
   presentElement,
   {
     placement: () => props.placement,

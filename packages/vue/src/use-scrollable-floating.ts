@@ -3,12 +3,12 @@ import type { ReferenceElement } from '@floating-ui/dom'
 
 import { fitAvailableHeight } from './fit-available-height'
 import {
-  useFloatingWithMiddleware,
-  type UseFloatingOptions,
+  usePopupFloating,
+  type PopupFloatingOptions,
   type UseFloatingReturn,
 } from './use-floating'
 
-interface UseScrollableFloatingOptions extends UseFloatingOptions {
+interface UseScrollableFloatingOptions extends PopupFloatingOptions {
   /** Public custom property that carries the room, in pixels. */
   property: string
   /** What the surface is about. It starts at its top again when this changes. */
@@ -39,7 +39,7 @@ export function useScrollableFloating(
   const isScrollable = shallowRef(false)
   let shownSubject: unknown
 
-  const floating = useFloatingWithMiddleware(
+  const floating = usePopupFloating(
     anchor,
     surface,
     options,

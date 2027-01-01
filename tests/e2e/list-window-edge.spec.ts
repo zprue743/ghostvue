@@ -5,10 +5,10 @@ import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
- * A themed list, menu or picker that is too long for its side ends 8px before
+ * A themed list, menu, picker or popover that is too long for its side ends 8px before
  * the window edge, so it does not look cut off. The recipes take the 8px from
  * the published height, which still reaches the edge. The fixture pages belong
- * to select-overflow.spec.ts and menu-overflow.spec.ts.
+ * to select-overflow.spec.ts, menu-overflow.spec.ts and popover-overflow.spec.ts.
  */
 
 const GAP = 8
@@ -50,6 +50,19 @@ const surfaces: Surface[] = [
     open: (trigger: Locator) =>
       trigger.click({ button: kind === 'context' ? 'right' : 'left' }),
     content: FIXTURE_CONTENT,
+  })),
+  ...['popover', 'hover-card', 'color'].map((kind) => ({
+    name: kind,
+    path: `/popover-overflow.html?top=0&kind=${kind}`,
+    trigger:
+      kind === 'color'
+        ? (page: Page) => page.locator('.ghost-color-picker-trigger')
+        : fixture,
+    open: (trigger: Locator) =>
+      kind === 'hover-card' ? trigger.hover() : trigger.click(),
+    content: FIXTURE_CONTENT,
+    // The color panel fits in 320px.
+    height: kind === 'color' ? 260 : 320,
   })),
   {
     name: 'mention',
@@ -97,7 +110,7 @@ const surfaces: Surface[] = [
 async function place(page: Page, trigger: Locator, side: 'top' | 'bottom') {
   await page.addStyleTag({
     content: `body { padding-block: 600px 1500px !important; }
-      .select-overflow, .menu-overflow { padding-inline: 16px !important; }
+      .select-overflow, .menu-overflow, .popover-overflow { padding-inline: 16px !important; }
       .ghost-mention-option { min-block-size: 60px !important; }`,
   })
   await trigger.evaluate((node, edge) => {

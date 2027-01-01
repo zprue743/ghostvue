@@ -428,7 +428,7 @@ popovers in the examples have: far from a small trigger in a dense toolbar.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). Implemented in PR_LINK.
 
 A popup that has no room beside its trigger moves back onto the screen, but only just: on a phone, a hover card or a
 tooltip then touches the edge, and its border and corners look cut off. A long list already ends 8px before the edge.
@@ -442,7 +442,7 @@ tooltip then touches the edge, and its border and corners look cut off. A long l
   menu, Menubar, Date picker, Time picker, Color picker and Mention, their submenus, and the popups that other components
   open. Headless parts have it too, because the room at the edge does not depend on a theme.
 - `flip` and `shift` keep their types and their default `true`. `true` now includes the 8px. `false` and an options object
-  work as before, so `:shift="{ padding: 0 }"` brings the old position back.
+  work as before, so `:flip="{ padding: 0 }"` together with `:shift="{ padding: 0 }"` brings the old position back.
 - `useFloating` does not change. An app that positions its own box passes its own padding.
 
 | Must hold                                                                     | Would break it                            | Evidence                                                               |
@@ -450,7 +450,7 @@ tooltip then touches the edge, and its border and corners look cut off. A long l
 | At 375px each of these popups is at least 8px from both sides, in LTR and RTL | One part is forgotten                     | One browser test over a list of all parts, with triggers at both edges |
 | A menu below a trigger at `x = 0` still starts at its start edge              | The 8px make it flip to `bottom-end`      | The same test, with a trigger wider than its menu                      |
 | A popup as wide as the screen is not cut off                                  | It starts at 8px and loses 8px at the end | Browser test with a popup of 375px                                     |
-| `false` and an options object give the same position as before                | The default is merged into the object     | Unit test of the options for each part                                 |
+| `false` and an options object reach the positioning middleware unchanged      | The default is merged into the object     | Unit test of the options for each part                                 |
 | A menu that opens at the pointer does not choose an item on release           | It moves under the pointer                | The existing context menu tests, at the edge of the screen             |
 
 **Migration.** Minor for `@ghostvue/vue`, and a row in the upgrade guide. Popups near an edge move by up to 8px and may flip

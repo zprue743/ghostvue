@@ -30,7 +30,7 @@
       "type": "boolean | GhostPopoverFlipOptions",
       "default": true,
       "required": false,
-      "description": "Flip to the opposite side when overflowing.",
+      "description": "Flip to the opposite side when overflowing. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -83,7 +83,7 @@
       "type": "boolean | GhostPopoverShiftOptions",
       "default": true,
       "required": false,
-      "description": "Shift along the cross axis to stay in view.",
+      "description": "Shift along the cross axis to stay in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {

@@ -2,11 +2,11 @@
   "limits": {
     "@ghostvue/themes/recipes/menubar.css": 1700,
     "@ghostvue/themes:GhostMenubar": 3800,
-    "@ghostvue/themes:GhostMenubarContent": 17200,
+    "@ghostvue/themes:GhostMenubarContent": 17300,
     "@ghostvue/themes:GhostMenubarItem": 1300,
     "@ghostvue/vue:GhostMenubar": 3400,
     "@ghostvue/vue:GhostMenubarCheckboxItem": 1400,
-    "@ghostvue/vue:GhostMenubarContent": 17000,
+    "@ghostvue/vue:GhostMenubarContent": 17200,
     "@ghostvue/vue:GhostMenubarGroup": 400,
     "@ghostvue/vue:GhostMenubarItem": 1100,
     "@ghostvue/vue:GhostMenubarLabel": 600,

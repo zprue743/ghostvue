@@ -22,7 +22,10 @@
 
   /* The popover grows with the panel, and scrolls in a low window. */
   :where(.ghost-color-picker-content[data-themed]) {
-    max-block-size: var(--ghost-popover-available-height);
+    /* 8px short of the window edge, as in the recipe of the popover. */
+    max-block-size: calc(
+      var(--ghost-popover-available-height) - 2 * var(--ghost-space-inset-2xs)
+    );
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-sm));
     overflow: auto;
   }

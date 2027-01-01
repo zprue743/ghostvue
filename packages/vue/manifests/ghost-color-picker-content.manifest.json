@@ -16,7 +16,7 @@
       "type": "boolean | GhostPopoverFlipOptions",
       "default": true,
       "required": false,
-      "description": "Moves the content to the other side when it would overflow.",
+      "description": "Moves the content to the other side when it would overflow. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -68,7 +68,7 @@
       "type": "boolean | GhostPopoverShiftOptions",
       "default": true,
       "required": false,
-      "description": "Moves the content sideways to keep it in view.",
+      "description": "Moves the content sideways to keep it in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {

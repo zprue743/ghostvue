@@ -44,7 +44,7 @@ import TreeSelectRows from './TreeSelectRows.vue'
 import { walkTreeSelectRows } from './tree-select-view'
 import { useComboboxDialogLabel } from './use-combobox-dialog-trigger'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 import { isLeavingTabSequence, useFocusScope } from './use-focus-scope'
 import { useGhostId } from './use-ghost-id'
 
@@ -57,9 +57,15 @@ const props = withDefaults(
       placement?: GhostPopoverPlacement
       /** Distance from the trigger, in pixels or as Floating UI offsets. */
       offset?: GhostPopoverOffsetOptions | boolean | undefined
-      /** Moves the content to the other side when it would overflow. */
+      /**
+       * Moves the content to the other side when it would overflow.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostPopoverFlipOptions
-      /** Moves the content sideways to keep it in view. */
+      /**
+       * Moves the content sideways to keep it in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostPopoverShiftOptions
       /** CSS positioning strategy. */
       strategy?: GhostPopoverStrategy
@@ -123,7 +129,7 @@ function focusedRow(): HTMLElement | null {
 // field is.
 const availableHeight = '--ghost-tree-select-available-height'
 const triggerWidth = '--_ghost-tree-select-trigger-width'
-const floating = useFloatingWithMiddleware(
+const floating = usePopupFloating(
   () => context.triggerElement.value,
   surface,
   {

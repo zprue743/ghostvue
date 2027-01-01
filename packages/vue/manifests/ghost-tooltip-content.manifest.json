@@ -24,7 +24,7 @@
       "type": "boolean | GhostTooltipFlipOptions",
       "default": true,
       "required": false,
-      "description": "Flip to an opposite side when overflowing the viewport or boundary.",
+      "description": "Flip to an opposite side when overflowing the viewport or boundary. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -76,7 +76,7 @@
       "type": "boolean | GhostTooltipShiftOptions",
       "default": true,
       "required": false,
-      "description": "Shift along the cross axis to keep the tooltip in view.",
+      "description": "Shift along the cross axis to keep the tooltip in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {

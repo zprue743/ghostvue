@@ -32,7 +32,7 @@ import { invokeAttrHandler } from './invoke-attr-handler'
 import { revealInContainer } from './reveal-in-container'
 import { timePickerOptionId } from './time-picker-value'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
 
@@ -43,9 +43,15 @@ const props = withDefaults(
       placement?: GhostComboboxPlacement
       /** Distance or axis offsets passed to the floating layer. */
       offset?: GhostComboboxOffsetOptions | boolean | undefined
-      /** Moves to the other side when there is no room. */
+      /**
+       * Moves to the other side when there is no room.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostComboboxFlipOptions
-      /** Shifts along the input to stay in view. */
+      /**
+       * Shifts along the input to stay in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostComboboxShiftOptions
       /** CSS positioning strategy. */
       strategy?: GhostComboboxStrategy
@@ -101,7 +107,7 @@ function findOptionElement(
     : null
 }
 
-const floating = useFloatingWithMiddleware(
+const floating = usePopupFloating(
   () => getInputFrame(context.inputElement.value),
   element,
   {

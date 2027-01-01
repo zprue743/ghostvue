@@ -103,11 +103,13 @@ export interface GhostPopoverContentProps {
   offset?: GhostPopoverOffsetOptions | boolean | undefined
   /**
    * Flip to an opposite side when overflowing the viewport or boundary.
+   * With `true`, it counts the last 8px before the edge as full.
    * @default true
    */
   flip?: boolean | GhostPopoverFlipOptions
   /**
    * Shift along the cross axis to keep the popover in view.
+   * With `true`, it stays 8px away from the edge.
    * @default true
    */
   shift?: boolean | GhostPopoverShiftOptions

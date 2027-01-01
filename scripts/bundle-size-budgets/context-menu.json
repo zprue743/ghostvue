@@ -5,7 +5,7 @@
     "@ghostvue/themes:GhostContextMenuItem": 1300,
     "@ghostvue/vue:GhostContextMenu": 1200,
     "@ghostvue/vue:GhostContextMenuCheckboxItem": 1400,
-    "@ghostvue/vue:GhostContextMenuContent": 17000,
+    "@ghostvue/vue:GhostContextMenuContent": 17300,
     "@ghostvue/vue:GhostContextMenuGroup": 400,
     "@ghostvue/vue:GhostContextMenuItem": 1100,
     "@ghostvue/vue:GhostContextMenuLabel": 600,

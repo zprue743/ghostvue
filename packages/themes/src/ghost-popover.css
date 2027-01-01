@@ -18,6 +18,8 @@
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
+    /* Long text wraps 8px before both sides of a narrow window. */
+    max-inline-size: calc(100vw - 4 * var(--ghost-space-inset-2xs));
     padding: var(--ghost-space-inset-md);
     z-index: 50;
 
@@ -27,7 +29,10 @@
      * a focus ring clear of the edge.
      */
     &:where([data-overflow='vertical']) {
-      max-block-size: var(--ghost-popover-available-height);
+      /* 8px short of the window edge, so the popover does not look cut off. */
+      max-block-size: calc(
+        var(--ghost-popover-available-height) - 2 * var(--ghost-space-inset-2xs)
+      );
       overflow: auto;
       scroll-padding-block: var(--ghost-space-inset-md);
     }

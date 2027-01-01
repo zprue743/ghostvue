@@ -142,11 +142,13 @@ export interface GhostHoverCardContentProps {
   offset?: GhostHoverCardOffsetOptions | boolean | undefined
   /**
    * Flip to an opposite side when overflowing the viewport or boundary.
+   * With `true`, it counts the last 8px before the edge as full.
    * @default true
    */
   flip?: boolean | GhostHoverCardFlipOptions
   /**
    * Shift along the cross axis to keep the card in view.
+   * With `true`, it stays 8px away from the edge.
    * @default true
    */
   shift?: boolean | GhostHoverCardShiftOptions

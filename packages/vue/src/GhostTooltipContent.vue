@@ -19,7 +19,7 @@ import {
 } from './ghost-tooltip'
 import { useContentPartId } from './registration-owner'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
-import { useFloating } from './use-floating'
+import { usePopupFloating } from './use-floating'
 import { useMovedSurface } from './use-moved-surface'
 
 defineOptions({
@@ -42,9 +42,15 @@ const props = withDefaults(
       placement?: GhostTooltipPlacement
       /** Distance or axis offsets passed to `useFloating`. */
       offset?: GhostTooltipOffsetOptions | boolean | undefined
-      /** Flip to an opposite side when overflowing the viewport or boundary. */
+      /**
+       * Flip to an opposite side when overflowing the viewport or boundary.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostTooltipFlipOptions
-      /** Shift along the cross axis to keep the tooltip in view. */
+      /**
+       * Shift along the cross axis to keep the tooltip in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostTooltipShiftOptions
       /** CSS positioning strategy passed to `useFloating`. */
       strategy?: GhostTooltipStrategy
@@ -84,7 +90,7 @@ const contentElement = computed(() =>
 
 const contentId = useContentPartId(context, () => context.isOpen.value)
 
-const floating = useFloating(
+const floating = usePopupFloating(
   () => context.triggerElement.value,
   contentElement,
   {

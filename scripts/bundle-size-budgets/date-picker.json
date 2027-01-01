@@ -2,12 +2,12 @@
   "limits": {
     "@ghostvue/themes/recipes/date-picker.css": 1950,
     "@ghostvue/themes:GhostDatePicker": 9200,
-    "@ghostvue/themes:GhostDatePickerContent": 27100,
+    "@ghostvue/themes:GhostDatePickerContent": 27200,
     "@ghostvue/themes:GhostDatePickerInput": 1800,
     "@ghostvue/themes:GhostDatePickerTrigger": 5000,
     "@ghostvue/vue:GhostDatePicker": 9100,
     "@ghostvue/vue:GhostDatePickerCalendar": 10400,
-    "@ghostvue/vue:GhostDatePickerContent": 26800,
+    "@ghostvue/vue:GhostDatePickerContent": 27000,
     "@ghostvue/vue:GhostDatePickerInput": 1800,
     "@ghostvue/vue:GhostDatePickerTrigger": 5000
   }
