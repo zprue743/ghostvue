@@ -3,8 +3,5 @@
     "@ghostvue/themes/recipes/stepper.css": 1900,
     "@ghostvue/themes:GhostStepper": 3700,
     "@ghostvue/vue:GhostStepper": 3000
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 295
   }
 }

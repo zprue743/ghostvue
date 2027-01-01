@@ -11,11 +11,5 @@
     "@ghostvue/vue:GhostCalendarNextButton": 900,
     "@ghostvue/vue:GhostCalendarPrevButton": 900,
     "@ghostvue/vue:GhostCalendarYearSelect": 4700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 50,
-    "@ghostvue/themes/components": 50,
-    "@ghostvue/themes/default.css": 300,
-    "@ghostvue/vue": 50
   }
 }

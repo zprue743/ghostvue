@@ -3,10 +3,5 @@
     "@ghostvue/themes/recipes/pagination.css": 1400,
     "@ghostvue/themes:GhostPagination": 5000,
     "@ghostvue/vue:GhostPagination": 3450
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 1332,
-    "@ghostvue/themes/components": 1332,
-    "@ghostvue/themes/default.css": 402
   }
 }

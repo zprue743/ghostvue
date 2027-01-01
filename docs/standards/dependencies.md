@@ -277,6 +277,27 @@ once its condition is met, then refresh the lockfile.
 | `readdir-glob>minimatch: ^11.0.8`  | minimatch 10.2.6 on the Nuxt `archiver` path (alerts 12, 16) | readdir-glob 4.0.0 differs from 3.0.0 only by this minimatch major and its Node 20 floor; GhostVue requires Node 22.                                                                                                                          | archiver accepts readdir-glob 4 inside nitropack's range.            |
 | `vitepress>vite: ^6.4.6`           | vite 5.4.21, 9 alerts (1 critical, 1 high); esbuild 0.21.5   | Only `apps/docs` uses this copy, and no published package depends on Vite. VitePress 1.6.4's Vue plugin accepts Vite 6, and Vite 6.4.6 brings esbuild 0.25. See the notes below.                                                              | VitePress 2 is stable: upgrade VitePress and delete the entry.       |
 
+#### glob 14 without a patched release
+
+Two glob alerts from December 2026 stay open until `@vercel/nft` accepts glob 15:
+[57](https://github.com/zprue743/ghostvue/security/dependabot/57)
+([GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq), moderate,
+fixed in 15.0.5) and
+[63](https://github.com/zprue743/ghostvue/security/dependabot/63)
+([GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3), low,
+fixed in 15.0.14). The 14.x line has no fix. Checked on 2027-01-01:
+
+- **Nuxt build tooling.** `nuxt` > `nitropack` > `@vercel/nft` asks for glob 14,
+  also in its latest release, 1.11.23. Both advisories are about
+  `ignore` patterns that miss some files. Here that can only add or leave out a
+  file when Nitro copies dependencies into a server build. No pattern comes
+  from a visitor, and GhostVue runs this only for its own Nuxt fixture.
+- **Test formatting.** js-beautify 2.1.0 moved to glob 15, inside the range of
+  `@vue/test-utils`. The next lockfile refresh can take it and delete the
+  `js-beautify>glob` override. That alone does not close the alerts.
+
+No published GhostVue package depends on glob, and `pnpm audit --prod` is clean.
+
 #### Vite under VitePress
 
 VitePress 1.6.4 is the latest stable release and asks for Vite `^5.4.14`, which

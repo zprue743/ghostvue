@@ -7,11 +7,5 @@
     "@ghostvue/vue:GhostTreeItem": 2500,
     "@ghostvue/vue:GhostTreeTrigger": 1200,
     "@ghostvue/vue:GhostTreeVirtualItems": 8200
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 2190,
-    "@ghostvue/themes/components": 2190,
-    "@ghostvue/themes/default.css": 420,
-    "@ghostvue/vue": 2210
   }
 }

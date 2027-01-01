@@ -7,11 +7,5 @@
     "@ghostvue/vue:GhostPopoverClose": 1200,
     "@ghostvue/vue:GhostPopoverContent": 14800,
     "@ghostvue/vue:GhostPopoverTrigger": 1400
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 525,
-    "@ghostvue/themes/components": 525,
-    "@ghostvue/themes/default.css": 113,
-    "@ghostvue/vue": 576
   }
 }

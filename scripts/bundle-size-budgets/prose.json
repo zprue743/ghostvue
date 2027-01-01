@@ -1,8 +1,5 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/prose.css": 1500
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 28
   }
 }
