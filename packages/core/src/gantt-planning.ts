@@ -262,20 +262,46 @@ export function planGantt(
 
   // ---- Tasks
 
+  /** The first and the last start that the limits of a task allow. */
+  const limitStart = (
+    { calendar, limits }: Pick<Job, 'calendar' | 'limits'>,
+    work: number,
+  ): { earliest: number; latest: number } => {
+    const { startNoEarlierThan, startNoLaterThan } = limits
+    const { finishNoEarlierThan, finishNoLaterThan } = limits
+    const nearest = (limit: CalendarDate | undefined, step: 1 | -1) =>
+      limit ? calendar.nearest(day(limit), step) : step * -Infinity
+    return {
+      earliest: Math.max(
+        nearest(startNoEarlierThan, 1),
+        calendar.count(nearest(finishNoEarlierThan, 1), work, -1),
+      ),
+      latest: Math.min(
+        nearest(startNoLaterThan, -1),
+        calendar.count(nearest(finishNoLaterThan, -1), work, -1),
+      ),
+    }
+  }
+
   const createJob = (leaf: Leaf): Job => {
     const { task, dates, start, finish } = leaf
     const calendar = calendarOf(task.calendarId)
-    const hasNoWorkday = !Number.isFinite(calendar.nearest(start, 1))
+    const limits = task.constraints ?? {}
+    // A task that is only on days off keeps its number of days.
+    const work =
+      dates.kind === 'milestone'
+        ? 1
+        : calendar.between(start, finish) || finish - start + 1
+    // A limit can also bring it back to a working day before its dates.
+    const hasNoWorkday =
+      !Number.isFinite(calendar.nearest(start, 1)) &&
+      !Number.isFinite(limitStart({ calendar, limits }, work).latest)
     const now = { start, finish }
     return {
       leaf,
       calendar,
-      limits: task.constraints ?? {},
-      // A task that is only on days off keeps its number of days.
-      work:
-        dates.kind === 'milestone'
-          ? 1
-          : calendar.between(start, finish) || finish - start + 1,
+      limits,
+      work,
       now,
       asked: none(),
       early: now,
@@ -307,27 +333,6 @@ export function planGantt(
       (!!finishNoEarlierThan && now.finish < day(finishNoEarlierThan)) ||
       (!!finishNoLaterThan && now.finish > day(finishNoLaterThan))
     )
-  }
-
-  /** The first and the last start that the limits of a task allow. */
-  const limitStart = (
-    { calendar, limits }: Job,
-    work: number,
-  ): { earliest: number; latest: number } => {
-    const { startNoEarlierThan, startNoLaterThan } = limits
-    const { finishNoEarlierThan, finishNoLaterThan } = limits
-    const nearest = (limit: CalendarDate | undefined, step: 1 | -1) =>
-      limit ? calendar.nearest(day(limit), step) : step * -Infinity
-    return {
-      earliest: Math.max(
-        nearest(startNoEarlierThan, 1),
-        calendar.count(nearest(finishNoEarlierThan, 1), work, -1),
-      ),
-      latest: Math.min(
-        nearest(startNoLaterThan, -1),
-        calendar.count(nearest(finishNoLaterThan, -1), work, -1),
-      ),
-    }
   }
 
   /** The first start that the links of a task allow. */
@@ -363,13 +368,11 @@ export function planGantt(
     const ownStart = calendar.nearest(now.start, 1)
     if (
       // Nobody touched it and nothing asks for other dates. It can then also
-      // stay on a day off.
+      // stay on a day off, with a limit on that day.
       !isNamed(leaf) &&
       isFree &&
       work === item.work &&
       keepsLinks &&
-      now.start >= limit.earliest &&
-      ownStart <= limit.latest &&
       !breaksLimit(item)
     ) {
       return

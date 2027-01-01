@@ -240,6 +240,35 @@ describe('planGantt: worked schedules of the contract', () => {
     expect(latest.conflicts).toEqual([])
   })
 
+  it('chooses the same date again for a limit that can not be kept', () => {
+    const project = (start: number, finish: number): GanttProject => ({
+      tasks: [
+        task('sand', span(1, 2)),
+        task('paint', span(start, finish), {
+          constraints: {
+            startNoEarlierThan: june(7),
+            startNoLaterThan: june(7),
+          },
+        }),
+      ],
+      dependencies: [link('sand', 'paint')],
+      isNonWorkingDay: isDayOff,
+    })
+    const planned = project(4, 8)
+    for (const options of [{}, { changed: ['sand'] }]) {
+      const plan = planGantt(planned, options)
+      expect(plan.moves).toEqual([])
+      expect(plan.conflicts).toEqual([{ kind: 'constraint', taskId: 'paint' }])
+    }
+    // Paint that nobody touched keeps its limit as it is written.
+    const untouched = planGantt(project(7, 9), { changed: ['sand'] })
+    expect(untouched.moves).toEqual([])
+    expect(untouched.conflicts).toEqual([])
+    expect(moves(planGantt(project(7, 9)))).toEqual({
+      paint: [4, 8, 'constraint'],
+    })
+  })
+
   it('moves nothing and shows what is broken with changed: []', () => {
     const plan = planGantt(
       {
@@ -283,6 +312,19 @@ describe('planGantt: worked schedules of the contract', () => {
       critical: false,
     })
     expect(plan.tasks.get('clean')?.totalFloat).toBe(0)
+  })
+
+  it('goes back to the last working day when a limit asks for it', () => {
+    const plan = (constraints: GanttTask['constraints'] = {}) =>
+      planGantt({
+        tasks: [task('paint', span(10), { constraints })],
+        isNonWorkingDay: (date) => date.compare(june(4)) !== 0,
+      })
+    const limited = plan({ startNoLaterThan: june(5) })
+    expect(moves(limited)).toEqual({ paint: [4, 4, 'constraint'] })
+    expect(limited.conflicts).toEqual([])
+    expect(moves(plan())).toEqual({})
+    expect(plan().conflicts).toEqual([{ kind: 'calendar', taskId: 'paint' }])
   })
 
   it('counts float back from a deadline', () => {
@@ -343,6 +385,22 @@ describe('planGantt: days off', () => {
         }),
       ),
     ).toEqual({})
+  })
+
+  it.each([
+    { startNoEarlierThan: june(5) },
+    { startNoLaterThan: june(5) },
+    { finishNoEarlierThan: june(5) },
+    { finishNoLaterThan: june(5) },
+  ])('leaves it alone with a limit on that Saturday: %o', (constraints) => {
+    const limited: GanttProject = {
+      ...opening,
+      tasks: [
+        task('design', span(1, 2)),
+        task('opening', milestone(5), { constraints }),
+      ],
+    }
+    expect(planGantt(limited, { changed: ['design'] }).moves).toEqual([])
   })
 
   it('puts a changed task on a working day, and every task when all are planned', () => {
