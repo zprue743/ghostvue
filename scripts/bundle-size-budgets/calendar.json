@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/calendar.css": 2100,
+    "@ghostvue/themes/recipes/calendar.css": 1900,
     "@ghostvue/themes:GhostCalendar": 8100,
     "@ghostvue/vue:GhostCalendar": 7700,
     "@ghostvue/vue:GhostCalendarCell": 1900,

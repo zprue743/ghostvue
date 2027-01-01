@@ -1,8 +1,8 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/reasoning.css": 1100,
-    "@ghostvue/themes:GhostReasoning": 4900,
-    "@ghostvue/vue:GhostReasoning": 4800
+    "@ghostvue/themes:GhostReasoning": 4500,
+    "@ghostvue/vue:GhostReasoning": 4400
   },
   "sharedGrowth": {
     "@ghostvue/themes/default.css": 95

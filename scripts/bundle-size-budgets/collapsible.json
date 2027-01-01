@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/collapsible.css": 1500,
-    "@ghostvue/themes:GhostCollapsible": 1200,
+    "@ghostvue/themes:GhostCollapsible": 1100,
     "@ghostvue/themes:GhostCollapsibleContent": 2100,
     "@ghostvue/vue:GhostCollapsible": 1000,
     "@ghostvue/vue:GhostCollapsibleContent": 2000,
