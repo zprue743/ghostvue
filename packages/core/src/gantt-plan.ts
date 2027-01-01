@@ -1,11 +1,14 @@
-import type { CalendarDate } from '@internationalized/date'
+import { getDayOfWeek, type CalendarDate } from '@internationalized/date'
 import type { GanttChange } from './gantt-changes.js'
 import {
   buildGanttHierarchy,
   checkGanttDependencies,
   effectiveGanttSchedule,
+  GANTT_DEPENDENCY_EDGES,
   isSameGanttSchedule,
   type GanttDependency,
+  type GanttDependencyEdge,
+  type GanttHierarchy,
   type GanttSchedule,
   type GanttScheduledDates,
   type GanttTask,
@@ -26,6 +29,38 @@ export interface GanttPlanOptions {
   readonly isNonWorkingDay?: (date: CalendarDate) => boolean
 }
 
+/**
+ * Makes an `isNonWorkingDay` function from plain data, for example from the
+ * settings of a project in your database.
+ */
+export function createGanttWorkWeek({
+  workdays,
+  exceptions = [],
+}: {
+  /** The days of the week that are worked. 0 is Sunday. */
+  readonly workdays: readonly number[]
+  /**
+   * Holidays, and days that are worked although their day of the week is not.
+   * Both dates are included. A later exception wins over an earlier one.
+   */
+  readonly exceptions?: readonly {
+    readonly start: CalendarDate
+    readonly finish: CalendarDate
+    readonly working: boolean
+  }[]
+}): (date: CalendarDate) => boolean {
+  const worked = new Set(workdays)
+  const newestFirst = [...exceptions].reverse()
+  return (date) => {
+    const exception = newestFirst.find(
+      ({ start, finish }) =>
+        date.compare(start) >= 0 && date.compare(finish) <= 0,
+    )
+    // In American English a week starts on Sunday, which makes that day 0.
+    return !(exception?.working ?? worked.has(getDayOfWeek(date, 'en-US')))
+  }
+}
+
 /** New dates for one task. The application decides whether to save them. */
 export interface GanttScheduleChange {
   readonly taskId: GanttTaskId
@@ -42,6 +77,8 @@ export interface GanttPlanProblem {
    * - `parent-link`: its type has no single answer for a parent.
    */
   readonly reason: 'cycle' | 'missing-task' | 'unscheduled' | 'parent-link'
+  /** From `planGantt`: the tasks of the circle, in the order of its links. */
+  readonly cycle?: readonly GanttTaskId[]
 }
 
 /** A whole plan: the dates of every task, and what moved or stands in the way. */
@@ -80,7 +117,10 @@ export interface GanttPlannedTask {
    */
   readonly freeFloat: number | null
   readonly critical: boolean
-  /** Working days after its deadline, 0 when it keeps it or has none. */
+  /**
+   * Working days after its deadline, 0 when it keeps it or has none. At least 1
+   * when it is missed, also when only days off are between.
+   */
   readonly daysLate: number
 }
 
@@ -109,27 +149,30 @@ export type GanttPlanConflict =
   /** Its calendar has no working day near its dates. */
   | { readonly kind: 'calendar'; readonly taskId: GanttTaskId }
 
-interface Span {
+export interface Span {
   readonly start: number
   readonly finish: number
 }
 
 /** A task without children that has dates: the only kind that moves. */
-interface Leaf extends Span {
+export interface Leaf extends Span {
+  /** Its place among the leaves. */
+  readonly index: number
   readonly task: GanttTask
   readonly dates: GanttScheduledDates
-  /** Working days in it. */
-  readonly work: number
 }
 
-interface Link {
+export interface Link {
   readonly dependency: GanttDependency
-  readonly lag: number
+  /** The ends that it links. */
+  readonly edges: readonly [from: GanttDependencyEdge, to: GanttDependencyEdge]
+  /** Days from the one end to the other. A new task starts the day after. */
+  readonly offset: number
   readonly from: readonly Leaf[]
   readonly to: readonly Leaf[]
 }
 
-interface WorkCalendar {
+export interface WorkCalendar {
   /** The first working day on or after `day`, or with -1 on or before it. */
   readonly nearest: (day: number, step: 1 | -1) => number
   /** The day that makes `work` working days with the working day `day`. */
@@ -138,16 +181,40 @@ interface WorkCalendar {
   readonly between: (start: number, finish: number) => number
 }
 
-interface Plan {
-  readonly calendar: WorkCalendar
+/** The tasks and links of a plan, as numbers and references. */
+interface Network {
+  readonly hierarchy: GanttHierarchy
+  /** The date of day 0. */
+  readonly base: CalendarDate | undefined
   readonly day: (date: CalendarDate) => number
+  /** In the order of the rows. */
   readonly leaves: readonly Leaf[]
   /** The tasks without children below a task, or the task itself. */
   readonly below: (id: GanttTaskId) => readonly GanttTask[]
+  /** Those of them that have dates. */
+  readonly leavesBelow: (id: GanttTaskId) => readonly Leaf[]
+  /** The links that can be counted. */
+  readonly links: readonly Link[]
+  /** Why the others can't. */
+  readonly reasons: Map<string, GanttPlanProblem['reason']>
+  /** All links with a type of their own ID. */
+  readonly checked: readonly GanttDependency[]
+}
+
+interface Order {
   /** The links that leave each task. */
   readonly next: ReadonlyMap<Leaf, readonly Link[]>
-  /** Leaves and links, each after everything that it waits for. */
+  /**
+   * Tasks and links, each after everything that it waits for. Those in a circle
+   * and after one are missing.
+   */
   readonly order: readonly (Leaf | Link)[]
+}
+
+interface Plan extends Pick<Network, 'day' | 'leaves' | 'below'>, Order {
+  readonly calendar: WorkCalendar
+  /** Working days in each task. */
+  readonly work: ReadonlyMap<Leaf, number>
   readonly problems: readonly {
     readonly link: GanttDependency
     readonly problem: GanttPlanProblem
@@ -160,25 +227,39 @@ interface Plan {
  */
 const SEARCH_DAYS = 3660
 
-function createCalendar(
+export function createCalendar(
   base: CalendarDate | undefined,
   isNonWorkingDay: GanttPlanOptions['isNonWorkingDay'],
+  /** Where a search ends that finds no working day. By default where it began. */
+  nowhere: (day: number, step: 1 | -1) => number = (day) => day,
 ): WorkCalendar {
-  const answers = new Map<number, boolean>()
-  const isWorked = (day: number): boolean => {
-    if (!base || !isNonWorkingDay) return true
-    let answer = answers.get(day)
-    if (answer === undefined) {
-      answer = !isNonWorkingDay(base.add({ days: day }))
-      answers.set(day, answer)
+  if (!base || !isNonWorkingDay) {
+    return {
+      nearest: (day) => day,
+      count: (day, work, step) => day + (Math.max(work, 1) - 1) * step,
+      between: (start, finish) => Math.max(0, finish - start + 1),
     }
-    return answer
   }
+  // Working days from the base date up to each day, and back from it. So any
+  // stretch is counted with two lookups, and each date is asked for once.
+  const after = [0]
+  const before = [0]
+  const countTo = (day: number): number => {
+    const [sums, step, side] = day < 0 ? [before, -1, -1] : [after, 1, 0]
+    const index = Math.abs(day)
+    while (sums.length <= index) {
+      const date = base.add({ days: (sums.length - 1) * step + side })
+      sums.push((sums.at(-1) ?? 0) + (isNonWorkingDay(date) ? 0 : step))
+    }
+    return sums[index] ?? 0
+  }
+  const isWorked = (day: number): boolean => countTo(day + 1) > countTo(day)
   const nearest = (day: number, step: 1 | -1): number => {
+    if (!Number.isFinite(day)) return day
     for (let away = 0; away < SEARCH_DAYS; away += 1) {
       if (isWorked(day + away * step)) return day + away * step
     }
-    return day
+    return nowhere(day, step)
   }
   return {
     nearest,
@@ -189,27 +270,22 @@ function createCalendar(
       }
       return current
     },
-    between(start, finish) {
-      let work = 0
-      for (let day = start; day <= finish; day += 1)
-        if (isWorked(day)) work += 1
-      return work
-    },
+    between: (start, finish) =>
+      Math.max(0, countTo(finish + 1) - countTo(start)),
   }
 }
 
-const isLink = (item: Leaf | Link): item is Link => 'dependency' in item
+export const isLink = (item: Leaf | Link): item is Link => 'dependency' in item
 
-function readPlan(
+export function readNetwork(
   tasks: readonly GanttTask[],
   dependencies: readonly GanttDependency[],
-  { isNonWorkingDay }: GanttPlanOptions,
-): Plan {
+): Network {
   const hierarchy = buildGanttHierarchy(tasks)
 
   let base: CalendarDate | undefined
   const day = (date: CalendarDate): number => date.compare((base ??= date))
-  const spans = new Map<GanttTaskId, Span & { dates: GanttScheduledDates }>()
+  const leafById = new Map<GanttTaskId, Leaf>()
   for (const { task, hasChildren } of hierarchy.rows) {
     const dates = effectiveGanttSchedule(task)
     if (hasChildren || dates.kind === 'unscheduled') continue
@@ -217,16 +293,13 @@ function readPlan(
       dates.kind === 'span'
         ? [dates.start, dates.finish]
         : [dates.date, dates.date]
-    spans.set(task.id, { dates, start: day(start), finish: day(finish) })
-  }
-  const calendar = createCalendar(base, isNonWorkingDay)
-
-  const leafById = new Map<GanttTaskId, Leaf>()
-  for (const [id, span] of spans) {
-    const task = hierarchy.byId.get(id)
-    if (!task) continue
-    const work = calendar.between(span.start, span.finish)
-    leafById.set(id, { ...span, task, work })
+    leafById.set(task.id, {
+      index: leafById.size,
+      task,
+      dates,
+      start: day(start),
+      finish: day(finish),
+    })
   }
 
   // Rows are in display order, so the tasks below a parent follow it directly.
@@ -249,8 +322,15 @@ function readPlan(
     known.set(id, found)
     return found
   }
-  const scheduledBelow = (id: GanttTaskId): readonly Leaf[] =>
-    below(id).flatMap((task) => leafById.get(task.id) ?? [])
+  const withDates = new Map<GanttTaskId, readonly Leaf[]>()
+  const leavesBelow = (id: GanttTaskId): readonly Leaf[] => {
+    let found = withDates.get(id)
+    if (!found) {
+      found = below(id).flatMap((task) => leafById.get(task.id) ?? [])
+      withDates.set(id, found)
+    }
+    return found
+  }
 
   const reasons = new Map<string, GanttPlanProblem['reason']>()
   const links: Link[] = []
@@ -276,18 +356,45 @@ function readPlan(
       reasons.set(id, 'parent-link')
       continue
     }
-    const from = scheduledBelow(predecessorId)
-    const to = scheduledBelow(successorId)
+    const from = leavesBelow(predecessorId)
+    const to = leavesBelow(successorId)
     if (from.length === 0 || to.length === 0) {
       reasons.set(id, 'unscheduled')
       continue
     }
-    const lag = Number.isInteger(lagDays) ? lagDays : 0
-    links.push({ dependency, lag, from, to })
+    links.push({
+      dependency,
+      edges: GANTT_DEPENDENCY_EDGES[type],
+      offset:
+        (Number.isInteger(lagDays) ? lagDays : 0) +
+        (type === 'finish-to-start' ? 1 : 0),
+      from,
+      to,
+    })
   }
 
-  // Kahn's algorithm over tasks and links. A link is an entry of its own, so
-  // one between two large parents costs their sum and not their product.
+  const leaves = [...leafById.values()]
+  return {
+    hierarchy,
+    base,
+    day,
+    leaves,
+    below,
+    leavesBelow,
+    links,
+    reasons,
+    checked,
+  }
+}
+
+/**
+ * Kahn's algorithm over tasks and links. A link is an entry of its own, so one
+ * between two large parents costs their sum and not their product.
+ */
+export function sortNetwork(
+  leaves: readonly Leaf[],
+  links: readonly Link[],
+): Order {
   const waiting = new Map<Leaf | Link, number>()
   const next = new Map<Leaf, Link[]>()
   for (const link of links) {
@@ -299,7 +406,6 @@ function readPlan(
     }
     for (const leaf of link.to) waiting.set(leaf, (waiting.get(leaf) ?? 0) + 1)
   }
-  const leaves = [...leafById.values()]
   const order: (Leaf | Link)[] = leaves.filter((leaf) => !waiting.has(leaf))
   // The loop appends to the array that it walks.
   for (const item of order) {
@@ -309,13 +415,24 @@ function readPlan(
       if (left === 0) order.push(after)
     }
   }
+  return { next, order }
+}
+
+function readPlan(
+  tasks: readonly GanttTask[],
+  dependencies: readonly GanttDependency[],
+  { isNonWorkingDay }: GanttPlanOptions,
+): Plan {
+  const network = readNetwork(tasks, dependencies)
+  const { base, day, leaves, below, links, reasons, checked } = network
+  const calendar = createCalendar(base, isNonWorkingDay)
+  const { next, order } = sortNetwork(leaves, links)
   const reached = new Set(order)
   for (const link of links) {
     if (link.to.some((leaf) => !reached.has(leaf))) {
       reasons.set(link.dependency.id, 'cycle')
     }
   }
-
   return {
     calendar,
     day,
@@ -323,6 +440,9 @@ function readPlan(
     below,
     next,
     order,
+    work: new Map(
+      leaves.map((leaf) => [leaf, calendar.between(leaf.start, leaf.finish)]),
+    ),
     problems: checked.flatMap((link) => {
       const reason = reasons.get(link.id)
       return reason
@@ -333,8 +453,8 @@ function readPlan(
 }
 
 /** The successors of the tasks in `from`, theirs, and so on. */
-function findFollowers(
-  { leaves, next }: Plan,
+export function findFollowers(
+  { leaves, next }: Pick<Plan, 'leaves' | 'next'>,
   from: ReadonlySet<GanttTaskId>,
 ): ReadonlySet<GanttTaskId> {
   const followers = new Set<GanttTaskId>()
@@ -388,14 +508,10 @@ export function pushGanttSuccessors(
   const moved = new Map<Leaf, Span>()
   for (const item of plan.order) {
     if (isLink(item)) {
-      const { type } = item.dependency
-      const ends = item.from.map((leaf) => {
-        const { start, finish } = moved.get(leaf) ?? leaf
-        return type.startsWith('finish') ? finish : start
-      })
-      const day =
-        Math.max(...ends) + item.lag + (type === 'finish-to-start' ? 1 : 0)
-      const limits = type.endsWith('start') ? minStart : minFinish
+      const [from, to] = item.edges
+      const ends = item.from.map((leaf) => (moved.get(leaf) ?? leaf)[from])
+      const day = Math.max(...ends) + item.offset
+      const limits = to === 'start' ? minStart : minFinish
       for (const leaf of item.to) {
         limits.set(leaf, Math.max(limits.get(leaf) ?? day, day))
       }
@@ -406,7 +522,7 @@ export function pushGanttSuccessors(
     const finish = minFinish.get(item)
     const isEarly = finish !== undefined && item.finish < finish
     if (item.start >= start && !isEarly) continue
-    const { work } = item
+    const work = plan.work.get(item) ?? 0
     const length = item.finish - item.start
     let first = nearest(start, 1)
     if (finish !== undefined) {
@@ -528,23 +644,18 @@ export function findGanttSlack(
   const latest = new Map<Leaf, Span>()
   for (const item of [...plan.order].reverse()) {
     if (isLink(item)) {
-      const { type } = item.dependency
-      const ends = item.to.flatMap((leaf) => {
-        // A task in a circle has none. The link is one of the problems.
-        const span = latest.get(leaf)
-        if (!span) return []
-        return [type.endsWith('start') ? span.start : span.finish]
-      })
+      const [from, to] = item.edges
+      // A task in a circle has none. The link is one of the problems.
+      const ends = item.to.flatMap((leaf) => latest.get(leaf)?.[to] ?? [])
       if (ends.length === 0) continue
-      const day =
-        Math.min(...ends) - item.lag - (type === 'finish-to-start' ? 1 : 0)
-      const limits = type.startsWith('finish') ? maxFinish : maxStart
+      const day = Math.min(...ends) - item.offset
+      const limits = from === 'finish' ? maxFinish : maxStart
       for (const leaf of item.from) {
         limits.set(leaf, Math.min(limits.get(leaf) ?? day, day))
       }
       continue
     }
-    const { work } = item
+    const work = plan.work.get(item) ?? 0
     const length = item.finish - item.start
     const finish = Math.min(end, maxFinish.get(item) ?? end)
     const start = maxStart.get(item) ?? finish

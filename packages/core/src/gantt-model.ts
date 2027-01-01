@@ -405,6 +405,23 @@ export function buildGanttHierarchy(
   }
 }
 
+/**
+ * Numbers each task by its place in the tree: "1", "1.1", "1.2", "2". The
+ * numbers follow from the order of `tasks` and their parents, so they change
+ * when a task moves. Don't save them as IDs.
+ */
+export function numberGanttTasks(
+  tasks: readonly GanttTask[],
+): ReadonlyMap<GanttTaskId, string> {
+  const numbers = new Map<GanttTaskId, string>()
+  // A parent comes before the tasks below it.
+  for (const { id, parentId, posInSet } of buildGanttHierarchy(tasks).rows) {
+    const above = parentId === null ? undefined : numbers.get(parentId)
+    numbers.set(id, `${above ? `${above}.` : ''}${String(posInSet)}`)
+  }
+  return numbers
+}
+
 // ---- Dependencies -----------------------------------------------------------
 
 /** The edge of a task that a dependency links. */
