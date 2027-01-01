@@ -228,8 +228,9 @@ export function planGantt(
     if (!found) known.set(number, (found = base.add({ days: number })))
     return found
   }
-  const toDates = ({ dates, ...was }: Leaf, span: Span): GanttScheduledDates =>
-    isSameSpan(was, span)
+  const toDates = (leaf: Leaf, span: Span): GanttScheduledDates => {
+    const { dates } = leaf
+    return isSameSpan(leaf, span)
       ? dates
       : dates.kind === 'milestone'
         ? { kind: 'milestone', date: date(span.start, dates.date) }
@@ -238,6 +239,7 @@ export function planGantt(
             start: date(span.start, dates.start),
             finish: date(span.finish, dates.finish),
           }
+  }
 
   // ---- Links
 
@@ -488,8 +490,9 @@ export function planGantt(
 
   const afterLast = (leaf: Leaf): Span =>
     job(leaf).isPinned ? planned(leaf) : job(leaf).late
-  for (const leaf of [...order].reverse()) {
-    if (isLink(leaf)) continue
+  for (let index = order.length - 1; index >= 0; index -= 1) {
+    const leaf = order[index]
+    if (!leaf || isLink(leaf)) continue
     const item = job(leaf)
     item.late = item.now
     if (item.hasNoFloat) continue
@@ -526,8 +529,9 @@ export function planGantt(
     if (!only) continue
 
     /** The dates of the task, or from the first to the last below a parent. */
-    const around = (dates: (leaf: Leaf) => Span): GanttScheduledDates => {
-      if (!hasChildren) return toDates(only, dates(only))
+    const around = (key: 'now' | 'early' | 'late'): GanttScheduledDates => {
+      if (!hasChildren) return toDates(only, job(only)[key])
+      const dates = (leaf: Leaf): Span => job(leaf)[key]
       let first = only
       let final = only
       for (const leaf of parts) {
@@ -542,7 +546,7 @@ export function planGantt(
         finish: finish.kind === 'span' ? finish.finish : finish.date,
       }
     }
-    const schedule = around(planned)
+    const schedule = around('now')
     const calendar = calendarOf(task.calendarId)
     let first = Infinity
     let final = -Infinity
@@ -561,8 +565,8 @@ export function planGantt(
       schedule,
       duration:
         schedule.kind === 'milestone' ? 0 : calendar.between(first, final),
-      early: around((leaf) => job(leaf).early),
-      late: around((leaf) => job(leaf).late),
+      early: around('early'),
+      late: around('late'),
       totalFloat,
       freeFloat: free === Infinity ? null : free,
       critical: totalFloat !== null && totalFloat <= criticalFloat,

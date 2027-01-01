@@ -242,14 +242,16 @@ export function createCalendar(
   }
   // Working days from the base date up to each day, and back from it. So any
   // stretch is counted with two lookups, and each date is asked for once.
-  const after = [0]
-  const before = [0]
+  const after = { sums: [0], step: 1, date: base }
+  const before = { sums: [0], step: -1, date: base.subtract({ days: 1 }) }
   const countTo = (day: number): number => {
-    const [sums, step, side] = day < 0 ? [before, -1, -1] : [after, 1, 0]
+    const side = day < 0 ? before : after
+    const { sums, step } = side
     const index = Math.abs(day)
     while (sums.length <= index) {
-      const date = base.add({ days: (sums.length - 1) * step + side })
-      sums.push((sums.at(-1) ?? 0) + (isNonWorkingDay(date) ? 0 : step))
+      const isOff = isNonWorkingDay(side.date)
+      sums.push((sums[sums.length - 1] ?? 0) + (isOff ? 0 : step))
+      side.date = side.date.add({ days: step })
     }
     return sums[index] ?? 0
   }
@@ -284,7 +286,15 @@ export function readNetwork(
   const hierarchy = buildGanttHierarchy(tasks)
 
   let base: CalendarDate | undefined
-  const day = (date: CalendarDate): number => date.compare((base ??= date))
+  let baseDay = 0
+  const day = (date: CalendarDate): number => {
+    const number = date.calendar.toJulianDay(date)
+    if (!base) {
+      base = date
+      baseDay = number
+    }
+    return number - baseDay
+  }
   const leafById = new Map<GanttTaskId, Leaf>()
   for (const { task, hasChildren } of hierarchy.rows) {
     const dates = effectiveGanttSchedule(task)
@@ -326,7 +336,10 @@ export function readNetwork(
   const leavesBelow = (id: GanttTaskId): readonly Leaf[] => {
     let found = withDates.get(id)
     if (!found) {
-      found = below(id).flatMap((task) => leafById.get(task.id) ?? [])
+      const own = leafById.get(id)
+      found = own
+        ? [own]
+        : below(id).flatMap((task) => leafById.get(task.id) ?? [])
       withDates.set(id, found)
     }
     return found
