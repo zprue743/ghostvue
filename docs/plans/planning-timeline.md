@@ -1,0 +1,193 @@
+# One timeline for Gantt and Scheduler: axis, scrolling and motion
+
+**Status:** proposed on 2027-01-01 for 0.12.0. Nothing here is approved or built yet.
+The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The Scheduler gets its own text.
+
+**Related:** [pointer drag session](/plans/pointer-drag-session),
+[shared contract for long lists](/plans/shared-row-virtualization#shared-contract),
+[motion tokens](../architecture/tokens.md).
+
+## Problem {#problem}
+
+A new scale of the Gantt jumps, and every column of its range is drawn. The Scheduler has an axis of its own.
+Both need the same three things: dates at the right place, a zoom that holds on to the date under the
+pointer, and movement that can be interrupted. Two versions of that would drift apart.
+
+## Axis {#axis}
+
+In the new entry `@ghostvue/core/timeline`, without Vue:
+
+```ts
+export type TimelineUnit =
+  'hour' | 'day' | 'week' | 'month' | 'quarter' | 'year'
+
+/** One header cell or grid line. Positions are days from the start of the range. */
+export interface TimelineTick<TDate> {
+  readonly unit: TimelineUnit
+  readonly start: TDate
+  readonly from: number
+  readonly to: number
+}
+
+export interface Timeline<TDate> {
+  /** Length of the range in days. */
+  readonly length: number
+  /** Days from the start of the range. Outside the range it is below 0 or above `length`. */
+  readonly positionOf: (date: TDate) => number
+  /** The date at a position. */
+  readonly dateAt: (position: number) => TDate
+  /** The ticks that touch `from` to `to`, and no others. */
+  readonly ticks: (
+    unit: TimelineUnit,
+    from: number,
+    to: number,
+  ) => readonly TimelineTick<TDate>[]
+}
+
+/** Whole days, each of the same width. `hour` has no ticks. For the Gantt. */
+export function createDateTimeline(options: {
+  /** Both dates are included. */
+  readonly start: CalendarDate
+  readonly finish: CalendarDate
+  /** 0 is Sunday. @default from `locale` */
+  readonly firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  readonly locale?: string
+}): Timeline<CalendarDate>
+
+/** Elapsed time in one zone. For the Scheduler. */
+export function createZonedTimeline(options: {
+  readonly start: ZonedDateTime
+  /** Not included. */
+  readonly end: ZonedDateTime
+  readonly timeZone: string
+  readonly firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  readonly locale?: string
+}): Timeline<ZonedDateTime>
+```
+
+- **Clock changes.** In a zoned timeline each hour has the same width, so the day of a clock change is 23 or 25 hours
+  wide, and no time is drawn twice or left out.
+- **Right to left** is not part of the calculation. Positions count from the inline start.
+- **Cost.** A call of `ticks` costs as much as the ticks it returns, whatever the length of the range.
+
+## Zoom {#zoom}
+
+In `@ghostvue/vue`:
+
+```ts
+export interface UseGhostTimelineOptions<TDate> {
+  timeline: MaybeRefOrGetter<Timeline<TDate>>
+  /** The element that scrolls. */
+  scroller: MaybeRefOrGetter<HTMLElement | null | undefined>
+  /** Width of a day in CSS pixels. Without it the composable keeps its own. */
+  zoom?: MaybeRefOrGetter<number | undefined>
+  onZoomChange?: (zoom: number) => void
+  /** @default 36 */
+  defaultZoom?: number
+  /** @default 0.2 */
+  minZoom?: number
+  /** @default 120 */
+  maxZoom?: number
+  dir?: MaybeRefOrGetter<'ltr' | 'rtl' | undefined>
+}
+
+export interface UseGhostTimelineReturn<TDate> {
+  zoom: Readonly<Ref<number>>
+  /** The visible part, in days from the start. */
+  visible: Readonly<Ref<{ readonly from: number; readonly to: number }>>
+  /** Ticks for the two header rows, for the visible part. */
+  headers: ComputedRef<{
+    readonly top: readonly TimelineTick<TDate>[]
+    readonly bottom: readonly TimelineTick<TDate>[]
+  }>
+  /** Glides. The date in the middle stays, or the one at `clientX`. */
+  zoomTo: (zoom: number, options?: { clientX?: number }) => void
+  zoomIn: () => void
+  zoomOut: () => void
+  /** Shows these dates from edge to edge. */
+  fit: (from: TDate, to: TDate) => void
+  scrollTo: (date: TDate) => void
+  /** The date under a point of the screen. */
+  dateAtPoint: (clientX: number) => TDate
+}
+```
+
+| Width of a day | Top row | Bottom row | Used by        |
+| -------------- | ------- | ---------- | -------------- |
+| 480px and more | Day     | Hour       | Scheduler only |
+| 24 to 480px    | Month   | Day        | both           |
+| 7 to 24px      | Month   | Week       | both           |
+| 1.5 to 7px     | Year    | Month      | both           |
+| 0.4 to 1.5px   | Year    | Quarter    | Gantt          |
+| under 0.4px    | none    | Year       | Gantt          |
+
+- **Input.** `Ctrl` or `Cmd` with the wheel, which is also what a pinch on a trackpad sends, two fingers on a touch
+  screen, and the functions above for buttons and keys. A plain wheel scrolls.
+- **The anchor** is the date under the pointer or between the fingers. It stays within 1px through the
+  whole movement, except where the range ends.
+- **Labels stay in view.** The label of a top cell sticks to the visible edge until its cell ends.
+- **A label that does not fit** is left out, never cut.
+- **Server.** The server draws the headers from `defaultZoom` or `zoom` for the first 60 ticks of the range, and the first
+  client render is the same.
+
+## One scroll surface {#scrolling}
+
+- **Rows can't come apart.** Table and timeline are in one element that scrolls in both directions. The
+  table stays at the inline start with `position: sticky`. No script copies a scroll position from one side to
+  the other for rows, because that is late by a frame in a fast scroll.
+- **Native scrolling** keeps momentum, touch, the scrollbars of the system and the scroll keys of the browser.
+- **Wide tables.** When the columns are wider than the table's part of the screen, the table gets a scrollbar of its
+  own below it. Focus on a cell brings its column into view.
+- **Only what is visible is drawn:** the ticks in view plus one screen on each side.
+
+## Motion {#motion}
+
+| What moves                                          | How                                                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A bar, event, edge or divider under the pointer     | Follows it in the same frame, without easing. The dates or the time it would get are marked in place |
+| Tasks that move with it, and links                  | Glide to each new date with `--ghost-motion-spring-snappy`                                           |
+| Release, rejection, undo, and new data from the app | The same spring, from where the item is on screen                                                    |
+| Zoom by button, key or `fit`                        | `--ghost-motion-spring-gentle`. Wheel and pinch follow the fingers                                   |
+| Rows on expand, collapse, add, delete and reorder   | Rows glide and fade with `--ghost-motion-duration-moderate`                                          |
+| Header units at a zoom level where they change      | Cross-fade with `--ghost-motion-fade-duration`                                                       |
+
+- **Always interruptible.** A new movement starts where the item is on the screen at that moment. Nothing waits for a
+  movement to end: input, focus, requests and announcements happen at once.
+- **Links follow their bars** in every frame, also while both ends move.
+- **Never animated:** the first render, scrolling, the row window mounting rows, a change of `range`, `locale` or `dir`,
+  and print.
+- **Off screen.** Items that are out of view before and after don't move. One that comes from far away starts at
+  the edge of the view.
+- **Reduced motion.** With the system setting, or `--ghost-motion-intensity: 0`, everything except what is under the pointer is at
+  its place at once.
+- **Without a recipe** the headless parts do not move by themselves. Zoom is then a jump to the same
+  end state, with the anchor in place.
+
+## Evidence {#evidence}
+
+| Must hold                                                         | Would break it                         | Evidence                                                                                                                                                    |
+| ----------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A position turned into a date and back is the same position       | An hour is lost in March               | Unit: each day of four years, both clock changes in three zones, leap days, weeks that start on Sunday, Monday and Saturday                                 |
+| The anchor stays within 1px                                       | The chart slides away while zooming    | Browser: wheel and buttons in Chromium, Firefox and WebKit, left to right and right to left, near both ends and in the middle; pinch in Chromium and WebKit |
+| Ten years draw only the visible columns                           | 3,650 header cells                     | Browser: number of ticks at each level                                                                                                                      |
+| Server and first client render agree                              | Header cells appear twice              | The hydration test                                                                                                                                          |
+| A movement that is interrupted halfway never jumps                | The bar starts again from its old date | Browser: a second change at half time, positions of ten frames                                                                                              |
+| Nothing moves with reduced motion                                 | A long glide after undo                | Browser: with the setting, the end state after one frame                                                                                                    |
+| Zoom and scroll at 60 frames per second with 1,000 items in range | A frame of 40 ms                       | Measured on the machine named in the pull request: no more than 1 in 20 frames over 17 ms                                                                   |
+
+Pinch in Firefox, real touch screens and trackpads, and screen readers are checked by hand. No check is recorded yet.
+
+## Size {#size}
+
+Limits, compressed: `@ghostvue/core/timeline` 2 kB, and `useGhostTimeline` with it 5 kB. An app that uses neither chart loads
+neither.
+
+## Decisions for review {#decisions}
+
+1. **T1: One native scroll surface,** with the table held in place by the browser. Alternative: two elements that copy each
+   other's position, which come apart for a frame in a fast scroll.
+2. **T2: Zoom is a number,** the width of a day, and the units follow from it. Alternative: a list of named levels, which
+   can only jump or stop between them.
+3. **T3: Elapsed time for hours.** Alternative: 24 equal hours for each day, which draws two hours on top of each other
+   in autumn.
+4. **T4: Zoom with the wheel needs `Ctrl` or `Cmd`.** Alternative: the plain wheel, which traps people who scroll the page.
