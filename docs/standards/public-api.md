@@ -428,7 +428,8 @@ popovers in the examples have: far from a small trigger in a dense toolbar.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). Implemented in PR_LINK.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). Implemented in
+> [PR #1475](https://github.com/zprue743/ghostvue/pull/1475).
 
 A popup that has no room beside its trigger moves back onto the screen, but only just: on a phone, a hover card or a
 tooltip then touches the edge, and its border and corners look cut off. A long list already ends 8px before the edge.
