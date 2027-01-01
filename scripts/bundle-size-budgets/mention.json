@@ -2,7 +2,7 @@
   "limits": {
     "@ghostvue/themes/recipes/mention.css": 760,
     "@ghostvue/themes:GhostMention": 3800,
-    "@ghostvue/themes:GhostMentionContent": 11100,
+    "@ghostvue/themes:GhostMentionContent": 11300,
     "@ghostvue/vue:GhostMention": 3760,
     "@ghostvue/vue:GhostMentionContent": 11100,
     "@ghostvue/vue:GhostMentionEmpty": 510,

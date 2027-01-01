@@ -3,8 +3,8 @@ import type { ReferenceElement } from '@floating-ui/dom'
 
 import { fitAvailableHeight } from './fit-available-height'
 import {
-  useFloatingWithMiddleware,
-  type UseFloatingOptions,
+  usePopupFloating,
+  type PopupFloatingOptions,
   type UseFloatingReturn,
 } from './use-floating'
 import type { MenuLevel } from './use-ghost-menu-branch'
@@ -20,10 +20,10 @@ import { belongsToMenu } from './use-ghost-menu-collection'
 export function useMenuFloating(
   anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
   surface: MaybeRefOrGetter<HTMLElement | null | undefined>,
-  options: UseFloatingOptions,
+  options: PopupFloatingOptions,
   level: () => MenuLevel,
 ): UseFloatingReturn {
-  return useFloatingWithMiddleware(
+  return usePopupFloating(
     anchor,
     surface,
     options,

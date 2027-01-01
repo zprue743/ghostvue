@@ -552,7 +552,9 @@ raised. The build stays within 0.1 kB of this table, or explains why not: it mea
 - **A `maxHeight` prop.** CSS already does it. A smaller limit of the app wins, and
   `data-overflow` stays `none` as long as that smaller box fits.
 - **A gap to the window edge.** The room ends at the edge, as for menus and
-  lists. An app subtracts its own gap with `calc()`.
+  lists. An app subtracts its own gap with `calc()`. The recipe does so since
+  `0.12.0`: a long popover, hover card or color picker ends
+  [8px before the edge](../standards/public-api.md#convention-popup-edge).
 - **A minimum height.** When the trigger itself fills the window there is little
   room on any side. The guide says to pick a trigger that leaves room, or a
   dialog.

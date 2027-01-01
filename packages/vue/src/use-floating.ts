@@ -1,6 +1,7 @@
 import {
   autoUpdate,
   computePosition,
+  detectOverflow,
   flip,
   offset,
   shift,
@@ -24,6 +25,8 @@ import {
   type MaybeRefOrGetter,
   type Ref,
 } from 'vue'
+
+import { POPUP_EDGE } from './popup-position'
 
 /** Configuration for {@link useFloating}. */
 export interface UseFloatingOptions {
@@ -55,10 +58,55 @@ export interface UseFloatingReturn {
   update: () => Promise<void>
 }
 
+/** Options of a popup that a component draws. */
+export interface PopupFloatingOptions extends Omit<
+  UseFloatingOptions,
+  'shift'
+> {
+  /** `'both'` also moves the popup over its anchor. It has the gap of `true`. */
+  shift?: MaybeRefOrGetter<boolean | 'both' | ShiftOptions | undefined>
+}
+
+/**
+ * Flips a popup that would come closer to the edge than the gap on its own side.
+ * At the other two edges `shift` makes the gap. Counted here as well, it would
+ * turn `bottom-start` into `bottom-end` for a trigger that touches the edge.
+ */
+function flipFromEdge(): Middleware {
+  return flip(({ placement }) => ({
+    padding: /^[tb]/.test(placement)
+      ? { top: POPUP_EDGE, bottom: POPUP_EDGE }
+      : { left: POPUP_EDGE, right: POPUP_EDGE },
+  }))
+}
+
+/**
+ * Shifts a popup to the gap. One that is too large for it at both ends gets half
+ * of the free room at each: with the full gap, `shift` would push its end out.
+ */
+function shiftFromEdge(crossAxis: boolean): Middleware {
+  return {
+    name: 'shift',
+    async fn(state) {
+      const { bottom, left, right, top } = await detectOverflow(state)
+      // Overflow is negative where there is room.
+      const gap = (start: number, end: number) =>
+        Math.max(0, Math.min(POPUP_EDGE, (start + end) / -2))
+      const x = gap(left, right)
+      const y = gap(top, bottom)
+      return shift({
+        crossAxis,
+        padding: { bottom: y, left: x, right: x, top: y },
+      }).fn(state)
+    },
+  }
+}
+
 function buildMiddleware(
   offsetOption: OffsetOptions | boolean | undefined,
   flipOption: boolean | FlipOptions | undefined,
-  shiftOption: boolean | ShiftOptions | undefined,
+  shiftOption: boolean | 'both' | ShiftOptions | undefined,
+  isPopup: boolean,
 ): Middleware[] {
   const middleware: Middleware[] = []
 
@@ -67,24 +115,16 @@ function buildMiddleware(
     middleware.push(offset(offsetOption === true ? undefined : offsetOption))
   }
 
-  if (flipOption !== false) {
-    middleware.push(
-      flip(
-        flipOption === true || flipOption === undefined
-          ? undefined
-          : flipOption,
-      ),
-    )
+  if (typeof flipOption === 'object') {
+    middleware.push(flip(flipOption))
+  } else if (flipOption !== false) {
+    middleware.push(isPopup ? flipFromEdge() : flip())
   }
 
-  if (shiftOption !== false) {
-    middleware.push(
-      shift(
-        shiftOption === true || shiftOption === undefined
-          ? undefined
-          : shiftOption,
-      ),
-    )
+  if (typeof shiftOption === 'object') {
+    middleware.push(shift(shiftOption))
+  } else if (shiftOption !== false) {
+    middleware.push(isPopup ? shiftFromEdge(shiftOption === 'both') : shift())
   }
 
   return middleware
@@ -102,7 +142,7 @@ export function useFloating(
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
   options?: UseFloatingOptions,
 ): UseFloatingReturn {
-  return useFloatingWithMiddleware(anchor, floating, options)
+  return usePosition(anchor, floating, options, false)
 }
 
 export interface AdditionalFloatingMiddleware {
@@ -115,11 +155,26 @@ export interface AdditionalFloatingMiddleware {
   cleanup(element: HTMLElement, isDone: boolean): void
 }
 
-/** Internal extension for component-specific collision middleware. */
-export function useFloatingWithMiddleware(
+/**
+ * Internal: positions a popup that a component draws. Unlike `useFloating`,
+ * `true` for `flip` and `shift` keeps it `POPUP_EDGE` away from the edge
+ * (docs/standards/public-api.md#convention-popup-edge). `additional` is the
+ * component's own collision middleware.
+ */
+export function usePopupFloating(
   anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
   floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
-  options: UseFloatingOptions | undefined,
+  options: PopupFloatingOptions,
+  additional?: AdditionalFloatingMiddleware,
+): UseFloatingReturn {
+  return usePosition(anchor, floating, options, true, additional)
+}
+
+function usePosition(
+  anchor: MaybeRefOrGetter<ReferenceElement | null | undefined>,
+  floating: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options: PopupFloatingOptions | undefined,
+  isPopup: boolean,
   additional?: AdditionalFloatingMiddleware,
 ): UseFloatingReturn {
   const internalX = shallowRef(0)
@@ -175,6 +230,7 @@ export function useFloatingWithMiddleware(
             offsetOption,
             flipOption,
             shiftOption,
+            isPopup,
           )
           if (additional) {
             middleware.push(

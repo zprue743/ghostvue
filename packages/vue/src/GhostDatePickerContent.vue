@@ -24,7 +24,7 @@ import type { GhostPortalTarget } from './ghost-portal'
 import GhostDatePickerCalendar from './GhostDatePickerCalendar.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import { getInputFrame } from './input-group-frame'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 
 defineOptions({ inheritAttrs: false })
 
@@ -35,9 +35,15 @@ const props = withDefaults(
       placement?: GhostPopoverPlacement
       /** Distance or axis offsets between anchor and content. */
       offset?: GhostPopoverOffsetOptions | boolean | undefined
-      /** Flip to the opposite side when overflowing. */
+      /**
+       * Flip to the opposite side when overflowing.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostPopoverFlipOptions
-      /** Shift along the cross axis to stay in view. */
+      /**
+       * Shift along the cross axis to stay in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostPopoverShiftOptions
       /** CSS positioning strategy. */
       strategy?: GhostPopoverStrategy
@@ -115,7 +121,7 @@ const anchor = computed<HTMLElement | null>(
 )
 
 const availableHeightProperty = '--ghost-date-picker-available-height'
-const floating = useFloatingWithMiddleware(
+const floating = usePopupFloating(
   anchor,
   contentElement,
   {

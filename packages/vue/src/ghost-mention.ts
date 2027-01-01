@@ -91,9 +91,15 @@ export interface GhostMentionContentProps {
   placement?: GhostComboboxPlacement
   /** Distance from the trigger character, in pixels or as Floating UI offsets. */
   offset?: GhostComboboxOffsetOptions | boolean | undefined
-  /** Moves the list above the line when it would overflow below. */
+  /**
+   * Moves the list above the line when it would overflow below.
+   * With `true`, it counts the last 8px before the edge as full.
+   */
   flip?: boolean | GhostComboboxFlipOptions
-  /** Moves the list sideways to keep it in view. */
+  /**
+   * Moves the list sideways to keep it in view.
+   * With `true`, it stays 8px away from the edge.
+   */
   shift?: boolean | GhostComboboxShiftOptions
   /** CSS positioning strategy. */
   strategy?: GhostComboboxStrategy

@@ -10,7 +10,7 @@ import {
 import { logGhostCode } from './dev-codes'
 import type { GhostTourStep, GhostTourTarget } from './ghost-tour'
 import { prefersReducedMotion } from './reduced-motion'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 
 /** Space between the target and the dialog. Leaves room for a ring. */
 const GAP = 12
@@ -226,7 +226,7 @@ export function useTourTarget(options: {
 
   onBeforeUnmount(stopWatching)
 
-  useFloatingWithMiddleware(
+  usePopupFloating(
     target,
     options.dialog,
     {

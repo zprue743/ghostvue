@@ -51,9 +51,15 @@ const props = withDefaults(
       placement?: GhostPopoverPlacement
       /** Distance or axis offsets passed to `useFloating`. */
       offset?: GhostPopoverOffsetOptions | boolean | undefined
-      /** Flip to an opposite side when overflowing the viewport or boundary. */
+      /**
+       * Flip to an opposite side when overflowing the viewport or boundary.
+       * With `true`, it counts the last 8px before the edge as full.
+       */
       flip?: boolean | GhostPopoverFlipOptions
-      /** Shift along the cross axis to keep the popover in view. */
+      /**
+       * Shift along the cross axis to keep the popover in view.
+       * With `true`, it stays 8px away from the edge.
+       */
       shift?: boolean | GhostPopoverShiftOptions
       /** CSS positioning strategy passed to `useFloating`. */
       strategy?: GhostPopoverStrategy

@@ -142,11 +142,13 @@ export interface GhostTooltipContentProps {
   offset?: GhostTooltipOffsetOptions | boolean | undefined
   /**
    * Flip to an opposite side when overflowing the viewport or boundary.
+   * With `true`, it counts the last 8px before the edge as full.
    * @default true
    */
   flip?: boolean | GhostTooltipFlipOptions
   /**
    * Shift along the cross axis to keep the tooltip in view.
+   * With `true`, it stays 8px away from the edge.
    * @default true
    */
   shift?: boolean | GhostTooltipShiftOptions

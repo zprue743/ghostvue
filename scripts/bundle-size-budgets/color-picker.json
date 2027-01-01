@@ -1,11 +1,11 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/color-picker.css": 1400,
+    "@ghostvue/themes/recipes/color-picker.css": 1420,
     "@ghostvue/themes:GhostColorPicker": 5300,
-    "@ghostvue/themes:GhostColorPickerContent": 15200,
+    "@ghostvue/themes:GhostColorPickerContent": 15300,
     "@ghostvue/themes:GhostColorPickerTrigger": 2300,
     "@ghostvue/vue:GhostColorPicker": 5200,
-    "@ghostvue/vue:GhostColorPickerContent": 15000,
+    "@ghostvue/vue:GhostColorPickerContent": 15200,
     "@ghostvue/vue:GhostColorPickerPanel": 9400,
     "@ghostvue/vue:GhostColorPickerTrigger": 2100
   }

@@ -40,7 +40,7 @@ import {
 import { createRegistrationOwner } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloatingWithMiddleware } from './use-floating'
+import { usePopupFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useMenuPresence } from './use-menu-presence'
 import { useRovingFocus } from './use-roving-focus'
@@ -144,7 +144,7 @@ function focusedOption(): HTMLElement | null {
 // list like the theme does.
 const triggerWidthProperty = '--ghost-select-trigger-width'
 
-const floating = useFloatingWithMiddleware(
+const floating = usePopupFloating(
   () => context.triggerElement.value,
   presentElement,
   {

@@ -24,7 +24,7 @@
       "type": "boolean | GhostDropdownMenuFlipOptions",
       "default": true,
       "required": false,
-      "description": "Moves the menu to the opposite side when it would overflow.",
+      "description": "Moves the menu to the opposite side when it would overflow. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -76,7 +76,7 @@
       "type": "boolean | GhostDropdownMenuShiftOptions",
       "default": true,
       "required": false,
-      "description": "Slides the menu along its side to stay in view.",
+      "description": "Slides the menu along its side to stay in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {

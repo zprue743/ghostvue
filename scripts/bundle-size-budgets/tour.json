@@ -2,6 +2,6 @@
   "limits": {
     "@ghostvue/themes/recipes/tour.css": 830,
     "@ghostvue/themes:GhostTour": 19900,
-    "@ghostvue/vue:GhostTour": 19400
+    "@ghostvue/vue:GhostTour": 19500
   }
 }

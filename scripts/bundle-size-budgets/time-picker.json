@@ -2,11 +2,11 @@
   "limits": {
     "@ghostvue/themes/recipes/time-picker.css": 1500,
     "@ghostvue/themes:GhostTimePicker": 6600,
-    "@ghostvue/themes:GhostTimePickerContent": 10900,
+    "@ghostvue/themes:GhostTimePickerContent": 11100,
     "@ghostvue/themes:GhostTimePickerInput": 2000,
     "@ghostvue/themes:GhostTimePickerTrigger": 1300,
     "@ghostvue/vue:GhostTimePicker": 6400,
-    "@ghostvue/vue:GhostTimePickerContent": 10800,
+    "@ghostvue/vue:GhostTimePickerContent": 11000,
     "@ghostvue/vue:GhostTimePickerInput": 1800,
     "@ghostvue/vue:GhostTimePickerTrigger": 1100
   }

@@ -87,9 +87,15 @@ export interface GhostColorPickerContentProps {
   placement?: GhostPopoverPlacement
   /** Distance from the trigger, in pixels or as Floating UI offsets. */
   offset?: GhostPopoverOffsetOptions | boolean | undefined
-  /** Moves the content to the other side when it would overflow. */
+  /**
+   * Moves the content to the other side when it would overflow.
+   * With `true`, it counts the last 8px before the edge as full.
+   */
   flip?: boolean | GhostPopoverFlipOptions
-  /** Moves the content sideways to keep it in view. */
+  /**
+   * Moves the content sideways to keep it in view.
+   * With `true`, it stays 8px away from the edge.
+   */
   shift?: boolean | GhostPopoverShiftOptions
   /** CSS positioning strategy. */
   strategy?: GhostPopoverStrategy

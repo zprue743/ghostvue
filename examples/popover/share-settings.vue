@@ -162,8 +162,6 @@ function setLinkRole(value: unknown): void {
           -->
           <GhostPopoverContent
             :portal="false"
-            :shift="{ padding: 8 }"
-            :flip="{ padding: 8 }"
             placement="bottom-end"
             strategy="fixed"
             :aria-labelledby="headingId"

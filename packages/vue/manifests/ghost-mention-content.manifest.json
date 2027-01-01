@@ -16,7 +16,7 @@
       "type": "boolean | GhostComboboxFlipOptions",
       "default": true,
       "required": false,
-      "description": "Moves the list above the line when it would overflow below.",
+      "description": "Moves the list above the line when it would overflow below. With `true`, it counts the last 8px before the edge as full.",
       "deprecated": false
     },
     {
@@ -68,7 +68,7 @@
       "type": "boolean | GhostComboboxShiftOptions",
       "default": true,
       "required": false,
-      "description": "Moves the list sideways to keep it in view.",
+      "description": "Moves the list sideways to keep it in view. With `true`, it stays 8px away from the edge.",
       "deprecated": false
     },
     {
