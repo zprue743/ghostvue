@@ -459,6 +459,7 @@
      */
     &
       :where(
+        [data-part='title'] > span[dir='auto'],
         [data-part='row'] > [data-part='dependencies'],
         [data-part='dependencies'] > :nth-last-child(2):first-child,
         [data-part='dependencies'] > :nth-child(2):last-child,
@@ -486,6 +487,17 @@
       display: -webkit-box;
       flex: none;
       overflow: hidden;
+    }
+
+    /*
+     * The title that the chart writes. Other content of the `task` slot, such as
+     * a badge, keeps its own layout.
+     */
+    & :where([data-part='title'] > span[dir='auto']) {
+      --_ghost-gantt-reserve: calc(2 * var(--ghost-space-inset-xs));
+
+      flex: initial;
+      overflow-wrap: anywhere;
     }
 
     &
@@ -656,6 +668,17 @@
       text-decoration: underline wavy var(--ghost-border-danger);
       text-decoration-skip-ink: none;
       text-underline-offset: 0.25em;
+    }
+
+    /* Room for the underline, which the clamp would cut off. With more room, the
+     * tops of a line that the clamp leaves over would show. */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'][data-invalid])
+      > :where([data-part='title'])
+      > :where(span[dir='auto']) {
+      margin-block-end: -0.1875rem;
+      padding-block-end: 0.1875rem;
     }
 
     /*

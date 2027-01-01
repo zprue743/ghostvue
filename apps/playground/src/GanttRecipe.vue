@@ -165,6 +165,11 @@ const fixture = {
   remove: (id: string) => {
     tasks.value = tasks.value.filter((task) => task.id !== id)
   },
+  rename: (id: string, title: string) => {
+    tasks.value = tasks.value.map((task) =>
+      task.id === id ? { ...task, title } : task,
+    )
+  },
   unschedule: (id: string) => {
     tasks.value = tasks.value.map((task) =>
       task.id === id ? { ...task, schedule: { kind: 'unscheduled' } } : task,

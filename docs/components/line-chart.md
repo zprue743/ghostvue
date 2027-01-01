@@ -1001,6 +1001,9 @@ labels keep their room when a reader enlarges text. A length you set is used as
 written: set it in `rem` to make it grow too. Give axis titles and direct labels
 the same font size as the ticks.
 
+The labels below the plot are centered on their points. When the first or last one
+is long, the points move inwards so that it stays inside the chart.
+
 <!-- @generated docs-api:styling/ghost-line-chart begin -->
 
 <!-- Source: styling in packages/vue/manifests/ghost-line-chart.manifest.json. Run pnpm docs:api:write after they change. -->

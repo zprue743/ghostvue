@@ -178,6 +178,11 @@ export interface LineChartFrameOptions {
   /** From `pointRatios`. Even spacing without it. */
   readonly ratios?: readonly number[] | undefined
   readonly domain: readonly [number, number]
+  /**
+   * Width of the x tick label of a point, 0 when it is not known. The labels are
+   * centered, so a long one at an end of the axis moves the points inwards.
+   */
+  readonly tickWidth?: ((index: number) => number) | undefined
 }
 
 /**
@@ -213,7 +218,7 @@ export function pointRatios<TPoint>(
 export function createLineChartFrame(
   options: LineChartFrameOptions,
 ): LineChartFrame {
-  const { geometry, dir, pointCount, ratios, domain } = options
+  const { geometry, dir, pointCount, ratios, domain, tickWidth } = options
   const width = Math.max(0, options.width)
   const height = Math.max(0, options.height)
   const endReserve = options.directLabels ? geometry.directLabelWidth : 0
@@ -230,16 +235,39 @@ export function createLineChartFrame(
     height: regionHeight,
   }
 
-  const span = Math.max(0, regionWidth - 2 * DATA_INSET)
+  let startInset = DATA_INSET
+  let endInset = DATA_INSET
+  let span = 0
   const logicalX = (index: number) =>
     logicalLeft +
-    DATA_INSET +
+    startInset +
     span *
       (pointCount > 1
         ? ratios
           ? at(ratios, index)
           : index / (pointCount - 1)
         : 1 / 2)
+  // A label that needs more than this sticks out: the lines need the room.
+  const mostInset = Math.max(DATA_INSET, regionWidth / 4)
+  if (tickWidth && pointCount > 1)
+    startInset = Math.min(
+      mostInset,
+      Math.max(DATA_INSET, tickWidth(0) / 2 - logicalLeft),
+    )
+  /*
+   * Less width can leave another label at the end, so this repeats until the last
+   * one fits. The room only grows from the same start: equal widths always give
+   * the same layout, and a layout never alternates with the next.
+   */
+  for (;;) {
+    span = Math.max(0, regionWidth - startInset - endInset)
+    if (!tickWidth || pointCount < 2 || endInset >= mostInset) break
+    const last =
+      xTickIndices({ x: logicalX }, pointCount, geometry.tickSpacing).pop() ?? 0
+    const outside = Math.ceil(logicalX(last) + tickWidth(last) / 2 - width)
+    if (outside <= 0) break
+    endInset = Math.min(mostInset, endInset + outside)
+  }
   /* Half the way from a point to the next one. Past the ends there is no way. */
   const halfGap = (index: number) =>
     index < 0 || index > pointCount - 2

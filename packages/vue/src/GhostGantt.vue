@@ -660,9 +660,11 @@ defineExpose<GanttExposed>({
                 :data-expanded="flag(gantt.isExpanded(entry))"
                 @click="gantt.onToggleClick(entry, $event)"
               />
-              <slot name="task" v-bind="gantt.getSlotProps(entry)">{{
-                entry.task.title
-              }}</slot>
+              <!-- An element, so that CSS can end a long title with an ellipsis. Its own
+                   direction decides at which side that is. -->
+              <slot name="task" v-bind="gantt.getSlotProps(entry)"
+                ><span dir="auto">{{ entry.task.title }}</span></slot
+              >
             </div>
             <div
               role="gridcell"

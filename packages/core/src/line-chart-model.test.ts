@@ -341,6 +341,74 @@ describe('createLineChartFrame', () => {
   })
 })
 
+describe('createLineChartFrame with tick widths', () => {
+  const frameOf = (
+    width: number,
+    tickWidth?: (index: number) => number,
+    more: { dir?: 'rtl'; pointCount?: number; yAxisWidth?: number } = {},
+  ) =>
+    createLineChartFrame({
+      width,
+      height: 200,
+      geometry: {
+        ...LINE_CHART_GEOMETRY,
+        yAxisWidth: more.yAxisWidth ?? LINE_CHART_GEOMETRY.yAxisWidth,
+      },
+      dir: more.dir ?? 'ltr',
+      directLabels: false,
+      pointCount: more.pointCount ?? 10,
+      domain: [0, 10],
+      tickWidth,
+    })
+  const lastTick = (frame: ReturnType<typeof frameOf>, pointCount = 10) =>
+    xTickIndices(frame, pointCount, LINE_CHART_GEOMETRY.tickSpacing).at(-1) ?? 0
+
+  it('keeps the label at the end inside, and the region where it was', () => {
+    const plain = frameOf(310)
+    const frame = frameOf(310, () => 50)
+    expect(lastTick(plain)).toBe(9)
+    expect(plain.x(9) + 25).toBeGreaterThan(310)
+    expect(frame.x(lastTick(frame)) + 25).toBeLessThanOrEqual(310)
+    expect(frame.x(0)).toBe(plain.x(0))
+    expect(frame.region).toEqual(plain.region)
+    expect(frame.nearestPoint(frame.x(9))).toBe(9)
+
+    const rtl = frameOf(310, () => 50, { dir: 'rtl' })
+    expect(rtl.x(9)).toBeCloseTo(310 - frame.x(9))
+  })
+
+  it('does not move points whose labels fit, or are not known', () => {
+    const plain = frameOf(343)
+    expect(frameOf(343, () => 0).x(9)).toBe(plain.x(9))
+    expect(frameOf(343, () => 24).x(9)).toBe(plain.x(9))
+    // The last label drawn is not at the end of the axis.
+    const end = frameOf(343, (index) => (index === 9 ? 500 : 20))
+    expect(lastTick(end)).not.toBe(9)
+    expect(end.x(9)).toBe(plain.x(9))
+  })
+
+  it('keeps the first label inside beside a narrow value axis', () => {
+    expect(frameOf(343, () => 60, { yAxisWidth: 0 }).x(0)).toBe(30)
+  })
+
+  it('fits the last label at every width, whichever label that is', () => {
+    const widthOf = (index: number) => 30 + ((index * 37) % 60)
+    for (const pointCount of [2, 5, 13, 52])
+      for (let width = 240; width <= 700; width += 7) {
+        const frame = frameOf(width, widthOf, { pointCount })
+        const last = lastTick(frame, pointCount)
+        expect(frame.x(last) + widthOf(last) / 2).toBeLessThanOrEqual(width)
+      }
+  })
+
+  it('leaves the lines most of the room beside a very long label', () => {
+    const frame = frameOf(343, () => 5000)
+    expect(frame.x(9) - frame.x(0)).toBeGreaterThanOrEqual(
+      frame.region.width / 2,
+    )
+  })
+})
+
 describe('xTickIndices', () => {
   it('thins 52 weeks at 960 and 375 pixels, always keeping the first', () => {
     const wide = fixtureFrame(960).frame
