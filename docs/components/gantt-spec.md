@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
 sections:
@@ -67,6 +67,10 @@ unresolvedQuestions: []
 > **Amendment (approved 2026-12-31 for 0.12.0, implemented):** more room for the timeline and shorter rows. See
 > [More room for the timeline](#timeline-room-amendment).
 
+> **Additions (approved 2027-01-01 for 0.12.0, not built yet):** live planning, float and the critical path, a table
+> with cells to edit, a divider, people, undo and parts for own layouts. See
+> [0.12.0 additions](#gantt-additions-0-12).
+
 ## Purpose and user problems
 
 A planner needs to see which tasks overlap, what blocks a milestone, and what
@@ -100,6 +104,9 @@ focus, and announcements for a successful move, a milestone shift, a rejected
 edit, a dangling dependency, and selection during editing.
 
 ## Non-goals
+
+The [0.12.0 additions](#gantt-additions-0-12) narrow this list: scheduling, creating, deleting and ordering tasks, converting
+milestones, working calendars, zoom levels, virtualized columns, moving by cells, and undo with pending state.
 
 - **Scheduling.** No automatic rescheduling, dependency enforcement, slack or
   critical-path calculation, cycle detection, resource levelling, or parent
@@ -2571,3 +2578,1015 @@ the three size variables stay.
 **Alternative:** keep Edit dates in every row. The rows then stay at about 80px.
 
 **Not now:** labels beside or in the bars. They need their own text rules and wait for 1.1.
+
+## 0.12.0 additions: planning, table and parts (approved) {#gantt-additions-0-12}
+
+> [!IMPORTANT]
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Nothing is built yet. Where this section differs from the [non-goals](#non-goals),
+> [D1, D2, D8](#gantt-decisions), [D9, D10, D12](#gantt-additions-decisions), [D14, D15, D18](#gantt-additions-0-10-decisions) or the text
+> before it, this section applies. Each part ships as its own change.
+
+The chart becomes a planning tool: a table that people edit in place, a divider between table and chart, linked tasks that move live,
+float, the critical path, people and their load, undo, and a smoother look. The application still owns the data and decides what to save.
+An application that turns none of it on keeps the chart of 0.11.0, with the divider and the new look.
+
+Zoom, scrolling and motion are shared with the Scheduler and are in [one timeline for both](/plans/planning-timeline).
+
+### Answers {#gantt-additions-0-12-answers}
+
+| Capability                                                                                                                                    | Answer                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linked tasks move live, constraints, deadlines                                                                                                | **Add** [`useGhostGanttPlanning`](#gantt-0-12-planning) and [`planGantt`](#gantt-0-12-rules)                                                         |
+| Float and critical path on the chart                                                                                                          | **Add**, with planning                                                                                                                               |
+| Work calendars                                                                                                                                | **Add** [`calendars`](#gantt-0-12-data), and one for each task or person                                                                             |
+| Editing in cells, own editors, column layout                                                                                                  | **Add** [`useGhostGanttTable`](#gantt-0-12-table)                                                                                                    |
+| Divider between table and chart                                                                                                               | **Add** [`split`](#gantt-0-12-divider), on by default                                                                                                |
+| Adding, deleting, indenting, ordering                                                                                                         | **Add** [`useGhostGanttStructure`](#gantt-0-12-structure)                                                                                            |
+| Copy and paste, menus, undo                                                                                                                   | **Add** [`useGhostGanttClipboard`](#gantt-0-12-clipboard), [`useGhostGanttMenu`](#gantt-0-12-menu) and [`useGhostGanttHistory`](#gantt-0-12-history) |
+| People and their load                                                                                                                         | **Add** [`resources`, `assignments` and a panel](#gantt-0-12-people)                                                                                 |
+| CSV and print                                                                                                                                 | **Add** [`formatGanttCsv`](#gantt-0-12-csv) and a new print layout                                                                                   |
+| An own layout                                                                                                                                 | **Add** [parts and `useGhostGantt`](#gantt-0-12-parts)                                                                                               |
+| Hours, costs, several baselines, split tasks, moving work to free people, "as late as possible", lag in working days, Microsoft Project files | **Later.** The [data leaves room](#gantt-0-12-later) for them                                                                                        |
+
+### One example {#gantt-0-12-example}
+
+This is a whole planning page, without the application's buttons:
+
+```vue
+<script setup lang="ts">
+const project = shallowRef<GanttProject>(await loadProject())
+
+const planning = useGhostGanttPlanning({ showCritical: true })
+const history = useGhostGanttHistory()
+const features = [
+  planning,
+  history,
+  useGhostGanttTable({
+    columns: [
+      ganttStartColumn,
+      ganttFinishColumn,
+      ganttDurationColumn,
+      ganttPredecessorsColumn,
+    ],
+  }),
+  useGhostGanttStructure(),
+  useGhostGanttClipboard(),
+  useGhostGanttMenu(),
+]
+
+async function save(request: GanttChangeRequest): Promise<GanttOutcome> {
+  // Dates travel as "2027-06-01". The server reads them with `parseDate`.
+  const body = JSON.stringify(request.changes, (_, value) =>
+    value instanceof CalendarDate ? value.toString() : value,
+  )
+  const answer = await api.save(body)
+  if (!answer.ok) return { status: 'rejected', message: answer.reason }
+  // `ids` is what the server called the new tasks: { 'a1…': '987' }
+  const { ids } = answer
+  project.value = applyGanttChanges(project.value, request.changes, { ids })
+  return { status: 'accepted', ids }
+}
+</script>
+
+<template>
+  <h2 id="plan">Library renovation</h2>
+  <GhostGantt
+    aria-labelledby="plan"
+    v-bind="project"
+    :range="range"
+    :features="features"
+    :request-change="save"
+  >
+    <template #panel><GhostGanttWorkload /></template>
+  </GhostGantt>
+</template>
+```
+
+### Data {#gantt-0-12-data}
+
+Every new field is optional. In `@ghostvue/core/gantt`, and as types from `@ghostvue/vue`:
+
+```ts
+export interface GanttTask {
+  // … the fields of 0.11.0
+
+  /**
+   * Length in working days, a whole number from 1. Without it the dates give the length.
+   * Supply it to keep the length when a calendar changes. Ignored for a milestone and a parent.
+   * See "Length and dates" for a task whose dates say something else.
+   */
+  readonly duration?: number
+  /** Limits that planning keeps. */
+  readonly constraints?: GanttConstraints
+  /** A date to be reminded of. It never moves or stops a task. */
+  readonly deadline?: CalendarDate
+  /** Planning never moves the task. Links that it breaks are reported. @default false */
+  readonly manual?: boolean
+  /** ID of an entry in `calendars`. Without it the days of the project count. */
+  readonly calendarId?: string
+}
+
+/** Each limit is optional. The same date in both start fields is "must start on". */
+export interface GanttConstraints {
+  readonly startNoEarlierThan?: CalendarDate
+  readonly startNoLaterThan?: CalendarDate
+  readonly finishNoEarlierThan?: CalendarDate
+  readonly finishNoLaterThan?: CalendarDate
+}
+
+export interface GanttCalendar {
+  readonly id: string
+  readonly isNonWorkingDay: (date: CalendarDate) => boolean
+}
+
+/** A person, a team, a room or a machine. */
+export interface GanttResource {
+  readonly id: string
+  readonly name: string
+  readonly calendarId?: string
+  /** Share of each working day that can be planned. 0.5 is half days. @default 1 */
+  readonly availability?: number
+}
+
+export interface GanttAssignment {
+  readonly taskId: GanttTaskId
+  readonly resourceId: string
+  /** Share of each working day. @default 1 */
+  readonly share?: number
+}
+
+/** What the functions take. The component has a prop for each. */
+export interface GanttProject {
+  readonly tasks: readonly GanttTask[]
+  readonly dependencies?: readonly GanttDependency[]
+  readonly resources?: readonly GanttResource[]
+  readonly assignments?: readonly GanttAssignment[]
+  readonly calendars?: readonly GanttCalendar[]
+  /** The days that the project does not work. As the prop of 0.9.0. */
+  readonly isNonWorkingDay?: (date: CalendarDate) => boolean
+}
+
+/** Makes an `isNonWorkingDay` from plain data. Later exceptions win. */
+export function createGanttWorkWeek(options: {
+  /** 0 is Sunday. */
+  readonly workdays: readonly number[]
+  readonly exceptions?: readonly {
+    readonly start: CalendarDate
+    readonly finish: CalendarDate
+    readonly working: boolean
+  }[]
+}): (date: CalendarDate) => boolean
+
+/** "1", "1.1", "1.2", "2" from the order and the parents. */
+export function numberGanttTasks(
+  tasks: readonly GanttTask[],
+): ReadonlyMap<GanttTaskId, string>
+```
+
+- **Order** is still the order of `tasks`. There is no field for it.
+- **Limits are separate fields** and not one type with one date, so a task can have an earliest start and a latest finish.
+- **Length and dates.** What is shown is always the dates, also in the Duration column. `duration` counts when the task is planned: the start stays and the finish follows from it.
+  So a loaded task from June 8 to 9 with `duration: 4` shows two days, and `replan()` makes it June 8 to 11, because of `calendar`. Every change of a start, a finish or a length on a task that has `duration` writes `schedule` and
+  `duration` in one `set-task`. A task without `duration` does not get one.
+- **Bad values.** A `duration`, `availability` or `share` that is not a number in its range, an unknown `calendarId` and an assignment to a missing
+  task or resource are left out, with one development warning each.
+
+#### Room for later {#gantt-0-12-later}
+
+- **Types grow** by the [general rule](../standards/component-stability.md#types-can-grow): a minor release can add a member to any union here, and a field to what the chart gives out. The guide shows a `switch` with a default branch.
+- **Hours, gone through once,** to see that nothing here has to break:
+  - A schedule gets a new `kind` with a start and an end in time. The two kinds of today stay as they are.
+  - `duration`, `lag` and a limit each get an optional field beside them, for the unit or the time of day. The `CalendarDate` fields keep their type and their meaning.
+  - `range` stays in whole days, which are also the days that a chart with hours shows.
+  - Positions are numbers of days, so an hour is 1/24. `timeline` stays a timeline of `CalendarDate`. `xOf` and `dateAtPoint` keep answering with days, and functions for a time come beside them.
+  - `GanttPlannedTask` gets optional times. Float and length stay in working days.
+
+### Changes {#gantt-0-12-changes}
+
+With `requestChange`, everything that a person changes goes to the application through one function. One action is one call, also
+when forty tasks move.
+
+```ts
+export type GanttChangeAction =
+  | 'edit'
+  | 'link'
+  | 'assign'
+  | 'add'
+  | 'delete'
+  | 'move'
+  | 'paste'
+  | 'replan'
+  | 'undo'
+  | 'redo'
+
+export interface GanttChangeRequest {
+  readonly action: GanttChangeAction
+  /** The tasks that the person acted on, without those that followed. */
+  readonly taskIds: readonly GanttTaskId[]
+  /** All changes, those of linked tasks included. Apply them in this order. */
+  readonly changes: readonly GanttChange[]
+  /** The plan after the changes. Only with planning. */
+  readonly plan?: GanttPlan
+}
+
+/**
+ * The fields that change. `null` removes a field, and in `previous` it says that there was none.
+ * So it survives JSON, which drops `undefined`.
+ */
+export type GanttTaskValues = Partial<Pick<GanttTask, 'title' | 'schedule'>> & {
+  readonly [
+    Key in Exclude<keyof GanttTask, 'id' | 'parentId' | 'title' | 'schedule'>
+  ]?: NonNullable<GanttTask[Key]> | null
+}
+
+/** Where a task is. `beforeId: null` is the end of the parent's tasks. */
+export interface GanttPosition {
+  readonly parentId: GanttTaskId | null
+  readonly beforeId: GanttTaskId | null
+}
+
+export type GanttChange =
+  | {
+      readonly kind: 'set-task'
+      readonly taskId: GanttTaskId
+      readonly values: GanttTaskValues
+      /** The same fields before the change. */
+      readonly previous: GanttTaskValues
+    }
+  | {
+      readonly kind: 'add-task'
+      readonly task: GanttTask
+      readonly at: GanttPosition
+    }
+  | {
+      readonly kind: 'remove-task'
+      readonly task: GanttTask
+      readonly at: GanttPosition
+    }
+  | {
+      readonly kind: 'move-task'
+      readonly taskId: GanttTaskId
+      readonly to: GanttPosition
+      readonly from: GanttPosition
+    }
+  | {
+      readonly kind: 'add-dependency' | 'remove-dependency'
+      readonly dependency: GanttDependency
+      /** The one it is before in `dependencies`. `null` is the end. */
+      readonly beforeId: string | null
+    }
+  | {
+      readonly kind: 'set-assignments'
+      readonly taskId: GanttTaskId
+      readonly assignments: readonly GanttAssignment[]
+      readonly previous: readonly GanttAssignment[]
+    }
+
+export type GanttOutcome =
+  | {
+      readonly status: 'accepted'
+      /** From an ID in the request to the one that was saved, for tasks and links. */
+      readonly ids?: Readonly<Record<string, string>>
+      /** What was really saved, with the saved IDs, when more than IDs differs. For undo. */
+      readonly changes?: readonly GanttChange[]
+    }
+  /** A complete sentence. Shown and announced. */
+  | { readonly status: 'rejected'; readonly message: string }
+  /** The person gave up in a dialog of the application. */
+  | { readonly status: 'canceled' }
+
+/** Returns a new project. Records that did not change keep their identity. */
+export function applyGanttChanges(
+  project: GanttProject,
+  changes: readonly GanttChange[],
+  /** `ids` as in the outcome: new tasks and links, and all that name them, get the saved IDs. */
+  options?: { readonly ids?: Readonly<Record<string, string>> },
+): GanttProject
+
+/** The changes that take these back, in the right order. */
+export function invertGanttChanges(
+  changes: readonly GanttChange[],
+): readonly GanttChange[]
+
+/** A `set-task` with `previous` filled in. For own columns and buttons. */
+export function setGanttTask(
+  task: GanttTask,
+  values: GanttTaskValues,
+): GanttChange
+```
+
+- **Outcomes work as in the [Scheduler](/specs/scheduler#scheduler-requests).** The application updates its data before or in the same tick as it
+  accepts. A function that throws, a promise that rejects or a value that is no outcome counts as rejected, with `messages.requestFailed`.
+- **While the answer is pending** the chart shows the requested state with `data-gantt-pending`, and no other change can start: cells don't open, bars don't drag.
+  Moving, scrolling, zoom and expanding work. An application that wants no wait accepts at once, saves in the background, and on a
+  failure puts the old data back with a `taskErrors` entry.
+- **Accepted:** the chart shows the application's data, whatever it is. **Rejected:** everything glides back and the message stays at the task
+  until its next change. **Canceled:** the same without a message.
+- **Same change, same request.** A cell, the **Edit dates** dialog, a drag and a menu entry that do the same thing send equal requests. There is no field that
+  tells them apart.
+- **Nothing changed, nothing requested.** A value equal to the old one calls nothing.
+- **With planning, every request is planned first,** except `undo` and `redo`. A deleted or moved task can change the dates of its parents, and those changes are in the same request.
+- **New IDs** come from `createId` of the feature. By default it is `crypto.randomUUID()`, and where that is missing, as on a page without HTTPS, an ID from `crypto.getRandomValues()`. An own `createId` must give IDs that are unique across tasks and links, because `ids` is one map for both. An application whose server gives
+  the IDs returns `ids`. Focus, selection, open parents and every step for undo and redo then use the saved ones. That also holds for an undo that brings a deleted task back under another ID.
+- **Equal** means: text, numbers and booleans by value, dates by date, schedules and limits by their fields, and a field that is missing like one that is `null`. Assignments of a task are compared without their order, and `meta` by its content, for plain objects and
+  arrays. Objects are never compared by identity, because data that is loaded again is new objects.
+- **Where a rejection shows.** At the first of `taskIds` that is still there. For tasks that were to be added or pasted, at the task below which they would be, and in an empty chart in place of the `empty` text. The message of a rejection stands before a
+  `taskErrors` entry for the same task, until that entry is replaced by a new one, as [today](#rejection-and-acceptance).
+- **With `requestChange`**, `edit-request` is not emitted and `startDependency` is not called. Both are deprecated from 0.12.0 on, work through all of 1.x and say so in their TSDoc, without a warning at run time.
+- **Link handles** are on with `startDependency`, as today. With `requestChange` they are on when the table has `ganttPredecessorsColumn`, because that is the same action by keyboard. An application that sets `linkHandles` without that
+  column [must have a form](#gantt-additions-0-10) for links, and gets a development warning that says so.
+- **Without `requestChange`** both work as in 0.11.0, and a feature that needs `requestChange` is off and says so with a development warning.
+- **`editable`** still says per task if a person can change it. It is checked for each task that they act on, and for each task below one that is deleted. Links can be drawn from and to every task, as today. A task that only follows
+  a link moves also when it is not editable, as in [0.10.0](#gantt-additions-0-10-functions). The application can reject the request.
+
+### Planning rules {#gantt-0-12-rules}
+
+```ts
+export function planGantt(
+  project: GanttProject,
+  options?: {
+    /** The tasks that changed. Only they and what follows from them can move. Omit for all tasks. */
+    readonly changed?: readonly GanttTaskId[]
+    /** See "Gaps". @default 'keep' */
+    readonly gaps?: 'keep' | 'close'
+    /** Critical at this much total float or less. @default 0 */
+    readonly criticalFloat?: number
+  },
+): GanttPlan
+
+export interface GanttPlan {
+  /** Every task that has dates, parents included. */
+  readonly tasks: ReadonlyMap<GanttTaskId, GanttPlannedTask>
+  /** The tasks that move, and why. */
+  readonly moves: readonly GanttPlannedMove[]
+  /** The same moves as changes for the application. */
+  readonly changes: readonly GanttChange[]
+  readonly conflicts: readonly GanttPlanConflict[]
+  /** Links that were not counted, as in 0.10.0. */
+  readonly problems: readonly GanttPlanProblem[]
+  /** Last finish of all tasks, or `null` without dates. */
+  readonly finish: CalendarDate | null
+}
+
+export interface GanttPlannedTask {
+  readonly schedule: GanttScheduledDates
+  /** Working days. 0 for a milestone. */
+  readonly duration: number
+  /** The earliest and the latest dates that the links and limits allow. */
+  readonly early: GanttScheduledDates
+  readonly late: GanttScheduledDates
+  /**
+   * Working days it can slip before the plan ends later or a limit breaks. Negative when it is late.
+   * `null` in a circle, or when its calendar has no working day.
+   */
+  readonly totalFloat: number | null
+  /** Working days it can slip before another task has to move. Never negative. `null` as above. */
+  readonly freeFloat: number | null
+  readonly critical: boolean
+  /** Working days after its deadline, 0 when it keeps it or has none. */
+  readonly daysLate: number
+}
+
+export interface GanttPlannedMove {
+  readonly taskId: GanttTaskId
+  readonly from: GanttSchedule
+  readonly to: GanttScheduledDates
+  readonly because:
+    | { readonly kind: 'link'; readonly dependencyId: string }
+    | { readonly kind: 'constraint' | 'calendar' | 'children' }
+}
+
+export type GanttPlanConflict =
+  /** The task starts or ends too early for this link. */
+  | {
+      readonly kind: 'link'
+      readonly taskId: GanttTaskId
+      readonly dependencyId: string
+      /** The first dates that would keep the link. */
+      readonly allowed: GanttScheduledDates
+    }
+  /** The task is outside one of its own limits. */
+  | { readonly kind: 'constraint'; readonly taskId: GanttTaskId }
+  /** Its calendar has no working day near its dates. */
+  | { readonly kind: 'calendar'; readonly taskId: GanttTaskId }
+```
+
+`GanttPlanProblem` gets `cycle?: readonly GanttTaskId[]`, the tasks of the circle in order.
+
+- **What a link asks** is the [table of 0.10.0](#gantt-additions-0-10-functions), with lag in calendar days.
+- **Order of rules.** First the task's own limits, then its links, then working days. A task starts on the first working day that
+  keeps all of them, and keeps its number of working days.
+- **A limit wins over a link.** When a link asks for a later date than `startNoLaterThan` or `finishNoLaterThan` allows, the task goes to the last date
+  the limit allows and the link is a conflict. So a booked inspection stays booked.
+- **A limit on a day off** counts as the nearest working day inside it: an earliest date as the next one, a latest date as the one before. When limits exclude each other, the one that says "no later than" wins.
+- **Conflicts** are all links and limits that the dates of the plan break, whatever the reason: a manual task, a limit that won, or a plan that nobody has replanned yet.
+- **`changed: []`** moves nothing. It gives float, the critical path, days late and conflicts for the dates as they are, and that is what the chart shows before anyone changes something.
+- **Manual tasks** stay where they are. What comes after them counts with their dates.
+- **Gaps.** `keep` uses free time between tasks first: a successor moves only when its link would break, and nothing ever moves
+  earlier. `close` also pulls a successor back to the first date that its links and limits allow. In both, a task that nothing comes before stays where it is.
+- **Late dates** count back from the plan's finish, and from a task's own deadline or latest date when that is earlier. `totalFloat` equals
+  `findGanttSlack` for a plan without limits, deadlines, manual tasks and calendars of single tasks, [where that count is exact](#gantt-additions-0-10-functions). `findGanttSlack` knows only the calendar of the project.
+- **Parents** span the tasks below them. Their own dates, `manual` and `constraints` are ignored. A parent is critical when a task below it is, and has the smallest float of them. Its
+  `deadline` counts.
+- **Circles** don't stop the rest. Their tasks keep their dates, and their float is `null`.
+- **A calendar without working days,** such as `workdays: []`, never blocks the plan. The search ends after 3,660 days, as in 0.10.0. The task then keeps its dates like a manual one, its float is `null`, and it is a conflict of the kind `calendar`. No working day is made up for it.
+- **Progress** changes nothing: finished work can still move. The application rejects that if it is wrong.
+- **Pure and complete.** The input is never changed. The same call on a server gives the same plan. The three functions of 0.10.0 stay as they are.
+
+#### Worked schedules {#gantt-0-12-worked}
+
+Each one is a test. All dates are in June 2027, and links are `finish-to-start`.
+
+| Case                      | Plan                                                                                                                                               | Change                                                 | Result                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Free time first           | Every day is worked. Design ends June 3, Build is June 10 to 11.                                                                                   | Design ends June 5. Then June 10.                      | Nothing else moves. Then Build moves to June 11 to 12, because of the link from Design.                                       |
+| The same, `gaps: 'close'` | The same                                                                                                                                           | Design ends June 5.                                    | Build moves to June 6 to 7.                                                                                                   |
+| A booked date             | Every day is worked. Build is followed by Inspection, a milestone that must be on June 11, and by Docs, June 11 to 12.                             | Build ends June 11.                                    | Inspection stays and its link is a conflict, `allowed` June 12. Docs moves to June 12 to 13.                                  |
+| A day off                 | Monday to Friday, June 7 is a holiday. Paint has 2 working days.                                                                                   | Paint starts Friday, June 4.                           | Paint is June 4 to 8. Its successor starts June 9 at the earliest.                                                            |
+| A circle                  | Design, Build, Review, and back to Design. Docs is not linked.                                                                                     | Any                                                    | The three links are problems with `cycle: ['design', 'build', 'review']`. Docs has float.                                     |
+| The calendar changes      | Every day is worked. Build has `duration: 2`, June 10 to 11, and Review is June 12.                                                                | June 11 becomes a day off, then the plan is replanned. | Build is June 10 to 12, and Review starts June 13.                                                                            |
+| A limit on a day off      | Monday to Friday, June 7 is a holiday. Paint has 2 working days and must start on June 7.                                                          | Any                                                    | Paint is June 4 to 8, and its limit is a conflict. With only "start no later than June 7" it is the same, without a conflict. |
+| Nobody replanned          | Design is June 1 to 4, Build June 3 to 4 and may not start before June 8.                                                                          | None, `changed: []`                                    | Nothing moves. The link and the limit of Build are both conflicts.                                                            |
+| No working day            | Paint has 2 working days, June 4 to 5, and a calendar with `workdays: []`. Its successor Clean is June 6, in a calendar where every day is worked. | Any                                                    | Both stay. Paint is a conflict of the kind `calendar` and has no float.                                                       |
+| A deadline                | The [cascade of 0.10.0](#gantt-additions-0-10-traces), with a deadline of June 14 for Launch.                                                      | Design ends June 7.                                    | Four tasks move. Launch is June 15, one working day late, and Design, Build, Review and Launch have a total float of −1.      |
+
+### Planning on the chart {#gantt-0-12-planning}
+
+```ts
+export interface UseGhostGanttPlanningOptions {
+  /** @default 'keep' */
+  gaps?: MaybeRefOrGetter<'keep' | 'close' | undefined>
+  criticalFloat?: MaybeRefOrGetter<number | undefined>
+  /** Marks critical tasks and links, and makes the others quieter. @default false */
+  showCritical?: MaybeRefOrGetter<boolean | undefined>
+  /** Draws the total float behind each bar. @default false */
+  showFloat?: MaybeRefOrGetter<boolean | undefined>
+  messages?: MaybeRefOrGetter<Partial<GhostGanttPlanningMessages> | undefined>
+}
+
+export interface UseGhostGanttPlanningReturn extends GanttFeature {
+  /** The plan that is on the screen, also during a drag. */
+  plan: ComputedRef<GanttPlan | null>
+  /** Requests what `planGantt` would change now. `false` when there is nothing to do. */
+  replan: () => boolean
+}
+```
+
+**User task.** A planner pulls the end of Roof repair and sees what that does to the opening before letting go.
+
+- **While dragging,** every task that has to move glides to its new dates, and so do links, parents, float and the critical path. The dragged bar follows the pointer, and a
+  dashed slot shows the dates it will get.
+- **The tooltip says it in words:** the new dates, "Waits for Design" when a link or a limit holds the task back, and "The plan ends 3 working days later".
+- **On release** there is one request with everything that moved. `Escape` puts all of it back.
+- **Cells and the dialog do the same.** A start that a link does not allow becomes the first allowed date, in the request and on the screen, and is announced: "Build waits for
+  Design. It starts June 4."
+- **Dragging later with `gaps: 'close'`** also sets `startNoEarlierThan` to the new start, because the plan would otherwise pull the task back. Dragging it back to the first
+  allowed date removes that. With `keep` no limit is set.
+- **A parent** can't be dragged, resized or given dates while planning is on, because its tasks give them.
+- **Data that changes during a drag** is planned again at once. The drag ends only when the dragged task itself changed or is gone, as today. So a release never requests a plan
+  made from old data.
+- **Past the end of `range`.** While someone drags, and until the answer is there, the chart reaches as far as the tasks that move, so nobody loses sight of them. After that `range` counts again, and bars beyond it are cut with
+  `data-clipped-finish`, as today. An application that shows the whole plan makes its `range` larger with `request.plan.finish` in the same tick.
+- **Without `requestChange`** planning only draws: float, the critical path, deadlines and conflicts of the data as it is. Likewise the table is then read-only.
+- **Nothing happens by itself.** A loaded plan that breaks its links is shown as it is, with the conflicts marked. `replan()` asks for the repair, with the action `replan`.
+- **Shown:** critical by a thicker edge and the word "Critical" in its row, never by color alone. Float as a hatched tail. A deadline as a marker, which says "2 working days late" in the tooltip and the
+  row. A limit as a small bracket at its date. A conflict as a dashed link with a warning sign.
+- **Off screen and at any zoom** a plan is the same. A bar can be dragged when a day is at least 6px wide. Below that, people edit cells or zoom in.
+
+### The table {#gantt-0-12-table}
+
+```ts
+export interface GanttTableColumn<TDraft = string> {
+  /** Unique. */
+  readonly id: string
+  readonly header: string
+  /** The text of the cell. */
+  readonly text: (task: GanttTask, context: GanttColumnContext) => string
+  readonly align?: 'start' | 'end'
+  /** In pixels. */
+  readonly width?: number
+  /** Without it the column is read-only. */
+  readonly edit?: {
+    readonly toDraft: (task: GanttTask, context: GanttColumnContext) => TDraft
+    /** The changes that a draft means, or why it can't be used. An empty array is no change. */
+    readonly toChanges: (
+      draft: TDraft,
+      task: GanttTask,
+      context: GanttColumnContext,
+    ) => readonly GanttChange[] | { readonly message: string }
+    readonly isEditable?: (
+      task: GanttTask,
+      context: GanttColumnContext,
+    ) => boolean
+    /** Reads pasted text. Needed when the draft is not text. Without it nothing can be pasted there. */
+    readonly fromText?: (
+      text: string,
+      task: GanttTask,
+      context: GanttColumnContext,
+    ) => { readonly draft: TDraft } | { readonly message: string }
+    readonly inputMode?: 'text' | 'numeric' | 'decimal'
+    /** An own editor. It gets the draft as `modelValue`. @default a text field */
+    readonly editor?: Component
+  }
+}
+
+export interface GanttColumnContext {
+  readonly project: GanttProject
+  readonly planned: GanttPlannedTask | undefined
+  /** "1.2" */
+  readonly number: string
+  readonly hasChildren: boolean
+  readonly locale: string
+}
+
+export interface UseGhostGanttTableOptions {
+  /** The columns after Task. They replace the prop `columns`. */
+  columns: MaybeRefOrGetter<readonly GanttTableColumn<any>[]>
+  /** `v-model` style: IDs in order. Columns that are not named come last. */
+  order?: Ref<readonly string[]>
+  hidden?: Ref<readonly string[]>
+  widths?: Ref<Readonly<Record<string, number>>>
+  /** A printable key opens the editor with it. @default true */
+  editOnType?: MaybeRefOrGetter<boolean | undefined>
+  messages?: MaybeRefOrGetter<Partial<GhostGanttTableMessages> | undefined>
+}
+```
+
+Ready-made columns, each its own export, so an application carries only those it names: `ganttNumberColumn`, `ganttStartColumn`, `ganttFinishColumn`, `ganttDurationColumn`,
+`ganttProgressColumn`, `ganttPredecessorsColumn`, `ganttDeadlineColumn`, `ganttConstraintsColumn`, `ganttManualColumn`, `ganttTotalFloatColumn`, `ganttFreeFloatColumn` and `ganttResourcesColumn`.
+
+**User task.** A planner types a new length for Build, tabs on, and never leaves the table.
+
+- **Cells get the focus,** as in [`GhostDataGrid`](/specs/data-grid#grid-keyboard-semantics), whose [navigation](/specs/data-grid#grid-keyboard-navigation-keys) and [edit keys](/specs/data-grid#grid-keyboard-edit-mode) it
+  uses, with [type to edit](/specs/data-grid#grid-type-to-edit) on. Without this feature rows keep the focus (D1) and the keys of 0.11.0.
+- **The task cell opens and closes its parent:**
+
+  | Key on a task cell        | Parent is closed | Parent is open | No children   |
+  | ------------------------- | ---------------- | -------------- | ------------- |
+  | Arrow to the inline end   | Opens it         | Next cell      | Next cell     |
+  | Arrow to the inline start | Previous cell    | Closes it      | Previous cell |
+
+- **Selection.** `Space` toggles the task, as in 0.11.0. With `selectionMode="multiple"`, `Shift` with up or down extends it, and a click on a number cell selects the row, with `Shift` or `Ctrl`/`Cmd` for several. Editing never changes the
+  selection.
+- **Task** is always there, and its editor changes `title`. An empty title is refused.
+- **Start, finish, deadline** use the field of `GhostDatePicker`: typed dates in the locale, and `Alt+ArrowDown` for the calendar. Clearing start or finish makes the task
+  unscheduled. A new start keeps the length, and a new finish changes it.
+- **Duration** takes whole working days. 0 makes a milestone, and a number from 1 makes a milestone a task again. On a task without dates it only sets `duration`.
+- **Predecessors** are written with task numbers: `1.2`, `1.2 SS`, `1.2 FS+2d; 1.4`. FS is finish to start and can be left out, SS, FF and SF are the other types. The codes come from `messages`. Lag is in calendar
+  days. A number without a task, a task's own number, a link that is there twice and a circle are refused with a sentence that names the tasks.
+- **Resources** are written as names with an optional share: `Mei Chen, Tom Walsh 50%`, with suggestions from `resources`.
+- **A refused draft** keeps the editor open with the message below it, when `toChanges` refuses it. When the application rejects, the cell shows the message and opens again with the
+  [rejected text](/specs/data-grid#grid-rejected-draft-amendment), as in the data grid.
+- **Column layout.** People drag a header's edge to resize and a header to reorder. By keyboard, headers are part of the grid: up from the first row reaches them, `Alt+Shift` with an
+  arrow moves the column, and `Alt` with an arrow changes its width by 16px. Hiding is the application's control, or the header menu with [menus](#gantt-0-12-menu).
+- **Own columns** change `meta` or any field, or other tasks. What `toChanges` returns is planned and requested like a built-in edit. For example:
+
+  ```ts
+  const roomColumn: GanttTableColumn = {
+    id: 'room',
+    header: 'Room',
+    text: (task) => String(task.meta?.room ?? ''),
+    edit: {
+      toDraft: (task) => String(task.meta?.room ?? ''),
+      toChanges: (draft, task) =>
+        rooms.has(draft)
+          ? [setGanttTask(task, { meta: { ...task.meta, room: draft } })]
+          : { message: `There is no room "${draft}".` },
+    },
+  }
+  ```
+
+### Keyboard and screen readers {#gantt-0-12-accessibility}
+
+- **The table is the chart in words.** It is the `treegrid`, and the only part with rows and cells. The timeline is `aria-hidden`, as today, and holds no Tab stop. Everything it shows is in a cell or in the description of the task.
+- **With cells focused,** the description sits on the task cell: critical, float, deadline, limits, conflicts, links, people and the error. With rows focused it is on the row, as in 0.11.0. So nobody hears
+  it on every arrow key through the other cells.
+- **With only the chart in view** the table stays in the accessibility tree, and the focus moves by rows: the row and its bar show the focus ring, the keys are those of 0.11.0, and `Enter` opens **Edit dates**. Opening the table again brings the
+  last focused cell back.
+- **Tab stops of the whole chart:** the table, the divider, and the panel when it is used. In that order.
+- **Announced,** politely: the outcome, with the number of other tasks that moved and the plan's new end ("Build: June 8 to June 11. 3 more tasks moved. The plan ends June 15, 2 working days later."), why a date was held back, the new place after a
+  move, and undo and redo with what they did. A drag announces nothing until its outcome, as today.
+- **No key for one hand only.** Every drag has a path by keyboard: dates and lengths in cells, links in Predecessors, people in Resources, order and level by keys, the divider, columns and zoom by keys.
+
+| Key, outside an editor                               | Does                                                | Needs     |
+| ---------------------------------------------------- | --------------------------------------------------- | --------- |
+| `Insert`, or `Ctrl`/`Cmd` + `Enter`                  | Adds a task below the focused one                   | Structure |
+| `Ctrl`/`Cmd` + `Delete` or `Backspace`               | Deletes the selected tasks, or the focused one      | Structure |
+| `Alt+Shift` + up or down                             | Moves the task among its siblings                   | Structure |
+| `Alt+Shift` + inline end or start                    | Indents or outdents the task                        | Structure |
+| `Ctrl`/`Cmd` + `C`, `X`, `V`                         | Copies, cuts and pastes tasks                       | Clipboard |
+| `Ctrl`/`Cmd` + `Z`, with `Shift` or `Ctrl+Y` to redo | Undoes and redoes                                   | History   |
+| `Shift+F10` or the menu key                          | Opens the menu for the focused task, cell or header | Menu      |
+| `Alt` + `+`, `-`, `0`                                | Zooms in, out, or to the whole plan                 | nothing   |
+
+Each feature takes `keys: false` to leave its keys to the application. On a header cell, `Alt+Shift` moves the column instead.
+
+### Structure {#gantt-0-12-structure}
+
+`useGhostGanttStructure({ createTask?, createId?, canMove?, keys?, messages? })` returns `add(position?)`, `remove(ids?)`, `indent(ids?)`, `outdent(ids?)` and `move(ids, position)`, each `false` when it can't be done. Without IDs they act on the
+selected tasks, or the focused one.
+
+- **Add** requests an unscheduled task named "New task" below the focused one, at its level, or as its first child when it is an open parent. It is `editable`. `createTask(position)` supplies other values. When it is accepted, the focus is on its task cell, with the
+  editor open and the name selected.
+- **Delete** takes the tasks below, their links and assignments with it, in one request. There is no question before it: undo brings it back, and an application without undo asks in `requestChange` and can answer `canceled`.
+- **Indent** makes the task the last child of the sibling above it. **Outdent** puts it after its parent. Its own children go along. The tasks that followed it under the old parent stay there.
+- **A task that becomes a parent** keeps its fields, but planning ignores its dates, limits and links that a [parent can't have](#gantt-additions-0-10-functions), which are reported as problems.
+- **Dragging a row** starts at the grip in the number or task cell, with a mouse at once and by touch after the usual hold. A line shows the place, and its indentation the level, which follows the pointer sideways. A task can't go into itself or a task below it.
+  Resting on a closed parent for 600ms opens it.
+- **Focus** stays on the moved task. After a delete it follows [the recovery order](#gantt-focus-recovery), in the same column.
+- **`canMove(taskIds, position)`** lets the application forbid places before they are offered.
+
+### Clipboard {#gantt-0-12-clipboard}
+
+`useGhostGanttClipboard({ createId?, keys?, messages? })` returns `copy()`, `cut()` and `paste(text?)`.
+
+- **Copies** the selected tasks, or the focused one, with the tasks below. As text it is one line for each task with the visible columns, separated by tabs, and a header line, so it pastes into a spreadsheet. The same browser also gets links and people.
+- **Pastes** after the focused task, at its level, as one request with new IDs. Links among the copied tasks are kept, the others are dropped.
+- **From a spreadsheet:** columns are matched by header when the first line has the header of Task, and otherwise by position from Task on. Each value goes through the column's `fromText`, if it has one, and then `toChanges`. One that it refuses is left out, and the announcement says so: "4 tasks pasted.
+  2 values could not be read."
+- **Text that starts with `=`** is copied as it is, as in the [data grid](/specs/data-grid): changed text would not paste back the same. The guide says so. A [CSV file](#gantt-0-12-csv) has the guard.
+- **In an open editor** the keys belong to the text.
+- **Cut** deletes at once, in one request, and only after the clipboard has the data.
+
+### Menu {#gantt-0-12-menu}
+
+`useGhostGanttMenu({ items?, keys?, messages? })` opens [`GhostContextMenu`](/specs/context-menu) on a task, bar, link, header or the empty area, by right-click, by key, and in the table by a long press.
+
+```ts
+export interface GanttMenuItem {
+  readonly id: string
+  readonly label: string
+  readonly group?: string
+  readonly shortcut?: string
+  readonly disabled?: boolean
+  readonly danger?: boolean
+  readonly run: () => void
+}
+
+export type GanttMenuTarget =
+  | {
+      readonly kind: 'task'
+      readonly task: GanttTask
+      readonly taskIds: readonly GanttTaskId[]
+    }
+  | { readonly kind: 'dependency'; readonly dependency: GanttDependency }
+  | { readonly kind: 'column'; readonly columnId: string }
+  | { readonly kind: 'empty'; readonly date: CalendarDate | undefined }
+
+/** Gets the built-in entries for the features in use, and returns what to show. */
+type Items = (
+  defaults: readonly GanttMenuItem[],
+  target: GanttMenuTarget,
+) => readonly GanttMenuItem[]
+```
+
+An empty list opens nothing and leaves the browser's own menu. The focus goes back to where the menu was opened, or to the place that the entry's action defines.
+
+### Undo and redo {#gantt-0-12-history}
+
+```ts
+export interface UseGhostGanttHistoryReturn extends GanttFeature {
+  undo: () => boolean
+  redo: () => boolean
+  canUndo: Readonly<Ref<boolean>>
+  canRedo: Readonly<Ref<boolean>>
+  /** Newest last. `label` is a sentence, such as "Build changed". */
+  steps: Readonly<
+    Ref<
+      readonly {
+        readonly label: string
+        readonly request: GanttChangeRequest
+      }[]
+    >
+  >
+  clear: () => void
+}
+```
+
+- **A step is an accepted request,** with the changes of the outcome when it has some. `limit` is 100 by default. A new change clears what could be redone.
+- **Undo is a request,** with the action `undo` and the inverted changes. It is not planned again, so the old dates come back exactly. When the application rejects it, the step stays.
+- **Changes from outside.** Before an undo, the chart compares the fields, places and links that the step would put back with the data. When one of them is no longer [equal](#gantt-0-12-changes) to what the step left, the step is dropped with a message: "Build was
+  changed since. This step can't be undone." Nothing is overwritten. The step before it can still be tried.
+- **In an open editor** the keys undo typing.
+- **Not in it:** selection, expanding, zoom, the divider and column layout.
+
+### People and their load {#gantt-0-12-people}
+
+```ts
+export function sumGanttWorkload(
+  project: GanttProject,
+  options: {
+    readonly range: GanttRange
+    readonly unit: 'day' | 'week' | 'month'
+  },
+): readonly GanttWorkload[]
+
+export interface GanttWorkload {
+  /** `null` is work that nobody is assigned to. */
+  readonly resourceId: string | null
+  readonly periods: readonly {
+    readonly start: CalendarDate
+    readonly finish: CalendarDate
+    /** Planned and possible full days. */
+    readonly planned: number
+    readonly available: number
+    /** Days on which more is planned than possible. */
+    readonly overbookedDays: number
+    readonly taskIds: readonly GanttTaskId[]
+  }[]
+}
+```
+
+- **A day is overbooked** when the shares of that day add up to more than `availability`. A day off of the person has 0 available. A week is marked when one of its days is, so a free Friday does not hide a full Monday.
+- **Counted:** days that the task works, for tasks without children. Milestones and tasks without dates add no days. Work without people has its own row, which counts tasks at a share of 1, has no limit and is never overbooked.
+- **`GhostGanttWorkload`** is the panel for the slot `panel`. It shares dates, scroll and zoom with the chart, in days, weeks or months by zoom. Its height is a model, `v-model:size` in pixels, with a handle like the [divider](#gantt-0-12-divider). Its rows are
+  people, with bars for the load, a line for what is possible, and a hatch where it is more.
+- **In words.** Each person is a button with a name such as "Mei Chen, overbooked on 6 days". It opens the list of overbooked periods, each with its tasks, and a task in the list moves the focus to its row. The drawing itself is `aria-hidden`. A click on a bar opens the same list
+  at that period.
+- **`GhostGanttResources`** draws initials for the slot `bar-end`, and the full names are in the description.
+- **Nothing is moved or refused** because someone is overbooked. Calendars of people do not change dates of tasks.
+
+### The divider {#gantt-0-12-divider}
+
+| Prop           | Type     | Default     | Contract                                                                                      |
+| -------------- | -------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `split`        | `number` | `undefined` | Share of the table in percent, `v-model:split`. 0 is only the chart, 100 only the table.      |
+| `defaultSplit` | `number` | `undefined` | Without it the table is as wide as its columns, up to 60%, and under `40rem` as wide as Task. |
+
+- **Target.** The line is thin, and its target is 24px wide, or 44px with a coarse pointer.
+- **Ends.** Less than 48px from an end it snaps there on release. The handle stays visible and can be pulled back. At 100 the timeline draws nothing.
+- **Semantics** of [`GhostSplitter`](/specs/splitter#accessibility-contract): a `separator` with the name "Table width", its value in percent, and "Only the chart" or "Only the table" as value text at the ends.
+- **Keys:** arrows move by 5%, `Home` and `End` go to the two ends, and `Enter` switches between the last width with both in view and the nearest end. `Escape` cancels a drag.
+- **Events.** `update:split` during a drag, and `split-end` once when it is over, to save it. A change of the window's size emits nothing.
+- **Focus** that was in a table that closes stays on its row. Focus never goes to the divider by itself.
+
+### Props, slots and methods {#gantt-0-12-api}
+
+New on `GhostGantt`, and the same on `GhostGanttRoot`:
+
+| Prop                                    | Type                                                                         | Default      | Contract                                                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `features`                              | `readonly GanttFeature[]`                                                    | `[]`         | What the composables above return, [read once](#gantt-0-12-features).                                      |
+| `requestChange`                         | `(request: GanttChangeRequest) => GanttOutcome \| PromiseLike<GanttOutcome>` | `undefined`  | [Changes](#gantt-0-12-changes)                                                                             |
+| `linkHandles`                           | `boolean`                                                                    | `undefined`  | [When they are on](#gantt-0-12-changes)                                                                    |
+| `calendars`, `resources`, `assignments` | arrays of the types above                                                    | `[]`         | [Data](#gantt-0-12-data)                                                                                   |
+| `zoom`, `defaultZoom`                   | `number`                                                                     | `undefined`  | Width of a day in pixels, `v-model:zoom`. Without it `timeScale` decides, as today.                        |
+| `minZoom`, `maxZoom`                    | `number`                                                                     | `0.2`, `120` | The limits of every zoom.                                                                                  |
+| `zoomable`                              | `boolean`                                                                    | `true`       | `false` leaves the wheel, two fingers and the `Alt` keys alone. The exposed methods and `zoom` still work. |
+| `split`, `defaultSplit`                 | `number`                                                                     | `undefined`  | [Divider](#gantt-0-12-divider)                                                                             |
+| `barLabels`                             | `'auto' \| 'none'`                                                           | `'auto'`     | The title in the bar, or beside it when it does not fit. The `bar` slot replaces it.                       |
+| `tooltips`                              | `boolean`                                                                    | `true`       | A tooltip for bars, on hover, on a tap, and while dragging. `Escape` hides it.                             |
+
+| Slot      | Props                                                                                                               | Contract                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `bar-end` | `GanttTaskSlotProps`                                                                                                | After the bar and a title beside it. Drawing only.                                               |
+| `tooltip` | `GanttTaskSlotProps & { planned?: GanttPlannedTask, preview?: GanttPlan }`                                          | Content of the tooltip. What it says must also be in the row.                                    |
+| `layer`   | `{ xOf: (date: CalendarDate) => number, rowOf: (id: GanttTaskId) => { top: number, height: number } \| undefined }` | Own drawings in the timeline, under the bars, such as a phase or a release freeze. Drawing only. |
+| `panel`   | none                                                                                                                | Below the rows, always in view.                                                                  |
+
+Exposed, besides `focusTask` and `announce`: `zoomIn()`, `zoomOut()`, `zoomToFit()`, `scrollToDate(date)`, `request(action, changes)` as in [`useGhostGantt`](#gantt-0-12-parts), and `focusCell(taskId, columnId)` with the table feature. So a button
+beside the chart that sets all selected tasks to 50% is one request and one step for undo.
+
+#### Width of a day {#gantt-0-12-day-width}
+
+- **Until something zooms, nothing changes.** Without `zoom` and `defaultZoom` the width comes from CSS: `--ghost-gantt-day-width` when the application sets it, otherwise the recipe by density and time scale. The header units come from `timeScale`, on the server too. The chart
+  reads the width once it is in the page, so that the first zoom starts from it.
+- **Once it has a number,** from `zoom`, `defaultZoom` or a person who zooms, that number sets the width and the header units, and `--ghost-gantt-day-width` has no effect. A change of `timeScale` hands the width back to CSS and glides there.
+- **The [print preview](#gantt-print-amendment)** sets the variable for each sheet and no `zoom`, so it works as it is.
+- **`update:zoom`** comes once for a button, a key or `zoomToFit`, with the target, when the glide starts. With the wheel and two fingers it comes at most once in a frame. A `zoom` that the application sets glides too, and emits nothing.
+- **`--ghost-gantt-task-width`** stays the width of Task, until `widths` has one. Under 40rem the other columns stay hidden while the table is not wider than Task. Once it is pulled wider they are there. With the table feature they always are, and the table
+  [scrolls sideways](/plans/planning-timeline#wide-tables).
+
+#### Features are read once {#gantt-0-12-features}
+
+- **In the first render,** in any order. A second one of a kind is left out, with a development warning.
+- **For a reader without rights** the same features stay: without `requestChange`, or with tasks that are not `editable`, they show and do not change. To add or take one away later, give the chart another `key`.
+- **One chart each.** A feature that is in use by another chart is left out there, with a warning. It is free again when its chart is gone.
+
+#### Range and messages
+
+- **`range`** is still required and is the end of scrolling. `zoomToFit` shows all tasks, or the range when it is shorter.
+- **Messages.** Each feature has its own, so that text for an unused one is not in the application. `GanttMessages` gets `requestFailed`, `pending`, `outcome`, `splitLabel`, `splitOnlyChart` and `splitOnlyTable`.
+
+### Parts {#gantt-0-12-parts}
+
+`GhostGantt` is exactly this, and an application can write its own:
+
+```vue
+<GhostGanttRoot
+  aria-labelledby="plan"
+  v-bind="project"
+  :range
+  :features
+  :request-change="save"
+>
+  <GhostGanttView>
+    <GhostGanttTable />
+    <GhostGanttDivider />
+    <GhostGanttTimeline>
+      <GhostGanttGrid />
+      <GhostGanttLinks />
+      <GhostGanttBars />
+    </GhostGanttTimeline>
+    <template #panel><slot name="panel" /></template>
+  </GhostGanttView>
+  <GhostGanttTooltip />
+</GhostGanttRoot>
+```
+
+- **`GhostGanttRoot`** holds the state and can contain the application's own buttons anywhere. **`GhostGanttView`** is the [one scroll surface](/plans/planning-timeline#scrolling).
+  The name on the root names the treegrid, and the scroll surface around it, which is a `region` and no Tab stop.
+- **Leave out or replace** everything except `GhostGanttRoot`, `GhostGanttView` and `GhostGanttTable`. The table carries the text and the keys, so a layout that shows only the chart uses `:split="0"`, and a layout without it logs a diagnostic.
+- **Slots** `task`, `cell` and `empty` are on `GhostGanttTable`, `bar` and `bar-end` on `GhostGanttBars`, `tooltip` on `GhostGanttTooltip`. `GhostGantt` passes them on.
+- **Features draw in the parts that are there.** Planning marks `GhostGanttBars` and `GhostGanttLinks`. An application that replaces them draws that itself from `planning.plan`, and places it with `timeline.xOf` and the `top` and `height` of a row.
+- **Own bars that can be dragged** use the slot `bar`: the chart keeps the lane, the edges and the gesture, and the slot fills the bar. A part that replaces `GhostGanttBars` has no gestures of the chart, and sends what it does with `request`.
+
+`useGhostGantt()`, in a child of `GhostGanttRoot`, is for own parts:
+
+```ts
+export interface UseGhostGanttReturn {
+  /** Rows that are not in a closed parent, in order. */
+  rows: ComputedRef<readonly GanttRow[]>
+  /** Those that are mounted. All of them without a row window. */
+  mountedRows: ComputedRef<readonly GanttRow[]>
+  /** Zoom, visible dates and positions. */
+  timeline: UseGhostTimelineReturn<CalendarDate>
+  /** The data on the screen: with a drag or a pending request, as it would be after it. */
+  shown: ComputedRef<GanttProject>
+  pending: Readonly<Ref<boolean>>
+  selected: Readonly<Ref<readonly GanttTaskId[]>>
+  /** Plans the changes, calls `requestChange` and announces the outcome. */
+  request: (
+    action: GanttChangeAction,
+    changes: readonly GanttChange[],
+  ) => Promise<GanttOutcome>
+  focusTask: (id: GanttTaskId) => boolean
+  announce: (message: string) => void
+}
+
+export interface GanttRow {
+  readonly task: GanttTask
+  readonly number: string
+  /** From 1. */
+  readonly level: number
+  /** `undefined` without children. */
+  readonly expanded: boolean | undefined
+  readonly top: number
+  readonly height: number
+}
+```
+
+`GanttFeature` is opaque: only GhostVue's composables make one. An own feature uses `useGhostGantt`.
+
+### Styles {#gantt-0-12-styles}
+
+| Path in `@ghostvue/themes/recipes/` | For                                                                                                                      | Limit    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
+| `gantt.css`                         | `GhostGantt` without features, and its print: rows, divider, timeline, bars, links, tooltip. The path of today (4,900 B) | 6,400 B  |
+| `gantt-table.css`                   | `useGhostGanttTable`                                                                                                     | 1,500 B  |
+| `gantt-planning.css`                | `useGhostGanttPlanning`                                                                                                  | 1,000 B  |
+| `gantt-structure.css`               | `useGhostGanttStructure`                                                                                                 | 500 B    |
+| `gantt-people.css`                  | `GhostGanttWorkload`, `GhostGanttResources`                                                                              | 1,100 B  |
+| `gantt-all.css`                     | All of the above                                                                                                         | 10,300 B |
+
+Each one works alone after `gantt.css`, in any order, and has its own print rules. The menu uses the styles of `GhostContextMenu`. The [hooks of 0.11.0](#rendering-and-customization) stay, and new ones are `data-gantt-critical`, `data-gantt-late`, `data-gantt-conflict`, `data-gantt-manual`, `data-gantt-pending`, `data-gantt-split="chart|table"` and the
+parts `lane`, `divider`, `float`, `deadline`, `constraint`, `bar-label`, `tooltip`, `slot` (the dates while dragging), `editor`, `grip`, `drop-line`, `workload`.
+
+**Names with `data-gantt-`** were never free for `taskAttrs`, so an application that sets its own `data-critical` keeps it. The five marks and what `taskAttrs` returns are on the row and on its **lane**, the stripe of the timeline that holds the bar, and not on the bar. So
+`[data-critical] [data-part='bar']` from the guide still matches.
+
+**The look:** soft bars with a darker part for progress and text in the ink color, titles in or beside the bar, slim dark parents, rounded diamonds, rounded links, a shadow while dragging. It uses the theme's tokens, in
+all four palettes, light, dark and forced colors. Without the recipe, header text and column backgrounds no longer differ from each other.
+
+### CSV and print {#gantt-0-12-csv}
+
+```ts
+export type GanttCsvColumn =
+  | 'number'
+  | 'title'
+  | 'start'
+  | 'finish'
+  | 'duration'
+  | 'progress'
+  | 'predecessors'
+  | 'resources'
+  | 'deadline'
+  | 'total-float'
+  | 'free-float'
+  | 'critical'
+  | {
+      readonly header: string
+      readonly value: (
+        task: GanttTask,
+      ) => string | number | boolean | null | undefined
+    }
+
+export function formatGanttCsv(
+  project: GanttProject,
+  options?: {
+    /** @default number, title, start, finish, duration, predecessors */
+    readonly columns?: readonly GanttCsvColumn[]
+    /** Headers in another language. */
+    readonly headers?: Readonly<Record<string, string>>
+    /** Needed for float and critical. */
+    readonly plan?: GanttPlan
+  },
+): string
+```
+
+- **Format** and the guard against formulas are those of the [CSV contract](/plans/csv-export#format). Dates are ISO dates. All tasks are in it, also those in closed parents. It runs on a server too.
+- **Print** shows what the divider shows, or what the application sets in `split` before it prints. The [print block](#gantt-print-amendment) stays: no row is cut, and headers repeat on each page. Critical, overbooked and late are told apart without color. The panel prints after
+  the chart. Scale and zoom are those of the screen, and the preview recipe fits the range to the page's width.
+
+### Trace {#gantt-0-12-trace}
+
+The plan of [the cascade in 0.10.0](#gantt-additions-0-10-traces), with planning, history and the table. Weekends are off. Design, June 1 to 3, is the task with the number 1.
+
+1. The focus is on Design's Duration, which says 3. The planner types `5` and presses `Enter`. Design's new dates are June 1 to 7.
+2. `requestChange` is called once: action `edit`, `taskIds: ['design']`, five `set-task` changes, for Design, Build (June 8 to 11), Docs (June 8 to 9), Review (June 14) and Launch (June 15). `plan.finish` is June 15.
+3. The server takes a moment. The chart shows the new dates with `data-gantt-pending`. Arrow keys work, `Enter` opens nothing.
+4. The application applies the changes and accepts. The status says "Design: June 1 to June 7. 4 more tasks moved. The plan ends June 15, 2 working days later." Focus is still on Design's Duration.
+5. `Ctrl+Z` requests five changes with the action `undo`. Accepted, all five tasks glide back.
+6. The same edit with the edge of the bar: the planner drags Design's finish to June 7. The four others move during the drag. The request equals the one of step 2.
+7. The application rejects it: "Design is signed off." All five bars glide back, the message shows at Design, and it is announced.
+
+### Guardrails {#gantt-0-12-guardrails}
+
+Each line is a test that the build must bring.
+
+| Part      | Must hold                                                                                                        | Would break it                                               | Evidence                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| All       | An application that uses none of it behaves as in 0.11.0, apart from the [list below](#gantt-0-12-compatibility) | Rows lose their keys                                         | The tests of 0.11.0                                                                                                               |
+| All       | An unused feature adds no code                                                                                   | `GhostGantt` imports the menu                                | The size of `GhostGantt`, and an import check                                                                                     |
+| Data      | Apply, then invert and apply, gives a deep-equal project                                                         | The last child comes back in the wrong place                 | Unit: random projects with every kind of change                                                                                   |
+| Rules     | The [worked schedules](#gantt-0-12-worked)                                                                       | A booked task moves                                          | Unit                                                                                                                              |
+| Rules     | After planning, a link is kept or is in `conflicts` or `problems`, and every limit is kept or in `conflicts`     | A broken link that nobody hears of                           | Unit: random plans with all types, lag, limits, calendars, manual tasks and parents, for both `gaps`. A second call moves nothing |
+| Rules     | Float is exact                                                                                                   | A task slips by its float and the end moves                  | Unit: slip each task by its float and by one day more, total and free                                                             |
+| Rules     | 2,000 tasks with 3,000 links in 16ms                                                                             | Each link looks through all tasks                            | A benchmark on the CI machine, median of 50                                                                                       |
+| Planning  | A drag, a cell and the dialog send equal requests                                                                | The drag forgets the parents                                 | Browser: three ways, deep-equal                                                                                                   |
+| Planning  | 60 frames per second while 2,000 linked tasks move                                                               | Every bar is drawn again on each pixel                       | Measured: no more than 1 in 20 frames over 17ms                                                                                   |
+| Planning  | `Escape`, a rejection and a canceled pointer put back every task                                                 | One linked task stays                                        | Browser: each, with 20 linked tasks                                                                                               |
+| Planning  | Critical, late, float and conflict are clear without color                                                       | Only a red bar                                               | Visual in forced colors and gray; the text of the row                                                                             |
+| Divider   | Table and bars stay in line in a fast scroll                                                                     | They come apart for a frame                                  | Browser: row and bar positions while scrolling, in three engines, with and without a row window                                   |
+| Divider   | With only the chart in view, the rows are still read and reached                                                 | `display: none` on the table                                 | Browser: the accessibility tree and the keys at 0 and 100; axe                                                                    |
+| Table     | Keys equal those of `GhostDataGrid`                                                                              | `Tab` goes to the next cell                                  | The shared key tests of the grid, and the table for the task cell, left to right and right to left                                |
+| Table     | A refused value is not lost                                                                                      | The editor closes and the text is gone                       | Browser: refused by the column, and by the application                                                                            |
+| Table     | 5,000 tasks with a row window                                                                                    | The focused cell is unmounted                                | Browser: the shared cases for long lists                                                                                          |
+| Structure | No task ends up below itself, and focus is where the text says                                                   | A drop on a child                                            | Unit: each pair in a tree of three levels; browser: add, delete, move, indent, by key and pointer                                 |
+| Clipboard | A copy pastes into a spreadsheet and back                                                                        | A title with a tab moves the columns                         | Unit: text with tabs, quotes and line breaks; browser: copy and paste with and without the header                                 |
+| History   | One action is one step, and an outside change is never overwritten                                               | Undo sets back a date that someone else entered              | Unit: outside changes to a field, a place and a link, between each pair of steps                                                  |
+| People    | The panel shows the same dates as the chart, and its numbers are those of the function                           | It lags while scrolling                                      | Unit for the sums by hand; browser: positions while scrolling and zooming                                                         |
+| Look      | A title never covers another bar or is cut                                                                       | A short bar with half a word                                 | Browser: bars of 1 to 40 days at five zoom levels; visual: four palettes, light, dark, forced colors, 375px and 1280px            |
+| All       | An application that only updates keeps its own marks                                                             | `data-critical` is dropped as a reserved name                | The example `critical-path` of 0.11.0, unchanged, as a picture and by its selectors                                               |
+| Zoom      | Without `zoom` the width is that of 0.11.0                                                                       | A chart with its own `--ghost-gantt-day-width` opens at 36px | Browser: the variable, each time scale and the print preview, before and after a zoom; `:zoomable="false"`                        |
+| Changes   | Every change is the same after JSON                                                                              | A removed deadline comes back                                | Unit: each kind, through text and back; `ids` for tasks, links and older steps                                                    |
+| Parts     | The arrangement above and `GhostGantt` give the same markup                                                      | An internal injection that a part needs                      | Unit: both rendered, compared; an example with an own layout and one with a replaced part                                         |
+| Styles    | Each file works alone after the base                                                                             | The float tail needs the table's file                        | Visual: each feature with only its files                                                                                          |
+| CSV       | The rules of the CSV contract                                                                                    | A title `=1+1` runs in a spreadsheet                         | Unit: exact text                                                                                                                  |
+
+**Tried so far,** in throwaway code: the worked schedules except that of the circle, and the rules on 20,000 random plans with all four types, lag, weekends, limits and manual tasks, for both values of `gaps`. A second call moved nothing, each
+broken link was in `conflicts`, and in the plans without conflicts every float was exact. 2,000 tasks with 3,000 links took 5ms. Parents, calendars for single tasks and everything on the chart were not tried in that way.
+
+Screen readers, real touch screens and pasting from two spreadsheet programs are checked by hand. No check is recorded yet. The sideways scroll of the table was [tried in three engines](/plans/planning-timeline#wide-tables). The rest of the look was tried in Chromium only.
+
+### Size {#gantt-0-12-size}
+
+Limits, compressed. A build that needs more stops and asks.
+
+| Import                                                    | Limit  | Import                   | Limit   |
+| --------------------------------------------------------- | ------ | ------------------------ | ------- |
+| `GhostGantt` (48.5 kB today), with divider, zoom, tooltip | 58 kB  | `useGhostGanttClipboard` | +3 kB   |
+| `useGhostGanttTable` with the date columns                | +12 kB | `useGhostGanttMenu`      | +10 kB  |
+| `useGhostGanttPlanning` with the rules                    | +9 kB  | `useGhostGanttHistory`   | +2.5 kB |
+| `useGhostGanttStructure`                                  | +5 kB  | `GhostGanttWorkload`     | +6 kB   |
+| `planGantt` alone                                         | 5 kB   | `formatGanttCsv` alone   | 2 kB    |
+
+### Compatibility {#gantt-0-12-compatibility}
+
+What changes for an application that only updates. Each line gets a row on the upgrade page.
+
+- **Bars are no longer inside their row** in the page. CSS such as `[data-part='row'][data-risk] [data-part='bar']` stops matching. `taskAttrs` are on the row and on the lane, so `[data-risk] [data-part='bar']` works as before. CSS for `[data-risk]` alone now paints both.
+- **The scroll surface is the element around the treegrid,** not the treegrid. Code that scrolled or measured the treegrid uses `scrollToDate` and `focusTask`.
+- **Titles on the bars, tooltips, the divider and the new look** are there by default. `barLabels="none"`, `:tooltips="false"` and the slots turn them off. The divider can be left out with the parts.
+- **Zoom by `Ctrl` or `Cmd` with the wheel, two fingers and `Alt` with `+`, `-` and `0`** works on every chart. On a phone two fingers on the chart no longer zoom the page. `:zoomable="false"` turns it off.
+- **`edit-request` and `startDependency` are deprecated** and keep working.
+- **Dragging depends on the width of a day,** at least 6px, and no longer on the name of the scale. The recipe's widths give the same answer as today.
+- **`GhostGantt` grows by up to 9.5 kB, and `gantt.css` by up to 1.5 kB.**
+- **Everything else is added.** Props, events, slots, messages, hooks and functions of 0.11.0 stay. New parts and composables start as beta in 0.12.0 and become stable with the chart.
+
+**Build order.** The shared axis, the rules in core, and the parts with the divider come first and do not wait for each other. Then the chart moves to the shared axis. Then planning, the table and the look, then structure with clipboard and menu, then undo and people, and CSV and print last.
+
+### Decisions for review {#gantt-0-12-decisions}
+
+1. **D20: The chart plans, when the application asks for it.** The rules are functions in core, and the application still saves. Replaces D9 and D14 for charts with planning. Alternative: only functions, and no live movement.
+2. **D21: Free time between tasks is kept by default.** Linked tasks move later only when they must. `gaps: 'close'` pulls them back too. Alternative: close gaps by default, which
+   moves tasks of an existing plan that nobody touched.
+3. **D22: A latest date wins over a link,** and the conflict is shown. Alternative: the link wins and the booked date moves.
+4. **D23: One function for every change, with an outcome.** Alternative: an event for each kind, which can't say "these forty belong together" or show why it was refused.
+5. **D24: One change at a time** while an answer is pending. Alternative: several at once, where the second is planned on dates that may be refused.
+6. **D25: Features are composables in one `features` prop.** Alternative: a prop for each, whose code every chart would carry.
+7. **D26: Cells get the focus only with the table feature,** and its keys are those of the data grid. So `Enter` stays on the cell and `Tab` leaves the table. Alternative: `Enter` goes down and `Tab` to the right as in spreadsheets, and two grids of one library then differ.
+8. **D27: The table stays in the accessibility tree with only the chart in view.** Alternative: a second description of the chart for screen readers.
+9. **D28: Delete does not ask first.** Alternative: a dialog of the chart, which is in the way when undo exists.
+10. **D29: The divider, titles and tooltips are on by default.** Alternative: opt-in, and the default chart stays plain.
+11. **D30: The two old ways to ask for a change are deprecated.** `edit-request` and `startDependency` work through all of 1.x, and go in 2.0 at the earliest. Alternative: keep three ways to change a date for good, and every example has to say which one it uses.
