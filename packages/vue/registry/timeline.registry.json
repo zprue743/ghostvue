@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "timeline",
+  "vueBarrel": [
+    "export { useGhostTimeline } from './use-ghost-timeline'",
+    "export type {\n  UseGhostTimelineOptions,\n  UseGhostTimelineReturn,\n} from './ghost-timeline'"
+  ],
+  "examples": [
+    {
+      "id": "timeline/ten-years",
+      "title": "Ten years of renovations",
+      "description": "One button goes from ten years to single days, and only the dates in view are in the page.",
+      "layer": "themed"
+    }
+  ]
+}

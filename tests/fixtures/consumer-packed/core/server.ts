@@ -46,6 +46,11 @@ import {
   type DataTableDataColumn,
   type DataTableQueryState,
 } from '@ghostvue/core/table'
+import {
+  createDateTimeline,
+  type CalendarDate,
+  type TimelineTick,
+} from '@ghostvue/core/timeline'
 
 interface Issue {
   title: string
@@ -193,4 +198,16 @@ export function trend(values: readonly number[]): string {
     values.map((value, x) => ({ x, y: (domain[1] - value) / domain[1] })),
     false,
   )
+}
+
+/** What a report writer does to draw the months of a plan. */
+export function months(
+  start: string,
+  finish: string,
+): readonly TimelineTick<CalendarDate>[] {
+  const timeline = createDateTimeline({
+    start: parseDate(start),
+    finish: parseDate(finish),
+  })
+  return timeline.ticks('month', 0, timeline.length)
 }

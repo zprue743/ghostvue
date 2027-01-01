@@ -44,6 +44,10 @@
       "types": "./dist/table.d.ts",
       "import": "./dist/table.js"
     },
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js"
+    },
     "./manifest.schema.json": "./manifest.schema.json",
     "./manifest-collection.schema.json": "./manifest-collection.schema.json"
   },
@@ -89,6 +93,9 @@
       ],
       "table": [
         "./dist/table.d.ts"
+      ],
+      "timeline": [
+        "./dist/timeline.d.ts"
       ]
     }
   }

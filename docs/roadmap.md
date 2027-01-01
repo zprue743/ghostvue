@@ -527,6 +527,7 @@ build order, not package boundaries.
 `useGhostTableRow`,
 `useGhostTabs`,
 `useGhostTextarea`,
+`useGhostTimeline`,
 `useGhostTimePicker`,
 `useGhostToast`,
 `useGhostToggleGroup`,

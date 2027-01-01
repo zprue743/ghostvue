@@ -54,6 +54,7 @@
     "tooltip-provider",
     "config-provider",
     "hotkeys",
+    "timeline",
     "diagnostics",
     "number-input",
     "slider",

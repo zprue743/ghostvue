@@ -1,0 +1,9 @@
+{
+  "limits": {
+    "@ghostvue/vue:useGhostTimeline": 3000
+  },
+  "sharedGrowth": {
+    "@ghostvue/vue": 2650,
+    "@ghostvue/vue/resolver": 10
+  }
+}

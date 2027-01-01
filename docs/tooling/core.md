@@ -26,6 +26,7 @@ There is no `@ghostvue/core` root import.
 | `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                   | [GhostQueryBuilder](../components/query-builder.md)                                        |
 | `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes              | [GhostScheduler](../components/scheduler.md)                                               |
 | `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                   | [GhostDataTable](../components/data-table.md)                                              |
+| `@ghostvue/core/timeline`    | Places dates on a time axis and lists its header cells                                   | [useGhostTimeline](../timeline.md)                                                         |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.

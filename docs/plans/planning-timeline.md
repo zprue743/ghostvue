@@ -1,6 +1,7 @@
 # One timeline for Gantt and Scheduler: axis, scrolling and motion
 
-**Status:** approved 2027-01-01 for 0.12.0 by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions T1 to T4. Nothing is built yet.
+**Status:** approved 2027-01-01 for 0.12.0 by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions T1 to T4.
+The axis and the zoom are built as [`useGhostTimeline`](../timeline.md). The charts do not use them yet.
 The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The Scheduler gets its own text.
 
 **Related:** [pointer drag session](/plans/pointer-drag-session),
@@ -207,8 +208,12 @@ Pinch in Firefox, real touch screens and trackpads, and screen readers are check
 
 ## Size {#size}
 
-Limits, compressed: `@ghostvue/core/timeline` 2 kB, and `useGhostTimeline` with it 5 kB. An app that uses neither chart loads
-neither.
+Limits, compressed, for our own code, without the date library: `@ghostvue/core/timeline` 2 kB, and `useGhostTimeline` with it
+5 kB. An app that uses neither chart loads neither. Measured: 1 kB and 3.7 kB.
+
+The size check counts the date library too. `createDateTimeline` is 1.2 kB with the part it needs. `createZonedTimeline` is
+5.3 kB, mostly time zone rules that an app with the Scheduler already has. Both have a limit of their own, so the check fails
+if `createDateTimeline`, which the Gantt will use, starts to load those rules.
 
 ## Decisions for review {#decisions}
 
