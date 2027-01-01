@@ -63,7 +63,7 @@ amendment below was approved separately.
 > **Amendment (approved 2026-12-26, implemented):** the type of `v-model` follows `type` and
 > the values in use. See [Model types](#toggle-group-model-types).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** a filled pressed item in forced colors. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** a filled pressed item in forced colors. See
 > [Pressed item in forced colors](#forced-pressed-amendment).
 
 ## Purpose and user problems
@@ -595,7 +595,8 @@ Rows in `ModelNarrowing.vue`, for the headless and the themed export:
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
+> implemented in PR [#1477](https://github.com/zprue743/ghostvue/pull/1477).
 > Where the text above differs, this section replaces it.
 
 In forced colors a pressed item differs from the others only by the color of its border.

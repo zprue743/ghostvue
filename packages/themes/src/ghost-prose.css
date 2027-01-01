@@ -159,6 +159,19 @@
       text-underline-offset: 0.2em;
     }
 
+    /*
+     * As GhostLink. Not on a touch screen, where the last tap would leave it
+     * colored, and not in forced colors, where this token is a button color.
+     */
+    @media (hover: hover) and (forced-colors: none) {
+      :where(a:any-link:hover) {
+        color: var(
+          --_ghost-accent-primary,
+          var(--ghost-action-primary-bg-hover)
+        );
+      }
+    }
+
     :where(a:focus-visible) {
       border-radius: var(--ghost-radius-sm);
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);

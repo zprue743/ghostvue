@@ -173,6 +173,21 @@
     touch-action: none;
   }
 
+  /* Not on a touch screen, where the last tap would leave it colored. */
+  @media (hover: hover) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-slider
+        [data-part='thumb']:hover:not([aria-disabled='true'])
+    ) {
+      --_ghost-slider-thumb: color-mix(
+        in oklab,
+        var(--_ghost-slider-fill) calc(100% * var(--ghost-state-layer-hover)),
+        var(--ghost-surface-bg)
+      );
+    }
+  }
+
   :where(
     .ghost-theme .ghost-slider [data-part='thumb']:active,
     .ghost-themed-scope .ghost-slider [data-part='thumb']:active

@@ -163,6 +163,20 @@
     }
   }
 
+  /* Not on a touch screen, where the last tap would leave it colored. */
+  @media (hover: hover) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-radio-group-item:hover:not(:disabled)
+    ) {
+      --_ghost-radio-fill: color-mix(
+        in oklab,
+        var(--_ghost-radio-mark) calc(100% * var(--ghost-state-layer-hover)),
+        var(--ghost-surface-bg)
+      );
+    }
+  }
+
   :where(
     .ghost-theme .ghost-radio-group-item[data-state='checked'],
     .ghost-themed-scope .ghost-radio-group-item[data-state='checked']

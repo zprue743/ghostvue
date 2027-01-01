@@ -236,6 +236,9 @@
       --_ghost-progress-track: Canvas;
       --_ghost-progress-fill: Highlight;
       --_ghost-progress-band: CanvasText;
+
+      /* How much is left. Outside the box, so the track keeps its thickness. */
+      outline: var(--ghost-border-hairline-width) solid CanvasText;
     }
 
     /* Forced colors drop gradients; the band is already system colors here. */

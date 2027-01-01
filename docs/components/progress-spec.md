@@ -58,7 +58,7 @@ unresolvedQuestions: []
 > lowers the motion intensity, and the `active` band moves evenly. See
 > [Pace of loops](#loop-pace-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** an outline around the track in forced colors. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** an outline around the track in forced colors. See
 > [Track in forced colors](#forced-track-amendment).
 
 ## Purpose and user problems
@@ -338,7 +338,8 @@ headless `GhostProgress` outside both stays unstyled when the stylesheet is
 loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
-Forced colors map the track to `Canvas` and the fill to `Highlight`.
+Forced colors map the track to `Canvas`, with an
+[outline](#forced-track-amendment) in `CanvasText`, and the fill to `Highlight`.
 
 ### Track contrast {#track-contrast}
 
@@ -862,7 +863,8 @@ own proposal. A separate setting for the pace of loops: the token above is one.
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
+> implemented in PR [#1477](https://github.com/zprue743/ghostvue/pull/1477).
 > Where the text above differs, this section replaces it.
 
 In forced colors the track is `Canvas` on `Canvas`. Only the fill shows, so nobody can see how much is left.

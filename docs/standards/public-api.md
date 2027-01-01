@@ -466,7 +466,8 @@ reason to want that.
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
 > [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). The first row of the table is implemented in
-> PR [#1476](https://github.com/zprue743/ghostvue/pull/1476), the others not yet.
+> PR [#1476](https://github.com/zprue743/ghostvue/pull/1476), the others in
+> PR [#1477](https://github.com/zprue743/ghostvue/pull/1477).
 
 Inputs, selects, checkboxes, tabs and buttons change a little when the mouse is over them. Other controls do not, also
 where the two kinds stand side by side. In a theme, everything a click can use reacts, in the way of its kind:

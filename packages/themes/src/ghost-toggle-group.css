@@ -122,10 +122,34 @@
     .ghost-themed-scope .ghost-toggle-group-item[data-state='on'],
     .ghost-toggle-group-item[data-themed][data-state='on']
   ) {
-    background-color: var(--ghost-elevation-2-bg);
+    --_ghost-toggle-group-item-fill: var(--ghost-elevation-2-bg);
+
+    background-color: var(--_ghost-toggle-group-item-fill);
     border-color: var(--ghost-elevation-2-border);
     box-shadow: var(--ghost-elevation-2-shadow);
     color: var(--ghost-surface-fg);
+  }
+
+  /*
+   * Also on a pressed item, because a click releases it. Not on a touch screen,
+   * where the last tap would leave it colored, and not in forced colors, where
+   * a tint is not one of the colors that the user chose.
+   */
+  @media (hover: hover) and (forced-colors: none) {
+    :where(
+      .ghost-toggle-group-item:is(
+          [data-themed],
+          .ghost-theme *,
+          .ghost-themed-scope *
+        ):hover:not(:disabled, [aria-disabled='true'])
+    ) {
+      background-color: color-mix(
+        in oklab,
+        var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+        var(--_ghost-toggle-group-item-fill, transparent)
+      );
+      color: var(--ghost-surface-fg);
+    }
   }
 
   :where(
@@ -137,15 +161,17 @@
     outline-offset: var(--ghost-focus-ring-offset);
   }
 
+  /* One item, or each item of a disabled group. */
   :where(
-    .ghost-theme
-      .ghost-toggle-group[aria-disabled='true']
-      .ghost-toggle-group-item,
-    .ghost-themed-scope
-      .ghost-toggle-group[aria-disabled='true']
-      .ghost-toggle-group-item,
-    .ghost-toggle-group[data-themed][aria-disabled='true']
-      .ghost-toggle-group-item
+    .ghost-toggle-group-item:is(
+        [data-themed],
+        .ghost-theme *,
+        .ghost-themed-scope *
+      ):is(
+        :disabled,
+        [aria-disabled='true'],
+        .ghost-toggle-group[aria-disabled='true'] *
+      )
   ) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
@@ -172,11 +198,31 @@
       .ghost-themed-scope .ghost-toggle-group-item[data-state='on'],
       .ghost-toggle-group-item[data-themed][data-state='on']
     ) {
+      background-color: Highlight;
       border-color: Highlight;
+      box-shadow: none;
+      color: HighlightText;
+      forced-color-adjust: none;
     }
-  }
 
-  @media (forced-colors: active) {
+    /* Still filled, so the choice shows, but gray instead of highlighted. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-toggle-group-item:is(
+          :disabled,
+          [aria-disabled='true']
+        )[data-state='on'],
+      .ghost-toggle-group-item[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        )[data-state='on']
+    ) {
+      background-color: GrayText;
+      border-color: GrayText;
+      color: Canvas;
+      opacity: 1;
+    }
+
     :where(
       :is(.ghost-theme, .ghost-themed-scope)
         .ghost-toggle-group-item:is(:disabled, [aria-disabled='true']):not(
