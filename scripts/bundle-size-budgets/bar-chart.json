@@ -1,13 +1,6 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/bar-chart.css": 1800,
-    "@ghostvue/vue:GhostBarChart": 21800
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 149,
-    "@ghostvue/themes/components": 149,
-    "@ghostvue/themes/default.css": 168,
-    "@ghostvue/vue": 1769,
-    "@ghostvue/vue/resolver": 4
+    "@ghostvue/vue:GhostBarChart": 19900
   }
 }
