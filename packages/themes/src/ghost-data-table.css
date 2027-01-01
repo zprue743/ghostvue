@@ -129,6 +129,10 @@
           text-align: inherit;
         }
 
+        & > :where(button:not(:disabled)) {
+          cursor: pointer;
+        }
+
         & > :where(button:hover:not(:disabled)) {
           background: color-mix(
             in oklab,
@@ -543,6 +547,10 @@
         background: var(--ghost-surface-bg);
         color: var(--ghost-surface-fg);
         font: inherit;
+
+        &:where(:not(:disabled)) {
+          cursor: pointer;
+        }
 
         &:where(:hover:not(:disabled), [aria-expanded='true']) {
           background: var(--ghost-surface-muted-bg);

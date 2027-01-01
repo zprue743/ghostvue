@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/data-table.css": 4400,
+    "@ghostvue/themes/recipes/data-table.css": 4500,
     "@ghostvue/themes:GhostDataTable": 10200,
     "@ghostvue/themes:GhostDataTableColumnResizer": 2200,
     "@ghostvue/themes:GhostDataTablePreset": 20200,
@@ -14,7 +14,7 @@
   "sharedGrowth": {
     "@ghostvue/themes": 3994,
     "@ghostvue/themes/components": 3994,
-    "@ghostvue/themes/default.css": 1507,
+    "@ghostvue/themes/default.css": 1640,
     "@ghostvue/vue": 3847,
     "@ghostvue/vue/resolver": 19
   }
