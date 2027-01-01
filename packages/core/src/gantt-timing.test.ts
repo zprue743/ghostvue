@@ -2,6 +2,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { loadavg } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'vitest'
 
@@ -77,7 +78,7 @@ for (let round = 1; round <= 4; round += 1) {
 }
 `
 
-it('times planGantt without instrumentation', { timeout: 120_000 }, () => {
+it('times planGantt without instrumentation', { timeout: 420_000 }, () => {
   const core = join(process.cwd(), 'packages/core')
   const out = mkdtempSync(join(core, 'timing-'))
   const { NODE_OPTIONS: _, NODE_V8_COVERAGE: __, ...env } = process.env
@@ -87,6 +88,11 @@ it('times planGantt without instrumentation', { timeout: 120_000 }, () => {
     { cwd: core, env },
   )
   writeFileSync(join(out, 'time.mjs'), SCRIPT)
+  // The other test workers keep the machine busy. Wait until they are done.
+  const until = Date.now() + 330_000
+  while ((loadavg()[0] ?? 0) > 1.2 && Date.now() < until) {
+    execFileSync('sleep', ['5'])
+  }
   const report = execFileSync('node', [join(out, 'time.mjs')], { env })
   // Output of a passing test is hidden, so the report is the failure.
   throw new Error(`PLAN TIMING\n${report.toString()}`)
