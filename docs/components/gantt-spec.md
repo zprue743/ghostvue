@@ -105,7 +105,7 @@ edit, a dangling dependency, and selection during editing.
 
 ## Non-goals
 
-The [0.12.0 additions](#gantt-additions-0-12), once approved, narrow this list: scheduling, creating, deleting and ordering tasks, converting
+The [0.12.0 additions](#gantt-additions-0-12) narrow this list: scheduling, creating, deleting and ordering tasks, converting
 milestones, working calendars, zoom levels, virtualized columns, moving by cells, and undo with pending state.
 
 - **Scheduling.** No automatic rescheduling, dependency enforcement, slack or
