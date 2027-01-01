@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build, loadConfigFromFile } from 'vite'
@@ -117,6 +117,38 @@ describe('single-component imports tree-shake against built packages', () => {
           /@floating-ui|@internationalized/.test(id),
         ),
       ).toEqual([])
+    },
+    60_000,
+  )
+
+  // docs/components/scheduler-spec.md#scheduler-0-12-guardrails
+  it.each([
+    ['GhostSchedulerAgenda', ['SchedulerGrid', 'use-scheduler-grid']],
+    ['GhostSchedulerTimeline', ['GhostSchedulerAgenda']],
+    ['GhostSchedulerDays', ['GhostSchedulerAgenda']],
+  ])(
+    'a scheduler with only %s loads no other view and no editor',
+    async (view, others) => {
+      const result = await bundleFixture({
+        source: `export { GhostSchedulerRoot, ${view} } from '@ghostvue/vue'\n`,
+        aliases: { '@ghostvue/vue': builtVueEntry },
+      })
+      const files = result.bundledModules.map((id) =>
+        basename(id).replace(/(?:\.vue)?\.js$/, ''),
+      )
+      // Guards the scan itself.
+      expect(files).toContain(view)
+      for (const other of [
+        ...others,
+        'GhostScheduler',
+        'GhostSchedulerEditor',
+        'GhostDialogContent',
+        'GhostDatePickerRoot',
+      ])
+        expect(files, other).not.toContain(other)
+      // The contract has a limit for the root and the agenda only.
+      if (view === 'GhostSchedulerAgenda')
+        expect(result.gzipBytes).toBeLessThanOrEqual(32_000)
     },
     60_000,
   )

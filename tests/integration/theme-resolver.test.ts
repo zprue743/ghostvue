@@ -81,6 +81,28 @@ describe('stylesheets of each component', () => {
     expect(themed).toEqual({ GhostLink: ['button', 'link'] })
   })
 
+  it('prefer the piece of a recipe that is made for the component', () => {
+    const { headless } = build({
+      coverage: [
+        { name: 'GhostGrid', slug: 'grid', category: 'recipe-only' },
+        { name: 'GhostGridLines', slug: 'grid', category: 'recipe-only' },
+      ],
+      recipes: [
+        ...recipes,
+        recipe('grid'),
+        {
+          ...recipe('grid-rows', [{ slug: 'button' }]),
+          partOf: specifier('grid'),
+          components: ['GhostGridLines'],
+        },
+      ],
+    })
+    expect(headless).toEqual({
+      GhostGrid: ['grid'],
+      GhostGridLines: ['button', 'grid-rows'],
+    })
+  })
+
   it('need a recipe or a reason for a themed component', () => {
     const coverage = [
       { name: 'GhostForm', slug: 'form', category: 'shared' as const },
@@ -123,6 +145,29 @@ describe('layers of the published recipes', () => {
     // The other files name the same order without it, so it comes last.
     expect(order).toBe(
       `${layerBase(css).split(';')[0] ?? ''}, ghostvue-theme.default;`,
+    )
+  })
+
+  it('put an opt-in recipe that another one requires above default.css', () => {
+    const layer = createRecipeLayers([
+      ...recipes,
+      // However long the chain below it is.
+      {
+        ...recipe('grid-base', [{ slug: 'scroll-spy' }]),
+        includedInDefault: false,
+      },
+      {
+        ...recipe('grid-rows', [{ slug: 'grid-base' }]),
+        includedInDefault: false,
+      },
+    ])
+    expect(layerOf(layer('grid-base', css))).toBe('ghostvue-theme.opt-in')
+    expect(layer('grid-rows', css)).toBe(css)
+    const [order = ''] = layer('grid-base', css).split('\n')
+    expect(order).toBe(
+      layerDefault(css)
+        .split('\n')[0]
+        ?.replace(';', ', ghostvue-theme.opt-in;'),
     )
   })
 

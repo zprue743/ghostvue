@@ -426,7 +426,8 @@
     "button/themed",
     "button/loading",
     "button/marked-parts",
-    "button/icon-only"
+    "button/icon-only",
+    "timeline/ten-years"
   ],
   "spec": {
     "path": "docs/components/button-spec.md",

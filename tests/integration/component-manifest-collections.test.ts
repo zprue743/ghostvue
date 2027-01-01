@@ -29,7 +29,10 @@ import {
   writePackageCollection,
   writeWorkspaceCollection,
 } from '../../scripts/lib/component-manifest-collections.js'
-import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
+import {
+  publishedRecipes,
+  readThemeStylesheets,
+} from '../../scripts/lib/theme-stylesheets.js'
 import { workspacePackages } from '../../scripts/workspace-packages.mjs'
 
 vi.mock('typescript', async (importOriginal) => {
@@ -229,7 +232,7 @@ describe('per-package manifest collections', () => {
       const { palettes, recipes } = await readThemeStylesheets(repositoryRoot)
       expect([collection.palettes, collection.recipes]).toEqual(
         pkg.name === '@ghostvue/themes'
-          ? [palettes, recipes]
+          ? [palettes, publishedRecipes(recipes)]
           : [undefined, undefined],
       )
 
@@ -568,7 +571,9 @@ describe('built collection check', () => {
     )
     const pkg = { directory: 'themes', name: '@ghostvue/themes' }
     expect(await writePackageCollection(root, pkg)).toEqual([])
-    const { palettes, recipes } = await readThemeStylesheets(root)
+    const stylesheets = await readThemeStylesheets(root)
+    const { palettes } = stylesheets
+    const recipes = publishedRecipes(stylesheets.recipes)
     await mkdir(join(themes, 'dist/recipes'))
     for (const specifier of [
       '@ghostvue/themes/base.css',

@@ -1,0 +1,901 @@
+/*
+ * The base of the opt-in recipes for the headless Scheduler, published as
+ * `@ghostvue/themes/recipes/scheduler-base.css`: events, their details panel,
+ * the editor, the zone text and the surface of a view. An application that
+ * arranges the parts itself adds `scheduler-timeline.css` or
+ * `scheduler-agenda.css` for its view. `scheduler.css` has all three, for
+ * GhostScheduler. All of them are listed in `themesOptInCssRecipes`, not
+ * `themesCssImports`, so `default.css` and the all-in `@ghostvue/themes` import
+ * never load them and an app that already styles the scheduler sees no change
+ * until it imports one
+ * (docs/components/scheduler-spec.md#scheduler-recipe-contract and
+ * #scheduler-0-12-styles).
+ *
+ * They style only the documented hooks: the `[data-ghost-scheduler]` root
+ * marker, `data-part` values, state attributes, the geometry custom
+ * properties the component sets inline (`--ghost-scheduler-offset`, `-length`,
+ * `-lane`, `-lanes`, `-column`, `-columns` and `-range-minutes`), and the editor's
+ * `data-scheduler-part` hooks. Every rule starts at a theme scope, so outside
+ * `.ghost-theme` or `.ghost-themed-scope` the recipes do nothing. A view can be
+ * anywhere in the root, beside other components of the application, so names
+ * that those also use (`item`, `row`, `title`) count only on or in an event.
+ *
+ * Built-in controls: Reschedule, Select, Save and Cancel carry `ghost-button`
+ * and the editor carries the dialog, field, input, date picker, radio group
+ * and inline alert recipes. This file only gives the per-event Reschedule and
+ * Select the neutral outline look through the button recipe's input
+ * properties (Save stays the solid primary), lays out the editor form and the
+ * Date row, and gives two alerts a tone through the inline alert recipe's
+ * input properties. The recipes never animate.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-scheduler],
+    .ghost-themed-scope [data-ghost-scheduler]
+  ) {
+    /* Widest a short event's details panel grows. */
+    --_ghost-scheduler-panel-size: 18rem;
+    --_ghost-scheduler-marker: var(--ghost-focus-ring-width);
+    --_ghost-scheduler-event-fill: color-mix(
+      in oklab,
+      var(--_ghost-accent-primary, var(--ghost-action-primary-bg))
+        calc(100% * var(--ghost-state-mix-soft)),
+      var(--ghost-surface-bg)
+    );
+
+    color: var(--ghost-surface-fg);
+    display: grid;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--ghost-type-size-sm);
+    gap: var(--ghost-space-gap-xs);
+    grid-template-columns: minmax(0, 1fr);
+    line-height: var(--ghost-type-line-snug);
+    min-inline-size: 0;
+
+    & > :where([data-part='time-zone']) {
+      color: var(--ghost-text-muted);
+    }
+
+    /*
+     * Times, offsets and titles take their direction from their own text, so
+     * an English "8:00 AM" or a period keeps its order in an RTL page. That
+     * also makes `text-align: start` follow the text (an English line aligns
+     * left under `dir="rtl"`), so the rules below place these boxes with
+     * layout instead: axis labels are flex containers, whose anonymous text
+     * item sits at the label's inline start, and agenda cells are grid items
+     * with `justify-self: start`. Either way the box mirrors with the page.
+     */
+    &
+      :where(
+        [data-part='time-zone'] > span,
+        [data-part='shaded-list'] > li,
+        [data-part='axis'] > [data-part='shaded-interval'],
+        [data-part='axis'] > [data-part='draft-interval'],
+        [data-part='axis'] > [data-part='hour'],
+        [data-part='axis'] > [data-part='day-start'],
+        [data-part='axis'] > [data-part='clock-change'],
+        [data-part='event'] > [data-part='title'],
+        [data-part='time'] > span,
+        [data-part='all-day-event'] > span,
+        [data-part='resource'],
+        [data-part='overlaps'],
+        [data-event-id] > [data-part='title'],
+        [data-event-id] > [data-part='time'],
+        [data-event-id] > [data-part='event-status']
+      ) {
+      /* A lane can be narrower than a word, and its block clips. */
+      overflow-wrap: anywhere;
+      unicode-bidi: plaintext;
+    }
+
+    /* The surface of a view, which scrolls by itself. */
+    & :where([data-part='timeline'], [data-part='agenda']) {
+      background-color: var(--ghost-surface-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-md);
+      box-sizing: border-box;
+      max-block-size: 24rem;
+      overflow-y: auto;
+    }
+
+    &
+      :where([data-part='timeline'], [data-part='agenda']):where(
+        :focus-visible
+      ) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    &
+      :where(
+        [data-event-id] > [data-part='event'],
+        [data-part='all-day-event']
+      ) {
+      align-content: flex-start;
+      background-color: var(--_ghost-scheduler-event-fill);
+      block-size: 100%;
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-primary);
+      border-inline-start-width: calc(var(--_ghost-scheduler-marker) * 2);
+      border-radius: var(--ghost-radius-sm);
+      box-sizing: border-box;
+      color: var(--ghost-surface-fg);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--ghost-space-gap-sm);
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline: var(--ghost-space-inset-xs);
+      position: relative;
+    }
+
+    /*
+     * A block shorter than its content clips it until the row has focus.
+     * With focus the clip opens, and the details run past the block on the
+     * event fill, above their neighbors; the block keeps its true length.
+     * Short blocks use the panel below instead.
+     */
+    & :where([data-event-id]) > :where([data-part='event']) {
+      overflow: hidden;
+    }
+
+    &
+      :where([data-part='timeline'] > [data-part='row']:focus-within)
+      > :where([data-part='event']) {
+      overflow: visible;
+    }
+
+    &
+      :where([data-part='timeline'] > [data-part='row']:focus-within)
+      > :where([data-part='event'])
+      > :where([data-part='event-details']) {
+      background-color: var(--_ghost-scheduler-event-fill);
+      border-end-end-radius: var(--ghost-radius-sm);
+      border-end-start-radius: var(--ghost-radius-sm);
+    }
+
+    & :where([data-part='event']) > :where([data-part='title']) {
+      font-weight: var(--ghost-type-weight-semibold);
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & :where([data-part='all-day-event']) > :where([data-part='title']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & :where([data-part='event']) > :where([data-part='event-details']) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--ghost-space-gap-sm);
+    }
+
+    & :where([data-part='event-details']) > :where([data-part='time']) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+    }
+
+    /* The events of a list, as in the agenda: a marker in place of a block. */
+    & :where([data-part='item'][data-event-id]) {
+      border-inline-start: calc(var(--_ghost-scheduler-marker) * 2) solid
+        var(--ghost-border-primary);
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline-start: var(--ghost-space-inset-xs);
+    }
+
+    & :where([data-part='item'][data-event-id]) > :where([data-part='title']) {
+      font-weight: var(--ghost-type-weight-semibold);
+    }
+
+    & :where([data-part='item'][data-selected]) > :where([data-part='title']) {
+      text-decoration: underline;
+      text-decoration-thickness: var(--_ghost-scheduler-marker);
+      text-underline-offset: 0.2em;
+    }
+
+    & :where([data-part='timeline'] > [data-editable]:not([data-pending])) {
+      cursor: grab;
+    }
+
+    /* Stacking: pending and rejected, then focus, then the dragged row. */
+    &
+      :where(
+        [data-part='timeline'] > [data-pending],
+        [data-part='timeline'] > [data-reschedule-error]
+      ) {
+      z-index: 1;
+    }
+
+    & :where([data-part='timeline'] > [data-part='row']:focus-within) {
+      z-index: 2;
+    }
+
+    & :where([data-part='timeline'] > [data-state='previewing']) {
+      cursor: grabbing;
+      z-index: 3;
+    }
+
+    /*
+     * The end edge of a resizable event (spec "Changing the length"): a strip
+     * over the end of the block, at least 8px high and 24px with a coarse
+     * pointer, with a short grip line so it does not rely on the cursor
+     * alone. It may be below the 24px target size because the editor's
+     * Duration field does the same with a full-size control.
+     */
+    & :where([data-event-id]) > :where([data-part='end-edge']) {
+      block-size: max(8px, 0.5rem);
+      cursor: ns-resize;
+      inset-block-end: 0;
+      inset-inline: 0;
+      position: absolute;
+      z-index: 1;
+    }
+
+    & :where([data-event-id]) > :where([data-part='end-edge'])::after {
+      border-block-end: calc(var(--ghost-border-hairline-width) * 2) solid
+        var(--ghost-border-primary);
+      border-radius: var(--ghost-radius-sm);
+      content: '';
+      inline-size: 1.5rem;
+      inset-block-end: calc(var(--ghost-border-hairline-width) * 2);
+      inset-inline: 0;
+      margin-inline: auto;
+      position: absolute;
+    }
+
+    @media (pointer: coarse) {
+      & :where([data-event-id]) > :where([data-part='end-edge']) {
+        block-size: max(24px, 1.5rem);
+      }
+    }
+
+    & :where([data-part='timeline'] > [data-gesture='resize']) {
+      cursor: ns-resize;
+    }
+
+    /*
+     * A block shorter than 48px hides its end edge, so the body can still be
+     * pressed to move it; the Duration field changes its length. The query
+     * reads the row's content box, inside its hairline padding on both
+     * ends, so a block of exactly 48px measures 46px and keeps its edge.
+     */
+    @container ghost-scheduler-event (height < 46px) {
+      & :where([data-part='end-edge']) {
+        display: none;
+      }
+    }
+
+    /* ---- Event states ---------------------------------------------------- */
+
+    &
+      :where([data-part='timeline'] > [data-part='row']:focus-visible)
+      > :where([data-part='event']) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-border-hairline-width);
+    }
+
+    /* Not color alone: a selected block has a thicker border. */
+    & :where([data-selected]) > :where([data-part='event']) {
+      --_ghost-scheduler-border: var(--_ghost-scheduler-marker);
+
+      border-width: var(--_ghost-scheduler-marker);
+      border-inline-start-width: calc(var(--_ghost-scheduler-marker) * 2);
+    }
+
+    & :where([data-pending]) > :where([data-part='event']) {
+      border-style: dashed;
+    }
+
+    & :where([data-part='event-status']) {
+      font-style: italic;
+    }
+
+    /*
+     * Reschedule and Select repeat on every event, so they take the neutral
+     * outline look (the tokens of a themed outline GhostButton) instead of
+     * the solid default and never outweigh the page's primary action. Set
+     * only through the button recipe's inputs: hover, the pressed Select
+     * layer, focus, disabled and forced colors stay the button recipe's, and
+     * a consumer rule still wins.
+     */
+    &
+      :where([data-part='time'], [data-part='item'])
+      > :where([data-part='reschedule-button'], [data-part='select-button']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    /*
+     * On the timeline the status leads the Time cell visually, so a tall
+     * block that clips its content still shows Rescheduling… or the reason.
+     */
+    & :where([data-part='time']) > :where([data-part='event-status']) {
+      order: -1;
+    }
+
+    /*
+     * A status starts below the title. The states of the row say that there is
+     * one: `:has()` on a part of every event makes a week of many events slow.
+     */
+    &
+      :where([data-pending], [data-reschedule-error])
+      > :where([data-part='event'])
+      > :where([data-part='event-details']) {
+      flex-basis: 100%;
+    }
+
+    &
+      :where(
+        [data-reschedule-error] [data-part='event-status'],
+        [data-part='item'][data-reschedule-error] > [data-part='event-status']
+      ) {
+      color: var(--ghost-text-danger);
+      font-style: normal;
+      font-weight: var(--ghost-type-weight-medium);
+    }
+
+    & :where([data-state='previewing']) > :where([data-part='event']) {
+      box-shadow: var(--ghost-elevation-2-shadow);
+    }
+
+    /* A clipped edge is square and dashed: the event continues off the range. */
+    &
+      :where([data-clipped-start], [data-part='continuation'])
+      > :where([data-part='event']) {
+      border-block-start-style: dashed;
+      border-start-end-radius: 0;
+      border-start-start-radius: 0;
+    }
+
+    &
+      :where([data-clipped-end], :has(+ [data-part='continuation']))
+      > :where([data-part='event']) {
+      border-block-end-style: dashed;
+      border-end-end-radius: 0;
+      border-end-start-radius: 0;
+    }
+
+    /*
+     * Short events (S16). Below about two text lines plus a small button,
+     * Time and Overlaps stay readable but are visually hidden, and show as a
+     * panel attached to the block while the row has focus, is dragged, is
+     * pending or shows a rejection. The panel carries the buttons, so they
+     * never clip inside a short block. Thresholds are fixed lengths because
+     * container queries cannot read custom properties; 4.5rem fits a title
+     * line and a 44px coarse-pointer button.
+     */
+    @container ghost-scheduler-event (height < 4.5rem) {
+      & :where([data-part='event']) > :where([data-part='event-details']) {
+        block-size: 1px;
+        clip-path: inset(50%);
+        inline-size: 1px;
+        overflow: hidden;
+        position: absolute;
+        white-space: nowrap;
+      }
+
+      &
+        :where(
+          [data-part='row']:focus-within,
+          [data-part='row'][data-state='previewing'],
+          [data-part='row'][data-pending],
+          [data-part='row'][data-reschedule-error]
+        )
+        > :where([data-part='event'])
+        > :where([data-part='event-details']) {
+        /* Lanes of the earlier columns, and of this one before the event. */
+        --_ghost-scheduler-lanes-before: calc(
+          var(--ghost-scheduler-lanes) * var(--ghost-scheduler-column, 0) +
+            var(--ghost-scheduler-lane)
+        );
+
+        background-color: var(--ghost-elevation-2-bg);
+        block-size: auto;
+        border: var(--ghost-border-hairline-width) solid
+          var(--ghost-border-default);
+        border-radius: var(--ghost-radius-sm);
+        box-shadow: var(--ghost-elevation-2-shadow);
+        box-sizing: border-box;
+        clip-path: none;
+        color: var(--ghost-surface-fg);
+        inline-size: max-content;
+        inset-block-start: 100%;
+        /*
+         * Starts at the block and spans at most every lane of every column
+         * (percentages are of the event's lane-wide box). It moves toward the
+         * first lane only by as much as a full-width panel would cross the
+         * timeline's inline end, and never past the first lane, so it stays
+         * attached to its block when there is room and inside the timeline
+         * when there is not.
+         */
+        inset-inline-start: max(
+          -100% * var(--_ghost-scheduler-lanes-before),
+          min(
+            0px,
+            100% *
+              (
+                var(--ghost-scheduler-lanes) *
+                  var(--ghost-scheduler-columns, 1) -
+                  var(--_ghost-scheduler-lanes-before)
+              ) -
+              var(--_ghost-scheduler-panel-size)
+          )
+        );
+        max-inline-size: min(
+          var(--_ghost-scheduler-panel-size),
+          100% * var(--ghost-scheduler-lanes) *
+            var(--ghost-scheduler-columns, 1)
+        );
+        overflow: visible;
+        padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
+        white-space: normal;
+      }
+
+      & :where([data-part='event']) {
+        padding-block: 0;
+      }
+
+      &
+        :where(
+          [data-part='row']:focus-within,
+          [data-part='row'][data-state='previewing'],
+          [data-part='row'][data-pending],
+          [data-part='row'][data-reschedule-error]
+        )
+        > :where([data-part='event']) {
+        overflow: visible;
+      }
+
+      & :where([data-part='event']) > :where([data-part='title']) {
+        line-height: 1rem;
+      }
+    }
+
+    /*
+     * A tall block can still be too short for its details, because their text
+     * wraps. In a wide lane the buttons stand beside the text, from its first
+     * line, so the block's end only ever cuts text.
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size >= 20rem) {
+      & :where([data-part='event-details']) > :where([data-part='time']) {
+        display: grid;
+        grid-template-columns: minmax(0, max-content) auto auto;
+        /* Not across the column, or an RTL page gets the text on its left. */
+        justify-items: start;
+
+        & > :where(span) {
+          grid-area: 1 / 1 / 3;
+        }
+
+        & > :where(button) {
+          align-self: start;
+          grid-row: 1 / 3;
+        }
+
+        /* The status leads (above), and the time goes below it. */
+        & > :where([data-part='event-status']) {
+          grid-row: 1;
+        }
+      }
+
+      &
+        :where([data-pending], [data-reschedule-error])
+        > :where([data-part='event'])
+        > :where([data-part='event-details'])
+        > :where([data-part='time'])
+        > :where(span:first-child) {
+        grid-row: 2;
+      }
+    }
+
+    /*
+     * In a narrow lane they go below the text. No query can ask for the
+     * height of text, so the details become a column of the height left under
+     * a title of one line. What does not fit goes to a second column, which
+     * is clipped: a button shows whole or not at all. Focus on the row opens
+     * the block (above).
+     */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 20rem) {
+      &
+        :where([data-part='row']:not(:focus-within) > [data-part='event'])
+        > :where([data-part='event-details']) {
+        block-size: calc(100% - 1lh);
+        box-sizing: content-box;
+        column-fill: auto;
+        columns: 1;
+        /* A coarse-pointer button, which may end in the block's padding. */
+        min-block-size: 44px;
+        overflow: clip;
+        /* Only the last line of the time may use the block's padding. */
+        padding-block-end: var(--ghost-space-inset-2xs);
+      }
+
+      & :where([data-part='event']) > :where([data-part='event-details']) {
+        display: block;
+
+        /* As wide as its text, so it starts where the calendar does. */
+        & > :where(:not([data-part='time'])) {
+          inline-size: fit-content;
+        }
+      }
+
+      /*
+       * Inline boxes, because WebKit cuts a flex item between columns. They
+       * wrap where the flex layout does. With focus too, or a press on a
+       * button would move it away from the pointer.
+       */
+      & :where([data-part='event-details']) > :where([data-part='time']) {
+        display: block;
+        /* Takes back the space after the last box of a line. */
+        margin-inline-end: calc(var(--ghost-space-gap-sm) * -1);
+
+        & > :where(span, button) {
+          margin-inline-end: var(--ghost-space-gap-sm);
+          vertical-align: middle;
+        }
+
+        & > :where(span) {
+          display: inline-block;
+        }
+
+        & > :where(button) {
+          margin-block-start: var(--ghost-space-gap-xs);
+        }
+      }
+
+      /*
+       * Inline boxes have no order, and the status leads (above). With a
+       * status each box has a line of its own, and the Time cell makes the
+       * columns itself. Never both kinds of columns: Firefox can hang on a
+       * wrapping flex column inside them.
+       */
+      &
+        :where([data-pending], [data-reschedule-error])
+        > :where([data-part='event'])
+        > :where([data-part='event-details']) {
+        columns: auto;
+        /* Its text is cut anywhere, so it stays out of the block's padding. */
+        padding: 0;
+
+        & > :where([data-part='time']) {
+          align-items: flex-start;
+          /* The next column starts past the clip. */
+          column-gap: 100%;
+          display: flex;
+          flex-direction: column;
+          margin: 0;
+
+          & > :where(span, button) {
+            margin: 0;
+          }
+        }
+      }
+
+      /* Paper has no buttons to keep whole. */
+      @media screen {
+        /*
+         * The time is cut after a whole line, early enough for a button below
+         * it when two lines or more are left. Focus brings the rest.
+         */
+        &
+          :where(
+            [data-event-id]:not([data-pending], [data-reschedule-error])
+              [data-part='time']
+          )
+          > :where(span:first-child) {
+          --_ghost-scheduler-button: calc(
+            var(--ghost-space-inset-2xs) + var(--ghost-space-gap-xs) +
+              var(--ghost-control-size-sm-min)
+          );
+          /* Under the title. Text may end in the padding, a button above it. */
+          --_ghost-scheduler-room: calc(
+            100cqb - 1lh - 2 * var(--_ghost-scheduler-border, 1px) -
+              var(--ghost-space-inset-2xs)
+          );
+          --_ghost-scheduler-text: calc(
+            var(--_ghost-scheduler-room) - var(--_ghost-scheduler-button)
+          );
+
+          /* The last value is negative with two lines, and huge with fewer. */
+          max-block-size: round(
+            down,
+            max(
+              var(--_ghost-scheduler-text),
+              min(
+                var(--_ghost-scheduler-room),
+                999 * (2lh - var(--_ghost-scheduler-text))
+              )
+            ),
+            1lh
+          );
+          overflow: clip;
+          /* Ends the wait below. */
+          transition: none;
+
+          @media (pointer: coarse) {
+            --_ghost-scheduler-button: calc(
+              var(--ghost-space-inset-2xs) + var(--ghost-space-gap-xs) +
+                var(--ghost-control-touch-min)
+            );
+          }
+
+          /* No button without focus (below). */
+          @container ghost-scheduler-event (inline-size < 7.5rem) {
+            --_ghost-scheduler-button: 0px;
+          }
+        }
+
+        /* Nothing follows the time, so there is no button. */
+        & :where([data-part='time'] > span:only-child) {
+          --_ghost-scheduler-button: 0px;
+        }
+
+        & :where([data-part='row']:focus-within [data-part='time'] > span) {
+          max-block-size: 99rem;
+        }
+
+        /*
+         * A press moves focus into the row, and a text that opens or closes
+         * then would move the button. So the text keeps its length while the
+         * pointer is over a button, which it also is during a tap.
+         */
+        &
+          :where(
+            [data-part='row']:not(:focus-visible, :has(:focus-visible))
+              [data-part='time']:hover:has(> button:hover)
+              > span
+          ) {
+          transition: max-block-size 0s 99s;
+        }
+
+        &
+          :where([data-pending], [data-reschedule-error]):where(
+            :not(:focus-within)
+          )
+          > :where([data-part='event'])
+          > :where([data-part='event-details'])
+          > :where([data-part='time']) {
+          /* All of it, as no browser can say how much the lines need. */
+          block-size: 100%;
+
+          /*
+           * The two cancel out. The time never needs room to stay in the first
+           * column, so it is cut after the lines that fit, as text may be. The
+           * button after it still counts the room for both.
+           */
+          & > :where(span:first-child) {
+            margin-block-end: -99rem;
+          }
+
+          & > :where([data-part='event-status'] + *) {
+            margin-block-start: 99rem;
+          }
+        }
+      }
+    }
+
+    /* Narrower than Reschedule, which then shows with focus only. */
+    @container ghost-scheduler-event (height >= 4.5rem) and (inline-size < 7.5rem) {
+      &
+        :where([data-part='row']:not(:focus-within) [data-part='time'])
+        > :where(button) {
+        clip-path: inset(50%);
+        position: absolute;
+      }
+    }
+
+    /*
+     * Too short for one title line: the title is visually hidden instead of
+     * cut at the border (the row header still names the row), and focus
+     * shows it as a label above the block.
+     */
+    @container ghost-scheduler-event (height < 1.25rem) {
+      & :where([data-part='event']) > :where([data-part='title']) {
+        block-size: 1px;
+        clip-path: inset(50%);
+        inline-size: 1px;
+        position: absolute;
+      }
+
+      &
+        :where([data-part='row']:focus-within)
+        > :where([data-part='event'])
+        > :where([data-part='title']) {
+        background-color: var(--ghost-elevation-2-bg);
+        block-size: auto;
+        border: var(--ghost-border-hairline-width) solid
+          var(--ghost-border-default);
+        border-radius: var(--ghost-radius-sm);
+        box-shadow: var(--ghost-elevation-2-shadow);
+        clip-path: none;
+        inline-size: max-content;
+        inset-block-end: 100%;
+        inset-inline-start: 0;
+        max-inline-size: 100%;
+        padding: 0 var(--ghost-space-inset-xs);
+      }
+    }
+
+    & :where([data-part='overlaps']) {
+      color: var(--ghost-text-muted);
+    }
+
+    & :where([data-part='event-details'] > [data-part='overlaps']) {
+      color: inherit;
+    }
+
+    /*
+     * Forced colors drop fills and shadows, so blocks, the band and the
+     * marker lines are drawn with borders in system colors, and each keeps
+     * its own line style or width.
+     */
+    @media (forced-colors: active) {
+      &
+        :where(
+          [data-event-id] > [data-part='event'],
+          [data-part='item'][data-event-id]
+        ) {
+        border-color: CanvasText;
+      }
+
+      & :where([data-state='previewing']) > :where([data-part='event']) {
+        border-width: calc(var(--_ghost-scheduler-marker) + 1px);
+      }
+
+      & :where([data-selected]) > :where([data-part='event']) {
+        border-color: Highlight;
+      }
+
+      &
+        :where([data-part='timeline'] > [data-part='row']:focus-visible)
+        > :where([data-part='event']),
+      &
+        :where([data-part='timeline'], [data-part='agenda']):where(
+          :focus-visible
+        ) {
+        outline-color: Highlight;
+      }
+    }
+
+    /*
+     * Print: paper does not scroll, so the timeline and agenda print every
+     * hour and day, fills print without the reader turning on background
+     * graphics, the per-event buttons are hidden, and a block too short for
+     * its title prints the title above it. The theme print
+     * defaults already pick the light palette, drop shadows and hide the
+     * editor. The agenda flows in normal layout; long ranges print best
+     * there.
+     */
+    @media print {
+      &
+        :where(
+          [data-part='timeline'],
+          [data-part='agenda'],
+          [data-part='head']
+        ) {
+        max-block-size: none;
+        overflow: visible;
+        print-color-adjust: exact;
+      }
+
+      &
+        :where([data-part='time'], [data-part='item'])
+        > :where([data-part='reschedule-button'], [data-part='select-button']) {
+        display: none;
+      }
+
+      /*
+       * Paper has no focus, so a block too short for its title always
+       * prints the title as the label above it; the axis gives its time.
+       */
+      @container ghost-scheduler-event (height < 1.25rem) {
+        &
+          :where([data-part='row'][data-event-id])
+          > :where([data-part='event']) {
+          overflow: visible;
+        }
+
+        & :where([data-part='event']) > :where([data-part='title']) {
+          background-color: var(--ghost-elevation-2-bg);
+          block-size: auto;
+          border: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+          border-radius: var(--ghost-radius-sm);
+          clip-path: none;
+          inline-size: max-content;
+          inset-block-end: 100%;
+          inset-inline-start: 0;
+          max-inline-size: 100%;
+          padding: 0 var(--ghost-space-inset-xs);
+        }
+      }
+
+      /* A focus ring left over from the screen does not print. */
+      &
+        :where([data-part='timeline'] > [data-part='row']:focus-visible)
+        > :where([data-part='event']),
+      &
+        :where([data-part='timeline'], [data-part='agenda']):where(
+          :focus-visible
+        ) {
+        outline: none;
+      }
+    }
+  }
+
+  /*
+   * The Reschedule editor portals out of the root, so these rules start at
+   * the editor hook and apply when it lands in a theme scope (the theme host
+   * on <html> or <body>, or a `portalTo` target inside a scope). The dialog
+   * surface, fields, inputs and buttons come from their own recipes.
+   */
+  :where(
+    .ghost-theme [data-scheduler-part='editor'],
+    .ghost-themed-scope [data-scheduler-part='editor']
+  ) {
+    /* Fields fill the dialog; Save and Cancel follow at the inline end. */
+    & > :where(form) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-md) var(--ghost-space-gap-sm);
+      justify-content: flex-end;
+    }
+
+    &
+      > :where(form)
+      > :where(
+        :not([data-scheduler-part='save'], [data-scheduler-part='cancel'])
+      ) {
+      flex: 1 0 100%;
+      min-inline-size: 0;
+    }
+
+    /* The browser draws the arrow that the input recipe takes away. */
+    & > :where(form) :where(select) {
+      appearance: auto;
+    }
+
+    /* The outline look of Reschedule (above), so Save stands out. */
+    & > :where(form) > :where([data-scheduler-part='cancel']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-border)
+      );
+      --ghost-button-foreground: var(
+        --_ghost-accent-neutral,
+        var(--ghost-action-neutral-bg)
+      );
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    /* Tones through the alert's input properties, so import order is free. */
+    & > :where(form) > :where([data-scheduler-part='reschedule-error']) {
+      --ghost-inline-alert-background: var(--ghost-status-danger-bg);
+      --ghost-inline-alert-border-color: var(--ghost-status-danger-border);
+      --ghost-inline-alert-foreground: var(--ghost-status-danger-fg);
+    }
+
+    & > :where(form) > :where([data-scheduler-part='draft-overlaps']) {
+      --ghost-inline-alert-background: var(--ghost-status-info-bg);
+      --ghost-inline-alert-border-color: var(--ghost-status-info-border);
+      --ghost-inline-alert-foreground: var(--ghost-status-info-fg);
+    }
+  }
+}

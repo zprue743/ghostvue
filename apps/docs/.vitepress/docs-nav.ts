@@ -23,6 +23,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
       { text: 'Introduction', link: '/philosophy' },
       { text: 'Nuxt & auto-imports', link: '/auto-imports' },
       { text: 'Keyboard shortcuts', link: '/hotkeys' },
+      { text: 'Time axis', link: '/timeline' },
       { text: 'Rules on a server', link: '/tooling/core' },
       { text: 'ESLint plugin', link: '/tooling/eslint-plugin' },
       { text: 'Warnings in tests', link: '/tooling/diagnostics' },

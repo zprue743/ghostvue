@@ -15,16 +15,27 @@ import { expandExportTarget } from './published-contents.js'
  * `namedExports` lists tree-shakable non-component exports that carry their
  * own budget, measured like a component (`export { name } from '<package>'`),
  * so a regression in what a lone import pulls in is caught. A listed name the
- * entry no longer exports fails the check as a broken import.
+ * entry no longer exports fails the check as a broken import. `subpathExports`
+ * does the same for entries other than the main one.
  */
 export const BUNDLE_SIZE_PACKAGES = [
   { directory: 'shared', name: '@ghostvue/shared', components: false },
-  { directory: 'core', name: '@ghostvue/core', components: false },
+  {
+    directory: 'core',
+    name: '@ghostvue/core',
+    components: false,
+    // Only the zoned one may cost the time zone rules of the date library.
+    subpathExports: { timeline: ['createDateTimeline', 'createZonedTimeline'] },
+  },
   {
     directory: 'vue',
     name: '@ghostvue/vue',
     components: true,
-    namedExports: ['matchQueryExpression', 'resolveQueryPeriod'],
+    namedExports: [
+      'matchQueryExpression',
+      'resolveQueryPeriod',
+      'useGhostTimeline',
+    ],
   },
   { directory: 'themes', name: '@ghostvue/themes', components: true },
 ]
@@ -192,6 +203,16 @@ export async function collectFixtures(
             ? `import '${entry.specifier}'\n`
             : `export * from '${entry.specifier}'\n`,
       })
+    }
+
+    for (const [subpath, names] of Object.entries(pkg.subpathExports ?? {})) {
+      for (const name of names) {
+        fixtures.push({
+          id: `${pkg.name}/${subpath}:${name}`,
+          group: 'component',
+          source: `export { ${name} } from '${pkg.name}/${subpath}'\n`,
+        })
+      }
     }
 
     if (!pkg.components) continue

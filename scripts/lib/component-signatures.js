@@ -43,7 +43,7 @@ const HEADER = `# GhostVue component signatures
 - \`styles\` is a stylesheet to load after \`default.css\`, which does not contain it.
 - \`requires\` is a component that has to be around this one.
 - A template ref offers \`element\`, \`focus()\` and \`blur()\`, unless \`exposed\` lists something else.
-- Each family ends with an example and its id. It leaves out the script, classes and repeated siblings. /llms.txt lists the guides, and /llms-full.txt holds the whole examples.`
+- Each family ends with an example and its id. It leaves out the script, classes, icon shapes and repeated siblings. /llms.txt lists the guides, and /llms-full.txt holds the whole examples.`
 
 /**
  * The catalog the MCP server reads from its bundle, read from the sources.
@@ -196,8 +196,8 @@ function componentLines(component, headless) {
 /**
  * The source of a template element as a short example. It loses what doesn't
  * help to use the component: comments, classes of a stylesheet that isn't
- * shown, further siblings of the same component, and the indentation it had in
- * the file. A sibling with `v-for` or a condition stays, because it is seldom
+ * shown, IDs for tests, what an icon draws, further siblings of the same
+ * component, and the indentation it had in the file. A sibling with `v-for` or a condition stays, because it is seldom
  * a repetition: one row can be a spacer and the next the data.
  *
  * @param {ElementNode} element
@@ -221,7 +221,9 @@ function shortSource(element) {
       const isStructural = node.props.some(({ name }) =>
         ['if', 'else-if', 'else', 'for'].includes(name),
       )
-      if (node.tag.startsWith('Ghost') && seen.has(node.tag) && !isStructural) {
+      const isRepeated =
+        node.tag.startsWith('Ghost') && seen.has(node.tag) && !isStructural
+      if (isRepeated || parent.tag === 'svg') {
         cut(node)
         continue
       }
@@ -239,7 +241,7 @@ function shortSource(element) {
   }
   const indentation = ' '.repeat(start.column - 1)
   return (kept + source.slice(position))
-    .replace(/\s+class="[^"]*"/gu, '')
+    .replace(/\s+(?:class|data-testid)="[^"]*"/gu, '')
     .split('\n')
     .filter((line) => line.trim() !== '')
     .map((line) =>
@@ -384,7 +386,9 @@ export async function renderComponentSignatures(repositoryRoot) {
         })
         const styles = catalog.stylesheets.recipes.filter(
           (recipe) =>
-            recipe.family === place.family && !recipe.includedInDefault,
+            recipe.family === place.family &&
+            !recipe.includedInDefault &&
+            recipe.partOf === undefined,
         )
         const usage = await smallestUsage(
           repositoryRoot,

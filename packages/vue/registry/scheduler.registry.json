@@ -11,8 +11,14 @@
   },
   "vueBarrel": [
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
+    "export { default as GhostSchedulerRoot } from './GhostSchedulerRoot.vue'",
+    "export { default as GhostSchedulerTimeline } from './GhostSchedulerTimeline.vue'",
+    "export { default as GhostSchedulerDays } from './GhostSchedulerDays.vue'",
+    "export { default as GhostSchedulerAgenda } from './GhostSchedulerAgenda.vue'",
+    "export { default as GhostSchedulerEditor } from './GhostSchedulerEditor.vue'",
+    "export { useGhostScheduler } from './use-ghost-scheduler'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
-    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerAllDayEvent,\n  SchedulerAllDayEventSlotProps,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerAgendaSlots,\n  GhostSchedulerDaysSlots,\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerRootProps,\n  GhostSchedulerRootSlots,\n  GhostSchedulerSlots,\n  GhostSchedulerTimelineSlots,\n  SchedulerAllDayEvent,\n  SchedulerAllDayEventSlotProps,\n  SchedulerChange,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFeature,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerResourceSlotProps,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n  UseGhostSchedulerReturn,\n} from './ghost-scheduler'"
   ],
   "examples": [
     {
@@ -91,6 +97,24 @@
       "id": "scheduler/weekly-series",
       "title": "Weekly appointments",
       "description": "The page makes one event for each week, at the same local time before and after the clocks change. Moving one opens the page's own dialog: only this one, this and the following, or all of them. Cancel there and the editor keeps its times, with nothing announced.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/own-layout",
+      "title": "Your own layout from parts",
+      "description": "A booking desk puts its view switch, one of three views and its own panel inside one GhostSchedulerRoot. The panel lists the bookings to confirm with useGhostScheduler(), moves the focus to a booking and opens the editor for it.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/own-editor",
+      "title": "Your own editor",
+      "description": "A clinic moves a visit by choosing one of the free times. The built-in editor is left out, and the page's dialog is open while the scheduler wants an editor. A time that the server refuses keeps the dialog open with the reason.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/only-agenda",
+      "title": "Only the agenda",
+      "description": "A volunteer's shifts as a list for a phone: GhostSchedulerRoot with GhostSchedulerAgenda, without the timeline and the editor in the page's code, and with only the theme files of that view.",
       "layer": "themed"
     }
   ]

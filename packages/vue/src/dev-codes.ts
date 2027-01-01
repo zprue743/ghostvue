@@ -1664,6 +1664,21 @@ export const ghostCodes = {
       'requestChange of GhostGantt accepted "{action}", but the tasks have the same values as before, so the chart went back to them. Update the data before you return the outcome.',
     relatedDocs: './components/gantt.md#changes',
   },
+  // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
+  GHOST320: {
+    level: 'warn',
+    title: 'Two views in one GhostSchedulerRoot',
+    message:
+      'GhostSchedulerRoot shows its first view, "{first}", and leaves out "{second}", because the focus, the keys and the messages belong to one view at a time. Render one of them, or give each its own root.',
+    relatedDocs: './components/scheduler.md#parts',
+  },
+  GHOST321: {
+    level: 'warn',
+    title: 'Nothing edits an event of GhostSchedulerRoot',
+    message:
+      'Reschedule did nothing, because GhostSchedulerRoot has no GhostSchedulerEditor and nothing read `editing`. Add the editor, or show your own form while `editing` of `useGhostScheduler()` has an ID.',
+    relatedDocs: './components/scheduler.md#own-editor',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1807,6 +1822,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // Parts (docs/components/gantt-spec.md#gantt-0-12-parts). The first range is full.
   { component: 'GhostGantt', first: 'GHOST310', last: 'GHOST319' },
+  // (docs/components/scheduler-spec.md#scheduler-0-12-parts).
+  {
+    component: 'Parts of GhostScheduler',
+    first: 'GHOST320',
+    last: 'GHOST329',
+  },
 ]
 
 /**

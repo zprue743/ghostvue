@@ -1,0 +1,194 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostSchedulerEditor",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The built-in editor of a GhostSchedulerRoot: a modal dialog with the date and time of an event, and with its length and resource where they can change. It opens when a view or openReschedule starts editing. Leave it out to show a form of your own with useGhostScheduler().",
+  "summary": "Built-in dialog that reschedules an event by keyboard or pointer.",
+  "relations": {
+    "family": "scheduler",
+    "root": "GhostScheduler"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSchedulerRoot"
+        ],
+        "required": true,
+        "description": "Events, range, time zone and everything else the parts share."
+      }
+    ],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST123"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "occurrence-option",
+        "description": "Label of an occurrence radio."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element inside the dialog."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-scheduler-part",
+        "values": [
+          "editor",
+          "date-field",
+          "time-field",
+          "occurrence-field",
+          "duration-field",
+          "resource-field",
+          "ends-at",
+          "draft-overlaps",
+          "draft-outside-range",
+          "reschedule-error",
+          "save",
+          "cancel"
+        ],
+        "description": "On the dialog and on the roots of the field, alert and other reused parts in it, which keep their own data-part."
+      },
+      {
+        "name": "data-scheduler-editor",
+        "values": [],
+        "description": "On the dialog: an ID that ties it to its root, because it is teleported."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Tab": "Moves between the fields and the buttons, and wraps.",
+      "Shift+Tab": "The same order backward.",
+      "ArrowDown": "In the occurrence group, the next occurrence.",
+      "ArrowUp": "In the occurrence group, the previous occurrence.",
+      "Enter": "In Start time, Duration in minutes, the Date input with its calendar closed, or the occurrence group, commits the field and saves. On a button, activates it.",
+      "Escape": "An open date picker closes first; otherwise Cancel while editing and Close while a request is outstanding, with focus back on the event."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby",
+      "aria-describedby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › keyboard-only reschedule: the team calendar accepts an overlapping move and focus follows the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › Enter and F2 open Reschedule on editable rows; Escape cancels and returns focus to the row",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › room booking rejects an overlapping move: the editor keeps the draft and focus, and Close leaves the request outstanding",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/scheduler-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation."
+  }
+}

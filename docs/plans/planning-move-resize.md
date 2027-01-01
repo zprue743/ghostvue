@@ -176,7 +176,7 @@ the scheduler.
 | 4    | Release                   | `requestReschedule` once with original 9:00–10:00 and proposed 11:00–12:00. The row shows 9:00 AM and `data-pending` | Workshop's row                    | None                                                              |
 | 5    | The app accepts           | None                                                                                                                 | Workshop's row, followed by ID    | "Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review." |
 
-Code: `onRowPointerDown` and `finishDrag` in `use-scheduler-controller.ts`.
+Code: `onRowPointerDown` and `finishDrag` in `use-scheduler-drag.ts`.
 Tests: browser "pointer drag: snapped preview with overlaps, focus on
 activation, one request on release, click only focuses"; unit "previews a
 snapped move with its overlaps, focuses the row on activation, and requests
@@ -198,7 +198,7 @@ another](/specs/scheduler#scheduler-traces).
 | Touch swipe before 500 ms; hold; second touch             | None and scroll; drag active; canceled                                      | Unchanged; the row on activation                       | None                                                       |
 
 Code: `endStaleDrag`, which runs on every update and again in `finishDrag`,
-and the update watcher in `use-scheduler-controller.ts`. Tests: browser
+and the update watcher, both in `use-scheduler-drag.ts`. Tests: browser
 "Escape, lost capture, window blur and a hidden page cancel without a request
 and stop auto-scroll", "external updates during a drag: time change, title
 change, reorder and removal", "edge auto-scroll: the timeline scrolls and the

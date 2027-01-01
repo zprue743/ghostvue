@@ -197,7 +197,7 @@ it('has no recipe that selects by the style attribute', () => {
  */
 it('finds the status of a Scheduler event without :has()', () => {
   const recipe = readFileSync(
-    resolve(process.cwd(), 'packages/themes/src/ghost-scheduler.css'),
+    resolve(process.cwd(), 'packages/themes/src/ghost-scheduler-base.css'),
     'utf8',
   )
   expect(recipe).toContain("[data-part='event-status']")
