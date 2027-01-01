@@ -2935,10 +2935,13 @@ export interface GanttPlannedTask {
   /** The earliest and the latest dates that the links and limits allow. */
   readonly early: GanttScheduledDates
   readonly late: GanttScheduledDates
-  /** Working days it can slip before the plan ends later or a limit breaks. Negative when it is late. */
-  readonly totalFloat: number
-  /** Working days it can slip before another task has to move. Never negative. */
-  readonly freeFloat: number
+  /**
+   * Working days it can slip before the plan ends later or a limit breaks. Negative when it is late.
+   * `null` in a circle, or when its calendar has no working day.
+   */
+  readonly totalFloat: number | null
+  /** Working days it can slip before another task has to move. Never negative. `null` as above. */
+  readonly freeFloat: number | null
   readonly critical: boolean
   /** Working days after its deadline, 0 when it keeps it or has none. */
   readonly daysLate: number
@@ -2964,6 +2967,8 @@ export type GanttPlanConflict =
     }
   /** The task is outside one of its own limits. */
   | { readonly kind: 'constraint'; readonly taskId: GanttTaskId }
+  /** Its calendar has no working day near its dates. */
+  | { readonly kind: 'calendar'; readonly taskId: GanttTaskId }
 ```
 
 `GanttPlanProblem` gets `cycle?: readonly GanttTaskId[]`, the tasks of the circle in order.
@@ -2979,11 +2984,12 @@ export type GanttPlanConflict =
 - **Manual tasks** stay where they are. What comes after them counts with their dates.
 - **Gaps.** `keep` uses free time between tasks first: a successor moves only when its link would break, and nothing ever moves
   earlier. `close` also pulls a successor back to the first date that its links and limits allow. In both, a task that nothing comes before stays where it is.
-- **Late dates** count back from the plan's finish, and from a task's own deadline or latest date when that is earlier. Without limits and deadlines
-  `totalFloat` equals `findGanttSlack`.
+- **Late dates** count back from the plan's finish, and from a task's own deadline or latest date when that is earlier. `totalFloat` equals
+  `findGanttSlack` for a plan without limits, deadlines, manual tasks and calendars of single tasks, [where that count is exact](#gantt-additions-0-10-functions). `findGanttSlack` knows only the calendar of the project.
 - **Parents** span the tasks below them. Their own dates, `manual` and `constraints` are ignored. A parent is critical when a task below it is, and has the smallest float of them. Its
   `deadline` counts.
-- **Circles** don't stop the rest. Their tasks keep their dates and have no float.
+- **Circles** don't stop the rest. Their tasks keep their dates, and their float is `null`.
+- **A calendar without working days,** such as `workdays: []`, never blocks the plan. The search ends after 3,660 days, as in 0.10.0. The task then keeps its dates like a manual one, its float is `null`, and it is a conflict of the kind `calendar`. No working day is made up for it.
 - **Progress** changes nothing: finished work can still move. The application rejects that if it is wrong.
 - **Pure and complete.** The input is never changed. The same call on a server gives the same plan. The three functions of 0.10.0 stay as they are.
 
@@ -2991,17 +2997,18 @@ export type GanttPlanConflict =
 
 Each one is a test. All dates are in June 2027, and links are `finish-to-start`.
 
-| Case                      | Plan                                                                                                                   | Change                                                 | Result                                                                                                                        |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Free time first           | Every day is worked. Design ends June 3, Build is June 10 to 11.                                                       | Design ends June 5. Then June 10.                      | Nothing else moves. Then Build moves to June 11 to 12, because of the link from Design.                                       |
-| The same, `gaps: 'close'` | The same                                                                                                               | Design ends June 5.                                    | Build moves to June 6 to 7.                                                                                                   |
-| A booked date             | Every day is worked. Build is followed by Inspection, a milestone that must be on June 11, and by Docs, June 11 to 12. | Build ends June 11.                                    | Inspection stays and its link is a conflict, `allowed` June 12. Docs moves to June 12 to 13.                                  |
-| A day off                 | Monday to Friday, June 7 is a holiday. Paint has 2 working days.                                                       | Paint starts Friday, June 4.                           | Paint is June 4 to 8. Its successor starts June 9 at the earliest.                                                            |
-| A circle                  | Design, Build, Review, and back to Design. Docs is not linked.                                                         | Any                                                    | The three links are problems with `cycle: ['design', 'build', 'review']`. Docs has float.                                     |
-| The calendar changes      | Every day is worked. Build has `duration: 2`, June 10 to 11, and Review is June 12.                                    | June 11 becomes a day off, then the plan is replanned. | Build is June 10 to 12, and Review starts June 13.                                                                            |
-| A limit on a day off      | Monday to Friday, June 7 is a holiday. Paint has 2 working days and must start on June 7.                              | Any                                                    | Paint is June 4 to 8, and its limit is a conflict. With only "start no later than June 7" it is the same, without a conflict. |
-| Nobody replanned          | Design is June 1 to 4, Build June 3 to 4 and may not start before June 8.                                              | None, `changed: []`                                    | Nothing moves. The link and the limit of Build are both conflicts.                                                            |
-| A deadline                | The [cascade of 0.10.0](#gantt-additions-0-10-traces), with a deadline of June 14 for Launch.                          | Design ends June 7.                                    | Four tasks move. Launch is June 15, one working day late, and Design, Build, Review and Launch have a total float of −1.      |
+| Case                      | Plan                                                                                                                                               | Change                                                 | Result                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Free time first           | Every day is worked. Design ends June 3, Build is June 10 to 11.                                                                                   | Design ends June 5. Then June 10.                      | Nothing else moves. Then Build moves to June 11 to 12, because of the link from Design.                                       |
+| The same, `gaps: 'close'` | The same                                                                                                                                           | Design ends June 5.                                    | Build moves to June 6 to 7.                                                                                                   |
+| A booked date             | Every day is worked. Build is followed by Inspection, a milestone that must be on June 11, and by Docs, June 11 to 12.                             | Build ends June 11.                                    | Inspection stays and its link is a conflict, `allowed` June 12. Docs moves to June 12 to 13.                                  |
+| A day off                 | Monday to Friday, June 7 is a holiday. Paint has 2 working days.                                                                                   | Paint starts Friday, June 4.                           | Paint is June 4 to 8. Its successor starts June 9 at the earliest.                                                            |
+| A circle                  | Design, Build, Review, and back to Design. Docs is not linked.                                                                                     | Any                                                    | The three links are problems with `cycle: ['design', 'build', 'review']`. Docs has float.                                     |
+| The calendar changes      | Every day is worked. Build has `duration: 2`, June 10 to 11, and Review is June 12.                                                                | June 11 becomes a day off, then the plan is replanned. | Build is June 10 to 12, and Review starts June 13.                                                                            |
+| A limit on a day off      | Monday to Friday, June 7 is a holiday. Paint has 2 working days and must start on June 7.                                                          | Any                                                    | Paint is June 4 to 8, and its limit is a conflict. With only "start no later than June 7" it is the same, without a conflict. |
+| Nobody replanned          | Design is June 1 to 4, Build June 3 to 4 and may not start before June 8.                                                                          | None, `changed: []`                                    | Nothing moves. The link and the limit of Build are both conflicts.                                                            |
+| No working day            | Paint has 2 working days, June 4 to 5, and a calendar with `workdays: []`. Its successor Clean is June 6, in a calendar where every day is worked. | Any                                                    | Both stay. Paint is a conflict of the kind `calendar` and has no float.                                                       |
+| A deadline                | The [cascade of 0.10.0](#gantt-additions-0-10-traces), with a deadline of June 14 for Launch.                                                      | Design ends June 7.                                    | Four tasks move. Launch is June 15, one working day late, and Design, Build, Review and Launch have a total float of −1.      |
 
 ### Planning on the chart {#gantt-0-12-planning}
 
