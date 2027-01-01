@@ -16,6 +16,7 @@ export const extraPackages: Readonly<Record<string, readonly string[]>> = {
   'gantt/draw-links': ['@ghostvue/core'],
   'gantt/resources': ['@ghostvue/core'],
   'gantt/working-days': ['@internationalized/date'],
+  'timeline/ten-years': ['@ghostvue/core', '@internationalized/date'],
 }
 
 /** Props of an example that a reader changed in its playground. */
