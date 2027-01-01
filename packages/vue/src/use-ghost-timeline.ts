@@ -55,7 +55,8 @@ interface Anchor {
  * move: with reduced motion, a motion intensity of 0, or without a theme.
  *
  * Only a real property resolves the `calc()` in the duration, hence the
- * element that never gets painted.
+ * element that never gets painted. Without the variables the whole value is
+ * invalid, and the duration is 0.
  */
 function readSpring(
   element: HTMLElement,
@@ -63,7 +64,7 @@ function readSpring(
   if (prefersReducedMotion() || typeof KeyframeEffect !== 'function') return
   const probe = element.appendChild(document.createElement('i'))
   probe.style.transition =
-    'none var(--ghost-motion-spring-gentle-duration, 0s) var(--ghost-motion-spring-gentle, ease)'
+    'none var(--ghost-motion-spring-gentle-duration) var(--ghost-motion-spring-gentle)'
   const style = getComputedStyle(probe)
   const duration = parseFloat(style.transitionDuration) * 1000
   const easing = style.transitionTimingFunction
