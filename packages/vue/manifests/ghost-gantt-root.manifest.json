@@ -58,6 +58,13 @@
       "deprecated": false
     },
     {
+      "name": "defaultZoom",
+      "type": "number",
+      "required": false,
+      "description": "First width of a day in pixels when `zoom` is omitted.",
+      "deprecated": false
+    },
+    {
       "name": "dependencies",
       "type": "readonly GanttDependency[]",
       "default": "[]",
@@ -113,10 +120,26 @@
       "deprecated": false
     },
     {
+      "name": "maxZoom",
+      "type": "number",
+      "default": 120,
+      "required": false,
+      "description": "The largest width of a day that a zoom can reach.",
+      "deprecated": false
+    },
+    {
       "name": "messages",
       "type": "Partial<GanttMessages>",
       "required": false,
       "description": "Overrides for labels, descriptions, and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "minZoom",
+      "type": "number",
+      "default": 0.2,
+      "required": false,
+      "description": "The smallest width of a day that a zoom can reach.",
       "deprecated": false
     },
     {
@@ -230,6 +253,21 @@
       "required": false,
       "description": "Optional today marker. Never computed with `new Date()`.",
       "deprecated": false
+    },
+    {
+      "name": "zoom",
+      "type": "number",
+      "required": false,
+      "description": "Controlled width of a day in pixels (`v-model:zoom`). The units of the header\nfollow from it. Without it `timeScale` decides until somebody zooms.",
+      "deprecated": false
+    },
+    {
+      "name": "zoomable",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "`false` leaves the wheel, two fingers and the `Alt` keys to the browser. `zoom`\nand the exposed methods still work.",
+      "deprecated": false
     }
   ],
   "models": [
@@ -250,6 +288,12 @@
       "event": "update:split",
       "type": "number",
       "description": "Width of the table in percent. Emits at each step of a drag and for each key. A canceled drag emits the width it started with."
+    },
+    {
+      "prop": "zoom",
+      "event": "update:zoom",
+      "type": "number",
+      "description": "Width of a day in pixels, and undefined while CSS sets it. Emits the final width once when a key, a button or zoomToFit starts to move, and at most once in a frame for the wheel and two fingers."
     }
   ],
   "events": [
@@ -290,6 +334,30 @@
       "kind": "method",
       "type": "(action: GanttChangeAction, changes: readonly GanttChange[]) => Promise<GanttOutcome>",
       "description": "Sends changes of your own controls through `requestChange`, as one request. They\nare shown at once, and the outcome is announced. Resolves with the outcome, once\nthe chart shows it. `canceled` while another change waits for its answer."
+    },
+    {
+      "name": "scrollToDate",
+      "kind": "method",
+      "type": "(date: CalendarDate) => void",
+      "description": "Scrolls a date to the middle of the timeline."
+    },
+    {
+      "name": "zoomIn",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Makes a day wider by half. The date in the middle stays."
+    },
+    {
+      "name": "zoomOut",
+      "kind": "method",
+      "type": "() => void",
+      "description": "The way back from `zoomIn`."
+    },
+    {
+      "name": "zoomToFit",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Shows all tasks, or the whole `range` when that is shorter."
     }
   ],
   "host": {
@@ -370,7 +438,7 @@
     "cssProperties": [
       {
         "name": "--ghost-gantt-day-width",
-        "description": "Set by your stylesheet: the width of one day column."
+        "description": "Set by your stylesheet: the width of one day column until someone zooms."
       },
       {
         "name": "--ghost-gantt-row-height",
@@ -402,7 +470,7 @@
           "month",
           "quarter"
         ],
-        "description": "On the root: the timeScale. A stylesheet picks its day width by it."
+        "description": "On the root: the timeScale. A stylesheet picks its day width by it. A zoom does not change it; see data-gantt-unit."
       },
       {
         "name": "data-gantt-split",

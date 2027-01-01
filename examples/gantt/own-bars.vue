@@ -158,8 +158,12 @@ const RolloutSteps = defineComponent(() => {
   position: absolute;
 }
 
-/* The fill grows with the share, and the label says the number. */
+/*
+ * The fill grows with the share, and the label says the number. Zoomed out, a step can
+ * be narrower than its label, which then wraps out of sight as a whole.
+ */
 .rollout :deep(.rollout__step) {
+  align-content: start;
   align-items: end;
   background: linear-gradient(
     to top,
@@ -171,9 +175,16 @@ const RolloutSteps = defineComponent(() => {
   box-sizing: border-box;
   color: var(--ghost-text-default);
   display: flex;
+  flex-wrap: wrap;
   font-size: var(--ghost-type-size-xs);
   inset-block: 0;
-  padding: 0.125rem 0.25rem;
+  overflow: clip;
+  padding-inline: 0.25rem;
   position: absolute;
+}
+
+.rollout :deep(.rollout__step)::before {
+  block-size: calc(100% - 0.125rem);
+  content: '';
 }
 </style>

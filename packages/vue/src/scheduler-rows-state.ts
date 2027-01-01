@@ -25,7 +25,7 @@ import type {
   ResourceNode,
   RowBand,
 } from './scheduler-rows'
-import type { TimelineAxis } from './use-ghost-timeline'
+import type { ChartTimeline } from './use-ghost-timeline'
 import type { SchedulerRowsDetails } from './use-scheduler-rows-details'
 import type { SchedulerRowsFocus } from './use-scheduler-rows-focus'
 import type { SchedulerView } from './use-scheduler-view'
@@ -66,7 +66,7 @@ export interface RowSizes {
 
 export interface SchedulerRowsState {
   readonly timeline: ComputedRef<Timeline<ZonedDateTime>>
-  readonly axis: TimelineAxis<ZonedDateTime>
+  readonly axis: ChartTimeline<ZonedDateTime>
   /** The width of a day where events begin to cover whole days. */
   readonly wholeDays: ComputedRef<boolean>
   readonly models: ComputedRef<readonly RowModel[]>

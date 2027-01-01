@@ -70,9 +70,29 @@
       {
         "name": "--ghost-gantt-days",
         "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
+      },
+      {
+        "name": "--ghost-gantt-day-width",
+        "description": "Set on the timeline after a zoom, for stylesheets that multiply by it. Not with the Gantt recipe, which places by shares of the range."
       }
     ],
     "attributes": [
+      {
+        "name": "data-gantt-unit",
+        "values": [
+          "day",
+          "week",
+          "month",
+          "quarter",
+          "year"
+        ],
+        "description": "On the timeline: what the lower labels count. It follows a zoom, which data-time-scale does not."
+      },
+      {
+        "name": "data-gantt-drag",
+        "values": [],
+        "description": "Present on the timeline while a day is wide enough to drag bars, at least 6px."
+      },
       {
         "name": "data-gantt-link-handles",
         "values": [],
@@ -81,12 +101,25 @@
       {
         "name": "data-gantt-month",
         "values": [],
-        "description": "Present on the upper labels in the timeline header: months, or years in the month and quarter scales."
+        "description": "Present on the upper labels in the timeline header: months, or years while the lower labels are months or quarters."
       },
       {
         "name": "data-gantt-day",
         "values": [],
-        "description": "Present on the lower labels in the timeline header: days, or the start of each week, months or quarters."
+        "description": "Present on the lower labels in the timeline header: days, or the start of each week, months, quarters or years. Only those near the visible days are in the page."
+      },
+      {
+        "name": "data-gantt-label",
+        "values": [],
+        "description": "Present on the text in a header label, so that a stylesheet can keep it in view while its month or year goes by."
+      },
+      {
+        "name": "data-gantt-fade",
+        "values": [
+          "month",
+          "day"
+        ],
+        "description": "On a copy of the upper or the lower labels for the moment in which a zoom changes their unit. It goes when its animations end, or at once without any."
       }
     ]
   },

@@ -88,7 +88,7 @@ export function useGhostSchedulerRows(
   })
   const { zoom } = options
   const isZoomable = () => toValue(options.zoomable) !== false
-  const axis = useTimelineAxis(
+  const { timeline: axis } = useTimelineAxis(
     {
       timeline,
       scroller: surface,

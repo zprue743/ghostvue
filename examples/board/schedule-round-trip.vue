@@ -439,6 +439,7 @@ function teammateReordersSchedule(): void {
         :tasks="shownTasks"
         :range="range"
         :today="today"
+        :zoomable="false"
       >
         <template #empty>No tasks match this filter.</template>
       </GhostGantt>

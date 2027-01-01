@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 
 /*
  * A GhostGantt has two sides in one scrolling view: the treegrid, and the
@@ -38,3 +38,23 @@ export const ganttBar = (
   title: string,
   part = 'bar',
 ): Locator => ganttLane(treegrid, title).locator(`[data-part="${part}"]`)
+
+/**
+ * Waits for the end of a zoom: a day is as wide as it will be, and the labels of the
+ * old units are gone. Also after another time scale, which ends at a width from CSS.
+ */
+export async function ganttSettled(treegrid: Locator): Promise<void> {
+  const header = ganttView(treegrid).locator('[data-part="header"]')
+  await expect(async () => {
+    const before = await ganttPlot(treegrid).boundingBox()
+    await treegrid.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        }),
+    )
+    const after = await ganttPlot(treegrid).boundingBox()
+    expect(after?.width).toBe(before?.width)
+    await expect(header.locator('[data-gantt-fade]')).toHaveCount(0)
+  }).toPass()
+}

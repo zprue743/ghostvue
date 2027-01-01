@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gantt zoom fixture</title>
+  </head>
+  <body class="ghost-theme">
+    <div id="app"></div>
+    <!-- Test-only page; see tests/e2e/gantt-zoom.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      // Keeps the shared-chunk split of the other pages; see
+      // calendar-focus.html.
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/recipes/gantt.css'
+      import GanttZoomFixture from './src/GanttZoomFixture.vue'
+
+      createApp(GanttZoomFixture).mount('#app')
+    </script>
+  </body>
+</html>

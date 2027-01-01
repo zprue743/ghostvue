@@ -2598,7 +2598,7 @@ the three size variables stay.
 ## 0.12.0 additions: planning, table and parts (approved) {#gantt-additions-0-12}
 
 > [!IMPORTANT]
-> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Nothing is built yet. Where this section differs from the [non-goals](#non-goals),
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Built so far: the [parts](#gantt-0-12-parts) with the divider, `requestChange` and `features`, and the [zoom](#gantt-0-12-day-width). Where this section differs from the [non-goals](#non-goals),
 > [D1, D2, D8](#gantt-decisions), [D9, D10, D12](#gantt-additions-decisions), [D14, D15, D18](#gantt-additions-0-10-decisions) or the text
 > before it, this section applies. Each part ships as its own change.
 
@@ -3571,11 +3571,13 @@ Limits, compressed. A build that needs more stops and asks.
 
 | Import                                                    | Limit  | Import                   | Limit   |
 | --------------------------------------------------------- | ------ | ------------------------ | ------- |
-| `GhostGantt` (48.5 kB today), with divider, zoom, tooltip | 58 kB  | `useGhostGanttClipboard` | +3 kB   |
+| `GhostGantt` (48.5 kB today), with divider, zoom, tooltip | 63 kB  | `useGhostGanttClipboard` | +3 kB   |
 | `useGhostGanttTable` with the date columns                | +12 kB | `useGhostGanttMenu`      | +10 kB  |
 | `useGhostGanttPlanning` with the rules                    | +9 kB  | `useGhostGanttHistory`   | +2.5 kB |
 | `useGhostGanttStructure`                                  | +5 kB  | `GhostGanttWorkload`     | +6 kB   |
 | `planGantt` alone                                         | 5 kB   | `formatGanttCsv` alone   | 2 kB    |
+
+`GhostGantt` was 58 kB in the approved text. The zoom needs 4.3 kB, more than estimated, and leaving it out of a chart would be one more thing to choose. About half of the 63 kB is the editor for dates with its calendar, which can become a part that an application leaves out.
 
 ### Compatibility {#gantt-0-12-compatibility}
 
@@ -3587,7 +3589,7 @@ What changes for an application that only updates. Each line gets a row on the u
 - **Zoom by `Ctrl` or `Cmd` with the wheel, two fingers and `Alt` with `+`, `-` and `0`** works on every chart. On a phone two fingers on the chart no longer zoom the page. `:zoomable="false"` turns it off.
 - **`edit-request` and `startDependency` are deprecated** and keep working.
 - **Dragging depends on the width of a day,** at least 6px, and no longer on the name of the scale. The recipe's widths give the same answer as today.
-- **`GhostGantt` grows by up to 9.5 kB, and `gantt.css` by up to 1.5 kB.**
+- **`GhostGantt` grows by up to 14.5 kB, and `gantt.css` by up to 1.5 kB.**
 - **Everything else is added.** Props, events, slots, messages, hooks and functions of 0.11.0 stay. New parts and composables start as beta in 0.12.0 and become stable with the chart.
 
 **Build order.** The shared axis, the rules in core, and the parts with the divider come first and do not wait for each other. Then the chart moves to the shared axis. Then planning, the table and the look, then structure with clipboard and menu, then undo and people, and CSV and print last.

@@ -66,6 +66,11 @@ const props = withDefaults(
     timeScale: 'day',
     split: undefined,
     defaultSplit: undefined,
+    zoom: undefined,
+    defaultZoom: undefined,
+    minZoom: 0.2,
+    maxZoom: 120,
+    zoomable: true,
     isNonWorkingDay: undefined,
     calendars: () => [],
     resources: () => [],
@@ -118,6 +123,14 @@ const gantt = useGanttController({
   linkHandles: () => props.linkHandles,
   range: () => props.range,
   timeScale: () => props.timeScale,
+  zoom: () => props.zoom,
+  defaultZoom: () => props.defaultZoom,
+  minZoom: () => props.minZoom,
+  maxZoom: () => props.maxZoom,
+  zoomable: () => props.zoomable,
+  onUpdateZoom: (zoom) => {
+    emit('update:zoom', zoom)
+  },
   onNonWorkingDayError: (error) => {
     if (process.env.NODE_ENV === 'production') return
     warnOnce('non-working-day', () => {
@@ -337,6 +350,10 @@ defineExpose<GanttExposed>({
   focusTask: gantt.focusTask,
   announce: gantt.announce,
   request: (action, changes) => gantt.requests.request(action, changes),
+  zoomIn: gantt.axis.timeline.zoomIn,
+  zoomOut: gantt.axis.timeline.zoomOut,
+  zoomToFit: gantt.axis.zoomToFit,
+  scrollToDate: gantt.axis.timeline.scrollTo,
 })
 </script>
 

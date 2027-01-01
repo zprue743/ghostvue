@@ -39,15 +39,15 @@
     "parts": [
       {
         "name": "grid",
-        "description": "In the plot, under everything else: non-working days, lines of units and the today marker. It has no per-day elements; draw the lines of days as a background."
+        "description": "In the plot, under everything else: non-working days, lines of units and the today marker. In the day scale it has no per-day elements until someone zooms; draw those lines as a background."
       },
       {
         "name": "non-working",
-        "description": "In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events."
+        "description": "While a day is at least 6px wide: one element for each run of days near the view that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events."
       },
       {
         "name": "unit-line",
-        "description": "In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat."
+        "description": "One line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale until someone zooms, because a stylesheet can repeat the lines of days."
       },
       {
         "name": "today",
