@@ -2886,7 +2886,7 @@ export function setGanttTask(
   tells them apart.
 - **Nothing changed, nothing requested.** A value equal to the old one calls nothing.
 - **With planning, every request is planned first,** except `undo` and `redo`. A deleted or moved task can change the dates of its parents, and those changes are in the same request.
-- **New IDs** come from `createId` of the feature. By default it is `crypto.randomUUID()`, and where that is missing, as on a page without HTTPS, an ID from `crypto.getRandomValues()`. An application whose server gives
+- **New IDs** come from `createId` of the feature. By default it is `crypto.randomUUID()`, and where that is missing, as on a page without HTTPS, an ID from `crypto.getRandomValues()`. An own `createId` must give IDs that are unique across tasks and links, because `ids` is one map for both. An application whose server gives
   the IDs returns `ids`. Focus, selection, open parents and every step for undo and redo then use the saved ones. That also holds for an undo that brings a deleted task back under another ID.
 - **Equal** means: text, numbers and booleans by value, dates by date, schedules and limits by their fields, and a field that is missing like one that is `null`. Assignments of a task are compared without their order, and `meta` by its content, for plain objects and
   arrays. Objects are never compared by identity, because data that is loaded again is new objects.
@@ -2973,7 +2973,7 @@ export type GanttPlanConflict =
   keeps all of them, and keeps its number of working days.
 - **A limit wins over a link.** When a link asks for a later date than `startNoLaterThan` or `finishNoLaterThan` allows, the task goes to the last date
   the limit allows and the link is a conflict. So a booked inspection stays booked.
-- **A limit on a day off** counts as the nearest working day inside it: an earliest date as the next one, a latest date as the one before. When limits exclude each other, the latest date wins.
+- **A limit on a day off** counts as the nearest working day inside it: an earliest date as the next one, a latest date as the one before. When limits exclude each other, the one that says "no later than" wins.
 - **Conflicts** are all links and limits that the dates of the plan break, whatever the reason: a manual task, a limit that won, or a plan that nobody has replanned yet.
 - **`changed: []`** moves nothing. It gives float, the critical path, days late and conflicts for the dates as they are, and that is what the chart shows before anyone changes something.
 - **Manual tasks** stay where they are. What comes after them counts with their dates.

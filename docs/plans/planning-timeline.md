@@ -1,7 +1,7 @@
 # One timeline for Gantt and Scheduler: axis, scrolling and motion
 
 **Status:** proposed on 2027-01-01 for 0.12.0. Nothing here is approved or built yet.
-It is used by the [Gantt](/specs/gantt#gantt-additions-0-12) and by the [rows of the Scheduler](/specs/scheduler#scheduler-additions-0-12).
+The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The Scheduler gets its own text.
 
 **Related:** [pointer drag session](/plans/pointer-drag-session),
 [shared contract for long lists](/plans/shared-row-virtualization#shared-contract),
