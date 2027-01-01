@@ -7,9 +7,17 @@ import type {
 
 /* Pure helpers for changes of a plan (docs/components/gantt-spec.md#gantt-0-12-changes). */
 
+function isPlain(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return (
+    prototype === null || prototype === Object.prototype || Array.isArray(value)
+  )
+}
+
 /**
  * By value: dates by date, objects by their fields, and a field that is missing like
- * one that is `null`. Never by identity, because data that is loaded again is new.
+ * one that is `null`. Not by identity, because data that is loaded again is new. Only what
+ * hides its content, like a `Map`, equals nothing else: one request too many does no harm.
  */
 export function isEqualGanttValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b) || (a == null && b == null)) return true
@@ -19,6 +27,15 @@ export function isEqualGanttValue(a: unknown, b: unknown): boolean {
     return (
       'compare' in b &&
       (a as { compare: (other: unknown) => number }).compare(b) === 0
+    )
+  }
+  if (!isPlain(a) || !isPlain(b)) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, index) => isEqualGanttValue(value, b[index]))
     )
   }
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) =>

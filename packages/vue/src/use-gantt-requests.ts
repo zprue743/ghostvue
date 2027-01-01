@@ -9,7 +9,7 @@ import {
   type GanttTaskError,
   type GanttTaskId,
 } from '@ghostvue/core/gantt'
-import { computed, nextTick, onScopeDispose, shallowRef } from 'vue'
+import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import {
@@ -116,12 +116,30 @@ export function useGanttRequests(options: GanttRequestsOptions) {
     rejections.value = next
   }
 
+  const findEntry = (id: GanttTaskId | null) =>
+    id === null ? undefined : options.findError(id)
+
   /** The message at a task, or in a chart without tasks for `null`. */
   function getError(id: GanttTaskId | null): string | undefined {
-    const entry = id === null ? undefined : options.findError(id)
+    const entry = findEntry(id)
     const own = rejections.value.get(id)
     return own && (!entry || entry === own.entry) ? own.message : entry?.message
   }
+
+  // Ended for good, or it would come back once the newer entry is gone.
+  watch(
+    () =>
+      [...rejections.value].flatMap(([id, own]) => {
+        const entry = findEntry(id)
+        return entry && entry !== own.entry ? [id] : []
+      }),
+    (ended) => {
+      if (ended.length === 0) return
+      setRejections((next) => {
+        for (const id of ended) next.delete(id)
+      })
+    },
+  )
 
   /* The first task that is still there, or else the one above its place. */
   function placeOf(request: GanttChangeRequest): GanttTaskId | null {

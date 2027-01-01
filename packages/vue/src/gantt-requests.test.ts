@@ -387,6 +387,24 @@ describe('requestChange', () => {
     expect(plan.requests).toEqual([])
   })
 
+  it.each([
+    ['the same lists', { list: [{ a: 1 }] }, { list: [{ a: 1 }] }, false],
+    ['an empty field', { note: null }, {}, false],
+    ['a list with one more', { list: [] }, { list: [null] }, true],
+    ['a list for an object', { list: {} }, { list: [] }, true],
+    ['another Map', { map: new Map([[1, 2]]) }, { map: new Map() }, true],
+    ['another Date', { at: new Date(1) }, { at: new Date(2) }, true],
+  ])('compares own data by content: %s', async (_, before, after, isAsked) => {
+    const plan = mountPlan()
+    const design = { ...DESIGN, meta: before }
+    plan.project.value = {
+      ...plan.project.value,
+      tasks: TASKS.map((entry) => (entry.id === 'design' ? design : entry)),
+    }
+    await plan.request('edit', [setGanttTask(design, { meta: after })])
+    expect(plan.requests).toHaveLength(isAsked ? 1 : 0)
+  })
+
   it('shows what was accepted, and says it', async () => {
     const plan = mountPlan()
     await move('Design', 2)
@@ -572,6 +590,11 @@ describe('requestChange', () => {
       plan.errors.value = [{ taskId: 'design', message: 'Sent back.' }]
       await nextTick()
       expect(error('Design')).toBe('Sent back.')
+
+      // The newer entry ended the rejection, so nothing is left without it.
+      plan.errors.value = []
+      await nextTick()
+      expect(error('Design')).toBeUndefined()
     })
 
     it('shows why a task was not added at the one above its place', async () => {
