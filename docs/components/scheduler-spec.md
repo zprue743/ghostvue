@@ -86,6 +86,10 @@ unresolvedQuestions: []
 > manual screen reader check is not done yet. See
 > [Shaded times under their day in the agenda](#scheduler-agenda-shaded).
 
+> **Additions (proposed 2027-01-01 for 0.12.0, not approved):** a view with a row for each person or room, groups, zoom,
+> a reason for places where an event may not go, parts for own layouts, and a new look for every view. See
+> [0.12.0 additions](#scheduler-additions-0-12).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -129,6 +133,8 @@ rejects, typed ambiguous and nonexistent times, changes during a move,
 removal, selection, and a comparison with a date-only Gantt move.
 
 ## Non-goals
+
+The [0.12.0 additions](#scheduler-additions-0-12), once approved, narrow this list: resource rows, virtualization and the shared time axis.
 
 - **Booking policy.** No availability search, suggested free slots, rules
   about working hours, conflict prevention, capacity, or resource and room
@@ -4203,3 +4209,312 @@ than once in the agenda, and it is inside `day`. The Changeset and the upgrade p
 
 **S33: Under each day, without an option.** Alternative: one closed "Shaded times (11)" above the agenda. It saves the same room, but
 a planner then has to open it and match each line with its day.
+
+## 0.12.0 additions: a row for each person or room, and parts (proposed) {#scheduler-additions-0-12}
+
+> [!IMPORTANT]
+> **Proposed on 2027-01-01. Not approved.** Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
+> [S18](#scheduler-additions-decisions) or the [0.10.0 answers](#scheduler-additions-0-10-answers), this section applies once it is approved.
+> Each part ships as its own change.
+
+People who plan rooms or a team want each of them as a row and time from left to right. This section adds that view, with groups, zoom and very long lists, opens the
+Scheduler up into parts like the [Gantt](/specs/gantt#gantt-0-12-parts), and gives every view the new look. Zoom, scrolling and motion are in
+[one timeline for both](/plans/planning-timeline).
+
+An application on 0.11.0 that turns nothing on keeps its views, requests, keys and texts.
+
+### Answers {#scheduler-0-12-answers}
+
+| Capability                                                                                                                   | Answer                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Rows for people or rooms, time from left to right                                                                            | **Add** the view [`rows`](#scheduler-0-12-rows), with `useGhostSchedulerRows` |
+| Groups of rows                                                                                                               | **Add** [`parentId`](#scheduler-0-12-api) on a resource                       |
+| Thousands of rows and events                                                                                                 | **Add**, in this view                                                         |
+| Changing the start of an event with its edge                                                                                 | **Add**, in this view                                                         |
+| Saying where an event may not go                                                                                             | **Add** [`checkReschedule`](#scheduler-0-12-check), in every view             |
+| Own layout, own editor, only one view                                                                                        | **Add** [parts and `useGhostScheduler`](#scheduler-0-12-parts)                |
+| Look and motion, titles on short events, lanes on a phone                                                                    | **Change** [every view](#scheduler-0-12-look)                                 |
+| Repeat editor, travel and setup time, usage charts, hiding nights, moving several events at once, undo, menus, print of rows | **Later.** None of them needs a break                                         |
+
+### API {#scheduler-0-12-api}
+
+```ts
+/** `rows` is new. It needs the feature below. */
+export type SchedulerView = 'timeline' | 'days' | 'agenda' | 'rows'
+
+export interface SchedulerResource {
+  // … existing members …
+  /** The group that it is in: the ID of another resource. */
+  readonly parentId?: SchedulerResourceId | null
+}
+
+export interface UseGhostSchedulerRowsOptions {
+  /** Width of a day in pixels, `v-model` style. */
+  zoom?: Ref<number>
+  /** @default 960, which is 40 pixels for an hour */
+  defaultZoom?: number
+  /** Open groups, `v-model` style. */
+  expanded?: Ref<readonly SchedulerResourceId[]>
+  /** @default 'all' */
+  defaultExpanded?: readonly SchedulerResourceId[] | 'all'
+  /** Length of an event that is added with a key. @default 60 */
+  createMinutes?: number
+  /** What is in view, once when scrolling or zoom has come to rest. To load events for it. */
+  onVisibleChange?: (visible: {
+    readonly interval: SchedulerInterval
+    readonly resourceIds: readonly SchedulerResourceId[]
+  }) => void
+  messages?: MaybeRefOrGetter<Partial<GhostSchedulerRowsMessages> | undefined>
+}
+
+export interface UseGhostSchedulerRowsReturn extends SchedulerFeature {
+  timeline: UseGhostTimelineReturn<ZonedDateTime>
+  /** Rows that are not in a closed group, in order. */
+  rows: ComputedRef<readonly SchedulerRow[]>
+  /** Focuses the heading of a row. `false` when it is not shown. */
+  focusResource: (id: SchedulerResourceId) => boolean
+}
+
+export interface SchedulerRow {
+  readonly resource: SchedulerResource
+  /** From 1. */
+  readonly level: number
+  /** `undefined` without children. */
+  readonly expanded: boolean | undefined
+  /** Events side by side at the busiest moment. At least 1. */
+  readonly lanes: number
+  readonly top: number
+  readonly height: number
+}
+```
+
+| Prop              | Type                                                                | Default     | Contract                                                                                   |
+| ----------------- | ------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `features`        | `readonly SchedulerFeature[]`                                       | `[]`        | As in the Gantt: read in the first render, and opaque.                                     |
+| `checkReschedule` | `(request: SchedulerRequest, event: TEvent) => string \| undefined` | `undefined` | [Why an event may not go there](#scheduler-0-12-check). Synchronous, without side effects. |
+
+| Slot       | Props                                                                            | Contract                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `resource` | `{ resource: SchedulerResource, level: number, expanded: boolean \| undefined }` | The heading of a row, or of a column in `timeline`. Default: `title`. It must render text, and no controls. |
+
+```vue
+<script setup lang="ts">
+const rows = useGhostSchedulerRows({ onVisibleChange: loadEvents })
+</script>
+
+<template>
+  <GhostScheduler
+    view="rows"
+    aria-label="Rooms, week of August 9"
+    :features="[rows]"
+    :events="events"
+    :resources="rooms"
+    :event-resource="(event) => event.roomId"
+    :range="range"
+    time-zone="America/Chicago"
+    resizable
+    reassignable
+    :request-reschedule="save"
+  />
+</template>
+```
+
+- **`view="rows"`** without the feature or without `resources` shows the agenda and logs a diagnostic. So no application gets an empty page.
+- **`SchedulerFeature`** is opaque, like the Gantt's: only GhostVue's composables make one.
+- **`GhostSchedulerRowsMessages`** has the texts that only this view needs: `openGroup`, `closeGroup`, `groupSummary`, `emptyRow` and `zoomed`. All others stay in `GhostSchedulerMessages`.
+- **`focusEvent`** for an event in a closed group opens its groups first. `scrollToTime` brings the instant to the inline start.
+- **Everything else is the props of today:** `countsAsOverlap`, `eventAttrs`, `shadedIntervals`, `selectedInterval`, `allDayEvents`, `now`, `startCreate`, `resizable`, `reassignable`, selection, editor and messages.
+
+### Rows {#scheduler-0-12-rows}
+
+**User task.** A planner sees five rooms and ten people for a week, closes the rooms, zooms out to the month, and moves a class from one teacher to another.
+
+- **One row for each resource** in the order of `resources`, with children below their parent. The heading stays at the inline start and the dates stay at the top. An event whose resource is not known is left out, [as today](#scheduler-additions-0-10-resources).
+- **Overlapping events stack,** and the row grows. Here every pair that shares time gets its own lane, whatever `countsAsOverlap` says, so that nothing is hidden. The function still decides what the text calls an overlap.
+- **Groups.** A parent has a row too, and can have events of its own. Closed, its row also shows a thin band wherever a hidden row has an event, and its heading says "12 events in 5 rows". A `parentId` that is missing or makes a circle counts as none, with a warning.
+  In `timeline`, a parent has a column only when it has an event in `range`.
+- **A group is a resource like any other.** Events can be dropped on it, and the editor lists it, in the order of the rows. An application that only uses groups as headings refuses that with [`checkReschedule`](#scheduler-0-12-check).
+- **The axis is elapsed time** ([T3](/plans/planning-timeline#decisions)). Each hour has the same width, so Sunday, March 14, 2027 in Chicago is 23 hours wide. The [markers](#scheduler-semantics) of a clock change are the same as in `timeline`.
+- **Long events.** One that goes beyond `range` is cut there and has `data-clipped-start` or `data-clipped-end`. Its title stays in view while the event is, and moves along inside the bar.
+- **What fits in a bar:** title and start time on one line. What does not fit ends with an ellipsis, and a bar that is too narrow for one word has its title beside it when there is room before the next event. Full times, overlaps and the
+  buttons are in the [details panel](#scheduler-semantics), which here every event has. A tooltip shows the same on hover, and `Escape` hides it.
+- **All-day events** are banners above the rows, as in `days`.
+- **Long lists.** Only the rows and events near the visible ones are mounted, by the [shared contract](/plans/shared-row-virtualization#contract-rules). Heights come from the data and not from measuring, so the scrollbar is right from the start.
+  The focused and the dragged event stay mounted.
+- **Under 40rem** the heading is a line of its own above its lanes, over the full width, and stays at the start while time scrolls below it.
+
+#### Changing events {#scheduler-0-12-gestures}
+
+All rules for [dragging](#scheduler-dragging), [length](#scheduler-additions-resize), [resources](#scheduler-additions-0-10-resources) and [drawing](#scheduler-additions-create) stay, and the requests are the same. Different here:
+
+- **Sideways is time, up and down is the resource.** 4 pixels in any direction start a drag. Without `reassignable` the event stays in its row. Auto-scroll works at all four edges, also to rows that are not mounted yet. Resting on a closed group for 600ms opens it.
+- **Both ends have an edge.** The start edge changes the start and keeps the end. Bars under 32px wide have no edges, and the editor does it. An accepted request that changed one end is announced with `resized`.
+- **Steps follow the zoom.** A step is `snapMinutes`. Where that is under 4px, it is 30 minutes, then an hour. Below 160px for a day, an event moves by whole days and keeps its clock time, and a new one is drawn in whole days. The preview always shows the exact times, and
+  the editor can set any time at any zoom.
+- **While dragging,** the place is marked in the row with the times as text, and the other events of that row make room.
+- **Touch** is the hold of today. Two fingers zoom.
+
+### Where an event may not go {#scheduler-0-12-check}
+
+`checkReschedule` returns a sentence, such as "The studio is closed on Mondays.", or `undefined`.
+
+- **While dragging** it is called once for each new place. The place gets `data-refused` and shows the sentence. A release there calls nothing, puts the event back and announces the sentence.
+- **In the editor** Save shows it like a rejection and requests nothing.
+- **It is a help and not a guard.** The application still decides in `requestReschedule`. Nothing is checked for events that are there already, and nothing while a new event is drawn: `startCreate` gets the span and the resource, and decides.
+
+### Keyboard and screen readers {#scheduler-0-12-accessibility}
+
+In `rows` the view is a `treegrid`, or a `grid` without groups, and one Tab stop. A row is a resource: first its heading (`rowheader`), then a `gridcell` for each event in time order. So people can walk through a person's day, and reach a person who has none.
+
+| Key                                 | On a heading                                             | On an event                                                                                        |
+| ----------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Arrow to the inline end             | Opens a closed group. Otherwise the first event          | Next event, in time order                                                                          |
+| Arrow to the inline start           | Closes an open group. Otherwise the heading of its group | Previous event, or the heading                                                                     |
+| Down, up                            | The heading of the next or previous row                  | In the next or previous row, the event that starts nearest in time. The heading when there is none |
+| `Home`, `End`                       | Nothing, last event                                      | The heading, last event                                                                            |
+| `Ctrl+Home`, `Ctrl+End`             | First and last row, in the same way as up and down       | The same                                                                                           |
+| `PageDown`, `PageUp`                | As many rows as are in view                              | The same                                                                                           |
+| `Enter`, `F2`                       | Opens or closes a group                                  | Opens Reschedule                                                                                   |
+| `Space`                             | Nothing                                                  | Selects, as today                                                                                  |
+| `Insert`, or `Ctrl`/`Cmd` + `Enter` | Calls `startCreate` at the middle of the view            | Calls `startCreate` at the end of the event                                                        |
+| `Alt` + `+`, `-`, `0`               | Zooms in, out, or to the whole range                     | The same                                                                                           |
+
+- **Up and down remember the time.** Through three rows without events and on to a fourth, the focus comes out near where it started.
+- **An event says** its title, times with the length, and overlaps. The pending text, the reason of a rejection, and the resource are its description. The time of a neighbor in another row is not read.
+- **Rows and events that are not mounted** count: `aria-rowcount`, `aria-rowindex`, and `aria-colindex` with the event's place in its row.
+- **Focus brings the event into view,** sideways by its start. An event that already fills the view does not scroll.
+- **Every drag has a path by keyboard:** the editor has date, start, duration and resource, and `Insert` starts a new event in the row. The rule that an application with `startCreate` also has a [button for it](#scheduler-additions-create) stays.
+- **Removal.** When the focused event is gone, the next event in its row has the focus, then the previous one, then the heading. When the row is gone or its group is closed, the heading of the group, then the [order of today](#scheduler-focus).
+- **Changing `view`** keeps the focus on the event. Focus on a heading moves to the first event of that resource, and to the view itself when it has none.
+
+### Parts {#scheduler-0-12-parts}
+
+`GhostScheduler` is the ready-made arrangement, with the three views of today and the editor. An application that needs one view writes:
+
+```vue
+<GhostSchedulerRoot aria-label="Rooms" v-bind="data" :features="[rows]">
+  <GhostSchedulerRows />
+  <GhostSchedulerEditor />
+</GhostSchedulerRoot>
+```
+
+- **Views:** `GhostSchedulerTimeline`, `GhostSchedulerDays`, `GhostSchedulerAgenda` and `GhostSchedulerRows`. One at a time is in the page. `view` belongs to `GhostScheduler` only.
+- **`GhostSchedulerRoot`** has all other props of `GhostScheduler`, its events and its exposed methods, and renders the zone text and the status. Slots `event`, `resource` and `empty` are on the views.
+- **An own editor.** Leave out `GhostSchedulerEditor` and show a form while `editing` has an ID. Without an editor in the page, `Enter` and Reschedule still set `editing`, and development builds say so when nothing uses it.
+
+```ts
+/** In a child of `GhostSchedulerRoot`. */
+export interface UseGhostSchedulerReturn<TEvent extends SchedulerEvent> {
+  /** The events that are shown, in time order. */
+  events: ComputedRef<readonly TEvent[]>
+  /** The event whose editor should be open. */
+  editing: Readonly<Ref<SchedulerEventId | null>>
+  /** Ends editing and gives the focus back to the event. */
+  closeEditor: () => void
+  isPending: (id: SchedulerEventId) => boolean
+  /** The answer of `checkReschedule` for this change. */
+  check: (id: SchedulerEventId, change: SchedulerChange) => string | undefined
+  /** Calls `requestReschedule` with all rules of today, and announces the outcome. */
+  request: (
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ) => Promise<SchedulerOutcome>
+  format: SchedulerFormat
+  focusEvent: (id: SchedulerEventId) => boolean
+  announce: (message: string) => void
+}
+
+/** What is left out stays as it is. */
+export interface SchedulerChange {
+  readonly start?: ZonedDateTime
+  readonly end?: ZonedDateTime
+  readonly resourceId?: SchedulerResourceId
+}
+```
+
+A `start` without an `end` moves the event and keeps its length. `request` for an event that is gone, read-only or pending, or for a change that `resizable` or `reassignable` does not allow, gives `{ status: 'canceled' }` and calls nothing.
+
+### Look and motion {#scheduler-0-12-look}
+
+For every view, in the recipe:
+
+- **Events** are soft bars with a strong edge at their start and text in the ink color. An application gives an event its color with `--ghost-scheduler-event-color`, and the tint, edge and text come from it with enough contrast in light and dark.
+- **Flaws that go away.** A zone label such as "UTC-6 to UTC-5" no longer breaks at the hyphen. Text that does not fit ends with an ellipsis. Overlaps and Reschedule have space between them.
+- **Short events show their title.** In `timeline` and `days`, an event of 15 minutes shows one line with its title as far as it fits. Times and buttons are in the details panel, as today.
+- **Narrow lanes.** An event under 7rem wide is treated like a short one: title in the block, the rest in the panel. So a time never breaks into single characters on a phone.
+- **Motion** as in the [shared text](/plans/planning-timeline#motion): events glide after a request, a rejection or new data, lanes make room, and another view or range cross-fades.
+
+### Styles {#scheduler-0-12-styles}
+
+| Path in `@ghostvue/themes/recipes/` | For                                                            | Limit   |
+| ----------------------------------- | -------------------------------------------------------------- | ------- |
+| `scheduler.css`                     | Everything below, at the path of today                         | 7,000 B |
+| `scheduler-base.css`                | Events, details panel, editor, zone text                       | 2,900 B |
+| `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events | 2,000 B |
+| `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                         | 600 B   |
+| `scheduler-rows.css`                | `GhostSchedulerRows`                                           | 1,600 B |
+
+Each works alone after the base. New parts: `resource-row`, `resource-heading`, `group-toggle`, `group-summary`, `start-edge`, `time-header`, `drop-place`, `tooltip`. New attribute: `data-refused`. New properties for the application:
+`--ghost-scheduler-resource-size` (width of the headings, `12rem`), `--ghost-scheduler-row-lane-size` (height of a lane, `2.5rem`) and `--ghost-scheduler-event-color`.
+
+### Traces {#scheduler-0-12-traces}
+
+The zone is `America/Chicago`, a day is 960 pixels wide, and `snapMinutes` is 15. `range` is Saturday, March 13 to Monday, March 15, 2027.
+
+1. **A skipped hour.** The axis is 71 hours long, 2,840 pixels. 9:00 AM on Sunday is 32 hours after the start, at 1,280 pixels. Class, Saturday 9:00 to 10:30 AM, is dragged 960 pixels to the right. That is 24 elapsed hours, so the preview says Sunday, 10:00 to 11:30 AM.
+2. **Zoomed out.** At 80 pixels for a day the same event is dragged 80 pixels to the right. It moves by one day and keeps its clock time: Sunday, 9:00 to 10:30 AM.
+3. **Another person.** Class is dragged from Mei's row to Tom's, at the same time. The request has equal times and `resource: { original: 'mei', proposed: 'tom' }`. By keyboard, `Enter`, Tom in Resource and Save give a deep-equal request.
+4. **Refused.** Tom is away on Monday, and `checkReschedule` returns "Tom is away on Monday." The drag to Monday in Tom's row shows that sentence. Release calls nothing, the event glides back, and the sentence is announced. In the editor the same change shows it above Save.
+5. **Empty rows.** The focus is on Class in Mei's row, 9:00 AM. The next two rows have no events, and the fourth has one at 8:00 AM and one at 10:30 AM. Three times `ArrowDown` goes to two headings and then to the event at 8:00 AM, which starts nearest.
+
+### Guardrails {#scheduler-0-12-guardrails}
+
+Each line is a test that the build must bring.
+
+| Part    | Must hold                                                                                                                              | Would break it                                          | Evidence                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| All     | Without the new props, requests, keys and texts of the three views do not change                                                       | `ArrowRight` opens something in the timeline            | The tests of 0.11.0                                                                                    |
+| Parts   | `GhostScheduler` and the same arrangement from parts give the same markup                                                              | An injection that is not exported                       | Unit: both rendered, compared, for each view; an example with an own editor and one with a single view |
+| Parts   | A page with one view does not load the others                                                                                          | The agenda comes along with the rows                    | The sizes below, and an import check                                                                   |
+| Rows    | No event is drawn over another                                                                                                         | Two events that don't count as overlapping share a lane | Unit: 5,000 random rows, with and without `countsAsOverlap`                                            |
+| Rows    | Each hour has the same width, and no time is lost or doubled                                                                           | An event in the repeated hour is drawn an hour early    | Unit: both clock changes in Chicago, Lord Howe and Santiago; browser: traces 1 and 2                   |
+| Rows    | 1,000 rows with 10,000 events scroll at 60 frames per second                                                                           | Every event is mounted                                  | Measured: no more than 1 in 20 frames over 17ms, and the number of mounted events                      |
+| Rows    | Headings and dates stay in line with rows and columns in a fast scroll                                                                 | A heading is a frame late                               | Browser: positions while scrolling, in three engines                                                   |
+| Gesture | A drag and the editor send equal requests                                                                                              | The start edge moves the end too                        | Browser: move, both edges, another row, each at three zoom levels, left to right and right to left     |
+| Gesture | A drag reaches a row that is not mounted, and `Escape` puts the event back                                                             | The dragged event is unmounted                          | Browser: 500 rows down with auto-scroll, with mouse and touch                                          |
+| Check   | A refused place never calls `requestReschedule`                                                                                        | The release is a few pixels off the preview             | Unit and browser: trace 4, in `timeline`, `days` and `rows`                                            |
+| Keys    | Every row and every shown event can be reached, and up and then down returns to the same event or one that starts at the same distance | A row without events stops the arrow key                | Browser: empty rows, closed groups, events that are not mounted; axe                                   |
+| Focus   | The focus is never lost                                                                                                                | It falls to the page when a group closes                | Browser: removal, closing, a change of `view`, `range` and `resources`                                 |
+| Look    | Each flaw in the list is gone                                                                                                          | "UTC-" at the end of a line                             | Visual and boxes: 375px and 1280px, four palettes, light, dark, forced colors                          |
+| Look    | Text on an event has enough contrast for any color                                                                                     | Yellow with white text                                  | Unit: 200 colors in light and dark, at least 4.5:1                                                     |
+| Board   | Its drag does not change                                                                                                               | The shared drag session works only sideways             | The Board's drag tests                                                                                 |
+| Server  | Server and client render the same                                                                                                      | Another number of rows                                  | SSR: `rows` with groups, and each part alone                                                           |
+
+Screen readers in the new grid, and real touch screens, are checked by hand. No check is recorded yet. Only a throwaway prototype of the look and the gestures has been tried, in Chromium. Nobody has tried the keys, the long lists or the phone layout yet.
+
+### Size {#scheduler-0-12-size}
+
+Limits, compressed. They are estimates until the split is built. A build that needs more stops and asks.
+
+| Import                                                        | Limit  |
+| ------------------------------------------------------------- | ------ |
+| `GhostScheduler` (64 kB today)                                | 67 kB  |
+| `useGhostSchedulerRows` and `GhostSchedulerRows`, in addition | +16 kB |
+| Root, rows and editor                                         | 68 kB  |
+| Root and agenda, without an editor                            | 32 kB  |
+
+### Compatibility {#scheduler-0-12-compatibility}
+
+- **`SchedulerView` gets a member,** so a `switch` that must cover every one no longer compiles. More can come in a minor release, and the guide shows a default branch.
+- **The look changes** for every application that uses the recipe. Short and narrow events show less in the block and the rest in the panel. That gets a row on the upgrade page.
+- **Everything else is added.** New parts and composables start as beta in 0.12.0 and become stable with the Scheduler.
+- **Build order.** The parts first, then the rows, which also need the shared axis, then their gestures, then the look. `checkReschedule` comes with the gestures.
+
+### Decisions for review {#scheduler-0-12-decisions}
+
+1. **S34: Rows are a fourth view with a feature,** so that applications without them load nothing. Alternative: a component of its own, with a second set of the same props.
+2. **S35: In this view a row is a resource,** and events are its cells. Alternative: a row for each event, as in the other views. With 1,000 people nobody could then find an empty one.
+3. **S36: Every event gets its own lane here,** also when a pair does not count as overlapping. Alternative: the rule of the timeline, which can draw one event over the other.
+4. **S37: Elapsed hours on the axis,** and whole days when zoomed out. Alternative: clock time on the axis, with a hatched hour twice a year, as in day columns.
+5. **S38: `checkReschedule` gives a sentence and not only "no".** Alternative: a yes or no, and people have to guess why.
+6. **S39: Narrow events behave like short ones.** Alternative: smaller text, which can't be read on a phone either.

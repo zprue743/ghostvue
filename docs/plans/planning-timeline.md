@@ -1,7 +1,7 @@
 # One timeline for Gantt and Scheduler: axis, scrolling and motion
 
 **Status:** proposed on 2027-01-01 for 0.12.0. Nothing here is approved or built yet.
-The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The Scheduler gets its own text.
+It is used by the [Gantt](/specs/gantt#gantt-additions-0-12) and by the [rows of the Scheduler](/specs/scheduler#scheduler-additions-0-12).
 
 **Related:** [pointer drag session](/plans/pointer-drag-session),
 [shared contract for long lists](/plans/shared-row-virtualization#shared-contract),
@@ -36,11 +36,15 @@ export interface Timeline<TDate> {
   readonly positionOf: (date: TDate) => number
   /** The date at a position. */
   readonly dateAt: (position: number) => TDate
-  /** The ticks that touch `from` to `to`, and no others. */
+  /**
+   * The ticks that touch `from` to `to`, and no others. `hours` is for the unit `hour`: ticks at
+   * clock hours that it divides, such as 12, 3 and 6 AM for 3.
+   */
   readonly ticks: (
     unit: TimelineUnit,
     from: number,
     to: number,
+    hours?: 1 | 3 | 6,
   ) => readonly TimelineTick<TDate>[]
 }
 
@@ -112,14 +116,16 @@ export interface UseGhostTimelineReturn<TDate> {
 }
 ```
 
-| Width of a day | Top row | Bottom row | Used by        |
-| -------------- | ------- | ---------- | -------------- |
-| 480px and more | Day     | Hour       | Scheduler only |
-| 24 to 480px    | Month   | Day        | both           |
-| 7 to 24px      | Month   | Week       | both           |
-| 1.5 to 7px     | Year    | Month      | both           |
-| 0.4 to 1.5px   | Year    | Quarter    | Gantt          |
-| under 0.4px    | none    | Year       | Gantt          |
+| Width of a day | Top row | Bottom row    | Used by        |
+| -------------- | ------- | ------------- | -------------- |
+| 960px and more | Day     | Each hour     | Scheduler only |
+| 320 to 960px   | Day     | Every 3 hours | Scheduler only |
+| 160 to 320px   | Day     | Every 6 hours | Scheduler only |
+| 24 to 160px    | Month   | Day           | both           |
+| 7 to 24px      | Month   | Week          | both           |
+| 1.5 to 7px     | Year    | Month         | both           |
+| 0.4 to 1.5px   | Year    | Quarter       | Gantt          |
+| under 0.4px    | none    | Year          | Gantt          |
 
 - **Input.** `Ctrl` or `Cmd` with the wheel, which is also what a pinch on a trackpad sends, two fingers on a touch
   screen, and the functions above for buttons and keys. A plain wheel scrolls.
@@ -149,13 +155,13 @@ export interface UseGhostTimelineReturn<TDate> {
 | Release, rejection, undo, and new data from the app | The same spring, from where the item is on screen                                                    |
 | Zoom by button, key or `fit`                        | `--ghost-motion-spring-gentle`. Wheel and pinch follow the fingers                                   |
 | Rows on expand, collapse, add, delete and reorder   | Rows glide and fade with `--ghost-motion-duration-moderate`                                          |
+| Another view of the Scheduler, or another `range`   | Cross-fades with `--ghost-motion-fade-duration`. Nothing slides                                      |
 | Header units at a zoom level where they change      | Cross-fade with `--ghost-motion-fade-duration`                                                       |
 
 - **Always interruptible.** A new movement starts where the item is on the screen at that moment. Nothing waits for a
   movement to end: input, focus, requests and announcements happen at once.
 - **Links follow their bars** in every frame, also while both ends move.
-- **Never animated:** the first render, scrolling, the row window mounting rows, a change of `range`, `locale` or `dir`,
-  and print.
+- **Never animated:** the first render, scrolling, the row window mounting rows, a change of `locale` or `dir`, and print.
 - **Off screen.** Items that are out of view before and after don't move. One that comes from far away starts at
   the edge of the view.
 - **Reduced motion.** With the system setting, or `--ghost-motion-intensity: 0`, everything except what is under the pointer is at
