@@ -99,3 +99,25 @@ test('form controls leave room for other table columns', async ({ page }) => {
   const description = page.getByRole('cell', { name: 'Consulting retainer' })
   expect(await inlineSize(description)).toBeGreaterThan(150)
 })
+
+test('a trigger with a long label stops at the width of its container', async ({
+  page,
+}) => {
+  for (const name of ['Narrow status', 'Narrow statuses', 'Narrow category']) {
+    const trigger = page.getByRole('combobox', { name, exact: true })
+    expect(await inlineSize(trigger), name).toBe(200)
+    // The label is longer than its room and ends with an ellipsis.
+    const value = trigger.locator('[data-part="value"]')
+    await expect(value).toHaveCSS('text-overflow', 'ellipsis')
+    expect(
+      await value.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+      name,
+    ).toBeGreaterThan(0)
+  }
+  // A width of the app's own still wins.
+  expect(
+    await inlineSize(page.getByRole('combobox', { name: 'Own width' })),
+  ).toBe(150)
+})

@@ -29,6 +29,7 @@
     font-size: var(--_ghost-select-trigger-font);
     gap: var(--ghost-space-gap-sm);
     justify-content: space-between;
+    max-inline-size: 100%;
     min-block-size: var(--_ghost-select-trigger-min);
     min-inline-size: var(--_ghost-select-trigger-min);
     padding-block: var(--_ghost-select-trigger-padding-block);
@@ -73,7 +74,7 @@
 
   /*
    * Width rule shared with NumberInput and Slider: the trigger takes its
-   * content width by default. A flex column such as GhostField stretches it
+   * content width by default, up to the width of its container. A flex column such as GhostField stretches it
    * because its inline size stays auto; `block` forces the full inline size of
    * any container.
    */

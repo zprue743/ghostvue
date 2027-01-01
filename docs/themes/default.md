@@ -540,7 +540,7 @@ share one width rule:
   container, a control takes its content width: the trigger fits its label,
   the number input fits about eight digits plus its buttons, and the slider is
   12rem wide.
-- **Never wider than its container** (approved for 0.12.0, not implemented yet). A select or tree
+- **Never wider than its container.** A select or tree
   select trigger with a long label stops at the width of its container, and
   the label ends with an ellipsis. Short labels keep their width.
 - **Fill inside `GhostField`.** The field lays out as a flex column, so a

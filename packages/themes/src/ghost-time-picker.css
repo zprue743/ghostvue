@@ -140,9 +140,7 @@
     .ghost-themed-scope .ghost-time-picker-input[aria-invalid='true'],
     .ghost-time-picker-input[data-themed][aria-invalid='true']
   ) {
-    background-color: var(--ghost-status-danger-bg);
     border-color: var(--ghost-border-danger);
-    color: var(--ghost-status-danger-fg);
   }
 
   :where(

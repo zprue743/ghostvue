@@ -46,7 +46,8 @@ For suggestions while typing, use a [GhostCombobox](/components/combobox) with
 Read-only fields keep the text entry focusable and include committed tags in
 the form. Disabled fields skip focus, editing, and submission. The nearest
 native disabled fieldset applies the same rules, including the first legend
-exception.
+exception. In a themed field neither state shows the `placeholder`, because
+nothing can be added, and a text entry without text takes no row of its own.
 
 ## Size {#size}
 

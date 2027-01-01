@@ -57,7 +57,7 @@ recipe that uses it is in the
 > **Amendment (approved 2026-12-26, implemented):** typing with an input method is no longer
 > garbled when the app changes the text. See [Typing with an input method](#textarea-amendment).
 
-> **Amendment (approved 2026-12-31 for 0.12.0, not implemented yet):** the same fill as the other fields. See
+> **Amendment (approved 2026-12-31 for 0.12.0, implemented):** the same fill as the other fields. See
 > [One look for all fields](#field-fill-amendment).
 
 ## Purpose and user problems
@@ -371,8 +371,9 @@ is loaded. Token values inherit from the nearest `.ghost-theme` /
 
 Themed visual values use existing semantic tokens only:
 
-- `--ghost-elevation-1-bg` for the field fill
-- `--ghost-surface-fg` for text
+- `--ghost-surface-bg` for the field fill, and `--ghost-surface-muted-bg` when
+  read-only
+- `--ghost-text-default` for text
 - `--ghost-text-default` mixed with `--ghost-surface-bg` for placeholder: softer
   than a value, and at least 4.5:1 on the field
 - `--ghost-control-border`, at least 3:1 on the page, and
@@ -602,7 +603,8 @@ from the model for a moment, which is the point of the fix. Estimated size: 0.1 
 
 > [!IMPORTANT]
 > **Approved 2026-12-31 for 0.12.0** by @zprue743 in
-> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472). It is not implemented yet.
+> [PR #1472](https://github.com/zprue743/ghostvue/pull/1472), and
+> implemented in PR [#PRNUM](https://github.com/zprue743/ghostvue/pull/PRNUM).
 > Where the text above differs, this section replaces it.
 
 In dark, a textarea is lighter than the input above it, and a read-only one has almost no fill of its own.
