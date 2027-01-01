@@ -347,6 +347,7 @@ function teammateFinishesDocs(): void {
   [data-board-list] [role='option']:focus {
     background: Highlight;
     color: HighlightText;
+    forced-color-adjust: none;
   }
 }
 </style>

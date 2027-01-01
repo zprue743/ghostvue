@@ -72,6 +72,7 @@ const checks = [
 .release-disclosure__header {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  justify-items: start;
 }
 
 .release-disclosure__title-group {

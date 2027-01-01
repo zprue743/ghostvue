@@ -4,7 +4,7 @@ import { GhostBadge } from '@ghostvue/themes'
 
 <template>
   <div>
-    <p>
+    <p class="tags">
       <GhostBadge>Status: Open</GhostBadge>
       <GhostBadge tone="accent">Priority: High</GhostBadge>
     </p>
@@ -34,3 +34,11 @@ import { GhostBadge } from '@ghostvue/themes'
     </table>
   </div>
 </template>
+
+<style scoped>
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-xs);
+}
+</style>

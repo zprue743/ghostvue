@@ -173,5 +173,6 @@ const pagination = ref<DataTablePaginationState>({ pageIndex: 1, pageSize: 5 })
 .paginated-invoices__pager :deep(button[aria-current='page']) {
   background: Highlight;
   color: HighlightText;
+  forced-color-adjust: none;
 }
 </style>

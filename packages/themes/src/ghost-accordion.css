@@ -39,6 +39,39 @@
     margin: 0;
     font: inherit;
   }
+
+  /*
+   * An open framed panel has no top border, so the trigger's own lower border
+   * is the shared line, as for a collapsible (see ghost-collapsible.css). By
+   * `hidden`, not by state: the corners stay square until the panel has closed.
+   */
+  :where(
+    .ghost-theme
+      .ghost-accordion-header:has(
+        + .ghost-collapsible-content:not([hidden]):not([data-variant='plain'])
+      )
+      > .ghost-collapsible-trigger:not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+      ),
+    .ghost-themed-scope
+      .ghost-accordion-header:has(
+        + .ghost-collapsible-content:not([hidden]):not([data-variant='plain'])
+      )
+      > .ghost-collapsible-trigger:not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+      ),
+    .ghost-accordion-item[data-themed]
+      > .ghost-accordion-header:has(
+        + .ghost-collapsible-content:not([hidden]):not([data-variant='plain'])
+      )
+      > .ghost-collapsible-trigger:not(
+        [class^='ghost-']:not([class^='ghost-collapsible-trigger'])
+      )
+  ) {
+    border-end-end-radius: 0;
+    border-end-start-radius: 0;
+  }
+
   /*
    * Default disclosure mark (accordion spec, "Default disclosure mark
    * amendment"; ADR 0013 rules 2 and 3). A chevron painted on `::after` with

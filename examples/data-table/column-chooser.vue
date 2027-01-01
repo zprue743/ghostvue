@@ -465,8 +465,10 @@ function reset(): void {
 
 .columns__label {
   display: flex;
-  flex: 1 0 7rem;
+  flex: 1 0 auto;
   align-items: center;
+  /* Not a flex basis: Firefox and Safari leave that out of the popover's width. */
+  min-inline-size: 7rem;
   gap: var(--ghost-space-gap-sm);
   font-size: var(--ghost-type-size-sm);
 }

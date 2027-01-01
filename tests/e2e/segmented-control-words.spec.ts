@@ -298,6 +298,72 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
     expect(await pageScrolls(page)).toBeLessThanOrEqual(0)
   })
 
+  // Safari gave the labels too little room in a flex or grid container.
+  test('a control beside other controls is as wide as one in a block @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await setWidth(page, 600)
+    const width = (name: string) =>
+      page
+        .getByRole('group', { name, exact: true })
+        .evaluate((node) => node.getBoundingClientRect().width)
+    await expect
+      .poll(async () => {
+        const block = await width('comfortable md')
+        return Math.abs((await width('in a row')) - block)
+      })
+      .toBeLessThan(1)
+    // Each label keeps the padding of its size while there is room for it.
+    const room = await page
+      .getByRole('group', { name: 'in a row' })
+      .evaluate((control) => {
+        const probe = document.createElement('div')
+        probe.style.width = 'var(--ghost-control-size-md-padding-inline)'
+        control.before(probe)
+        const padding = probe.getBoundingClientRect().width
+        probe.remove()
+        return [...control.querySelectorAll('button')].map((item) => {
+          const text = document.createRange()
+          text.selectNodeContents(item)
+          const free =
+            item.getBoundingClientRect().width -
+            text.getBoundingClientRect().width
+          return free / 2 - padding
+        })
+      })
+    for (const spare of room) expect(spare).toBeGreaterThan(-0.5)
+  })
+
+  test('a segment that an app turns into flex keeps its content in the middle @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await setWidth(page, 900)
+    const control = page.getByRole('group', { name: 'in a row' })
+    const width = () =>
+      control.evaluate((element) => element.getBoundingClientRect().width)
+    const before = await width()
+    await page.addStyleTag({
+      content: `.words-row .ghost-segmented-control-item {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }`,
+    })
+    expect(await width()).toBeCloseTo(before, 0)
+    const shifts = await control.evaluate((element) =>
+      [...element.querySelectorAll('button')].map((item) => {
+        const text = document.createRange()
+        text.selectNodeContents(item)
+        const label = text.getBoundingClientRect()
+        const box = item.getBoundingClientRect()
+        return Math.abs(label.left - box.left - (box.right - label.right))
+      }),
+    )
+    for (const shift of shifts) expect(shift).toBeLessThan(1)
+  })
+
   test('a control that fits does not become a scroll box', async ({
     page,
     playgroundUrl,

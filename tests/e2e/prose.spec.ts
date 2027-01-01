@@ -184,6 +184,11 @@ test.describe('.ghost-prose', () => {
           2,
         )
         await expect(id('prose-kbd')).toHaveCSS('font-family', mono)
+        // The frame of GhostKbd, which shows on every surface.
+        await expect(id('prose-kbd')).toHaveCSS(
+          'border-top-color',
+          await token(article, '--ghost-border-strong', 'color'),
+        )
 
         const pre = id('prose-pre')
         await expect(pre).toHaveCSS('font-family', mono)

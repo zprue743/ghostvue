@@ -74,6 +74,7 @@ const steps = [
 .build-output__header {
   display: grid;
   gap: var(--ghost-space-gap-sm);
+  justify-items: start;
 }
 
 .build-output__titles {

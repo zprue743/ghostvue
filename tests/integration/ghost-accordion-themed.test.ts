@@ -157,7 +157,7 @@ describe('ghost-accordion.css', () => {
     for (const list of selectorLists) {
       for (const selector of list.split(',').map((part) => part.trim())) {
         expect(selector).toMatch(
-          /^(\.ghost-theme |\.ghost-themed-scope |\.ghost-accordion(-item)?\[data-themed\])/,
+          /^(\.ghost-theme\s|\.ghost-themed-scope\s|\.ghost-accordion(-item)?\[data-themed\])/,
         )
       }
     }

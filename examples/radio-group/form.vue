@@ -37,8 +37,10 @@ label {
   gap: 0.5rem;
 }
 form {
+  align-content: start;
   display: grid;
   gap: 0.75rem;
+  justify-items: start;
   /* Stable example clip height across Linux CI and local Playwright (subpixel grid rounding). */
   min-block-size: 242px;
 }

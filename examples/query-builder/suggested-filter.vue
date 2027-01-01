@@ -501,6 +501,7 @@ const summary = computed(() => {
   .ghost-query-builder-listbox [role='option']:focus-visible {
     background-color: Highlight;
     color: HighlightText;
+    forced-color-adjust: none;
   }
 }
 </style>

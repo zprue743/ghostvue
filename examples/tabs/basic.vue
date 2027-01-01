@@ -63,4 +63,14 @@ const selected = ref('profile')
 .tabs [data-part='trigger']:disabled {
   opacity: 0.5;
 }
+
+@media (forced-colors: active) {
+  .tabs [data-part='trigger'] {
+    border-block-end-color: Canvas;
+  }
+
+  .tabs [data-part='trigger'][data-state='active'] {
+    border-block-end-color: Highlight;
+  }
+}
 </style>
