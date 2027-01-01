@@ -65,7 +65,8 @@ const rootProps = computed(() => {
 defineExpose<SchedulerExposed>({
   focusEvent: (id) => root.value?.focusEvent(id) ?? false,
   openReschedule: (id) => root.value?.openReschedule(id) ?? false,
-  scrollToTime: (instant: ZonedDateTime) => root.value?.scrollToTime(instant) ?? false,
+  scrollToTime: (instant: ZonedDateTime) =>
+    root.value?.scrollToTime(instant) ?? false,
   announce: (message) => root.value?.announce(message),
   request: async (id, change: SchedulerChange) =>
     (await root.value?.request(id, change)) ?? { status: 'canceled' },
