@@ -555,12 +555,26 @@ async function readManifests(
 
 /** The part of the file about one component, by component name. */
 function signatureEntries(text: string): Map<string, string> {
-  return new Map(
+  const entries = new Map(
     text
       .split(/^(?=#{2,3} Ghost)/mu)
       .slice(1)
       .map((entry) => [/^#+ (\w+)/u.exec(entry)?.[1] ?? '', entry]),
   )
+  // A list that stands in another entry is read there.
+  for (const [name, entry] of entries) {
+    entries.set(
+      name,
+      entry.replace(
+        /^([\w-]+): as (Ghost\w+)$/gmu,
+        (line, label: string, other: string) =>
+          new RegExp(`^${label}: .*$`, 'mu').exec(
+            entries.get(other) ?? '',
+          )?.[0] ?? line,
+      ),
+    )
+  }
+  return entries
 }
 
 const componentNames = (exported: object) =>
@@ -654,6 +668,19 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
     expect(
       missingSignatures(text.replace('; loading?: boolean', ''), manifests),
     ).toEqual(expect.arrayContaining(['GhostButton: loading']))
+  })
+
+  it('states once what a part shares with its component', async () => {
+    const text = await signaturesOnce()
+    const bar = /\bbar\([^)]*\btask: GanttTask\)/u
+
+    expect(signatureEntries(text).get('GhostGantt')).toMatch(bar)
+    expect(text).toMatch(
+      /^### GhostGanttBars\b.*\nslots: bar\(as GhostGantt\)$/mu,
+    )
+    expect(text).toMatch(
+      /^### GhostGanttRoot\b.*\nprops: as GhostGantt\nv-model: as GhostGantt\n/mu,
+    )
   })
 
   it('names the props that only the themed component has', async () => {

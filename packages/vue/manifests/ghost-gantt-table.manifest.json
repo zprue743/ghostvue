@@ -246,6 +246,11 @@
         "description": "Present on the row and the lane with visible keyboard focus, so that a ring can go around both."
       },
       {
+        "name": "data-dangling",
+        "values": [],
+        "description": "Present on a dependency line whose other task is not in tasks."
+      },
+      {
         "name": "data-column-id",
         "values": [],
         "description": "On a cell and column header of an application column: the column's id."

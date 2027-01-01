@@ -20,11 +20,21 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 /*
  * The parts in their usual arrangement (docs/components/gantt-spec.md#gantt-0-12-parts).
  * It adds nothing of its own: an application can write the same from the exported
- * parts. Every default is left `undefined` here, so that the root decides.
+ * parts. The defaults are those of the root, repeated for the API tables.
  */
-const props = defineProps<
-  GhostGanttProps & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
->()
+const props = withDefaults(
+  defineProps<
+    GhostGanttProps & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
+  >(),
+  {
+    dependencies: () => [],
+    columns: () => ['dependencies'],
+    defaultExpanded: 'all',
+    selectionMode: 'single',
+    taskErrors: () => [],
+    timeScale: 'day',
+  },
+)
 
 const emit = defineEmits<GhostGanttEmits>()
 

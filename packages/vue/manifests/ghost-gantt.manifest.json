@@ -24,6 +24,7 @@
     {
       "name": "columns",
       "type": "readonly ('dependencies' | GanttColumn)[]",
+      "default": "[\"dependencies\"]",
       "required": false,
       "description": "The columns after Task and Dates, in order. `[]` shows none. Without\n`'dependencies'` that column is hidden from view, and still describes each\nrow for screen readers.",
       "deprecated": false
@@ -31,6 +32,7 @@
     {
       "name": "defaultExpanded",
       "type": "'all' | readonly string[]",
+      "default": "all",
       "required": false,
       "description": "Initial expanded parents when `expanded` is omitted.",
       "deprecated": false
@@ -52,6 +54,7 @@
     {
       "name": "dependencies",
       "type": "readonly GanttDependency[]",
+      "default": "[]",
       "required": false,
       "description": "Links between tasks, rendered as supplied, including overlapping and\ndangling dependencies. A link whose `type` is unknown is left out.",
       "deprecated": false
@@ -130,6 +133,7 @@
         "multiple",
         "single"
       ],
+      "default": "single",
       "required": false,
       "description": "Used only when `selected` is bound.",
       "deprecated": false
@@ -158,6 +162,7 @@
     {
       "name": "taskErrors",
       "type": "readonly GanttTaskError[]",
+      "default": "[]",
       "required": false,
       "description": "App-controlled messages; the chart never adds or clears entries.",
       "deprecated": false
@@ -178,6 +183,7 @@
         "quarter",
         "week"
       ],
+      "default": "day",
       "required": false,
       "description": "What the timeline header counts. Bars can be dragged in `day` and `week`;\nin `month` and `quarter` a day is too narrow, and Edit dates is the path.\nThe application renders the control that changes it.",
       "deprecated": false
@@ -394,409 +400,10 @@
     "GHOST086"
   ],
   "styling": {
-    "parts": [
-      {
-        "name": "root",
-        "description": "Outer element of the whole chart. Consumer class and style land here, and a max-block-size on it limits the height of the view."
-      },
-      {
-        "name": "view",
-        "description": "The one scroll surface, for the table and the timeline together: a region with the chart's name, and no Tab stop. Event listeners land here."
-      },
-      {
-        "name": "body",
-        "description": "In the view, as wide as the table and the whole timeline. Both are beside each other in it."
-      },
-      {
-        "name": "treegrid",
-        "description": "The table: the named role=\"treegrid\" element with all text of the chart. A stylesheet keeps it at the start of the view while the timeline scrolls. Every other fallthrough attribute lands here."
-      },
-      {
-        "name": "header",
-        "description": "The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days."
-      },
-      {
-        "name": "row",
-        "description": "A task row (role=\"row\") and the roving focus target. It also carries the class and data-* attributes from taskAttrs."
-      },
-      {
-        "name": "title",
-        "description": "The Task cell (role=\"rowheader\") and its column header. Holds the task slot."
-      },
-      {
-        "name": "toggle",
-        "description": "Pointer-only, aria-hidden expand and collapse control in a parent row's Task cell."
-      },
-      {
-        "name": "dates",
-        "description": "The Dates cell: dates text, the Edit dates button, and any error."
-      },
-      {
-        "name": "details",
-        "description": "In the Dates cell: working days, progress and baseline as text, read first in the row's description. Absent for a task that has none of them. Hide it visually, or give rows room for it."
-      },
-      {
-        "name": "edit-button",
-        "description": "Native Edit dates button (tabindex=\"-1\") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
-      },
-      {
-        "name": "dependencies",
-        "description": "The Dependencies cell, which describes the row, and its column header. When columns leaves it out, both come last and are visually hidden."
-      },
-      {
-        "name": "cell",
-        "description": "A cell of an application column from columns, and its column header, with data-column-id. Holds the cell slot."
-      },
-      {
-        "name": "error",
-        "description": "A visible taskErrors message, in the row's Dates cell and in the editor."
-      },
-      {
-        "name": "empty",
-        "description": "The cell holding the empty slot when there are no tasks."
-      },
-      {
-        "name": "table-scrollbar",
-        "description": "Below the table while its columns are wider than its side of the chart: a scrollbar that moves every column but Task. aria-hidden and no Tab stop, because focus brings a cell into view."
-      },
-      {
-        "name": "divider",
-        "description": "The line between table and timeline, a focusable role=\"separator\". Give it a target of at least 24×24 CSS pixels."
-      },
-      {
-        "name": "timeline",
-        "description": "The aria-hidden side with the days: its header, and the plot. It is not rendered when only the table is in view."
-      },
-      {
-        "name": "plot",
-        "description": "In the timeline, below its header and as wide as the days of range. What is drawn on the days is in it, one part over the other."
-      },
-      {
-        "name": "grid",
-        "description": "In the plot, under everything else: non-working days, lines of units and the today marker. It has no per-day elements; draw the lines of days as a background."
-      },
-      {
-        "name": "non-working",
-        "description": "In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events."
-      },
-      {
-        "name": "unit-line",
-        "description": "In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat."
-      },
-      {
-        "name": "today",
-        "description": "The today marker, positioned by --ghost-gantt-offset."
-      },
-      {
-        "name": "links",
-        "description": "In the plot: the connectors, and the line that is being drawn."
-      },
-      {
-        "name": "connector",
-        "description": "A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties."
-      },
-      {
-        "name": "link-preview",
-        "description": "The line from the pressed handle to the pointer while a link is drawn, positioned like a connector. Its to-day and to-row are fractions that follow the pointer."
-      },
-      {
-        "name": "bars",
-        "description": "In the plot: a lane for each mounted row, in the order of the rows."
-      },
-      {
-        "name": "lane",
-        "description": "The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, in the day and week scales."
-      },
-      {
-        "name": "baseline",
-        "description": "In the lane, before the bar: the task's baseline dates, with data-kind, positioned like a bar or milestone. Takes no pointer events."
-      },
-      {
-        "name": "bar",
-        "description": "A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot. On an editable task, pressing the body moves the task."
-      },
-      {
-        "name": "progress",
-        "description": "Inside a span's bar, under the bar slot: the finished share, as --ghost-gantt-progress of the bar's inline size. Absent without progress and at 0. Takes no pointer events."
-      },
-      {
-        "name": "start-edge",
-        "description": "Resize target for an editable span's start, inside its bar. Absent on milestones, read-only tasks, and a start clipped by range. Give it at least a 24×24 CSS pixel target."
-      },
-      {
-        "name": "finish-edge",
-        "description": "Resize target for an editable span's finish, inside its bar. Absent on milestones, read-only tasks, and a finish clipped by range. Give it at least a 24×24 CSS pixel target."
-      },
-      {
-        "name": "milestone",
-        "description": "A milestone marker, positioned by --ghost-gantt-offset (the day column of its date). On an editable task, pressing it moves the milestone."
-      },
-      {
-        "name": "link-start",
-        "description": "With startDependency: the handle in the lane from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off."
-      },
-      {
-        "name": "link-finish",
-        "description": "With startDependency: the same handle for a link from the task's finish. Absent on a finish that range cuts off."
-      },
-      {
-        "name": "status",
-        "description": "Visually hidden polite status element after the treegrid that carries every announcement."
-      },
-      {
-        "name": "editor-form",
-        "description": "The form inside the Edit dates dialog."
-      },
-      {
-        "name": "field",
-        "description": "One date field in the editor, with its label, date picker, and field error."
-      },
-      {
-        "name": "field-error",
-        "description": "A structural validation error on an editor field."
-      },
-      {
-        "name": "editor-notice",
-        "description": "Visible editorRefreshed notice in the editor after an external date change."
-      },
-      {
-        "name": "save",
-        "description": "The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button."
-      },
-      {
-        "name": "cancel",
-        "description": "The editor's Cancel button. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
-      }
-    ],
-    "states": [
-      {
-        "name": "previewing",
-        "description": "Applied on data-state of the bar or milestone of an active drag: it is drawn at the preview dates, and the row's Dates text shows them. Removed on release or cancellation."
-      }
-    ],
-    "cssProperties": [
-      {
-        "name": "--ghost-gantt-day-width",
-        "description": "Set by your stylesheet: the width of one day column."
-      },
-      {
-        "name": "--ghost-gantt-row-height",
-        "description": "Set by your stylesheet: the height of one row, used to place connectors."
-      },
-      {
-        "name": "--ghost-gantt-task-width",
-        "description": "Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own."
-      },
-      {
-        "name": "--ghost-gantt-column-width",
-        "description": "Set by your stylesheet: the width of each application column, as a CSS length. Read by the Gantt recipe; 8rem when unset."
-      },
-      {
-        "name": "--ghost-gantt-window-start",
-        "description": "Set by your page when it prints one chart on several sheets: the zero-based index of the first row on this sheet. Read by the Gantt recipe in print only; 0 when unset."
-      },
-      {
-        "name": "--ghost-gantt-window-rows",
-        "description": "Set by your page when it prints one chart on several sheets: the number of rows on this sheet. Read by the Gantt recipe in print only; every row prints when it is unset."
-      },
-      {
-        "name": "--ghost-gantt-range-days",
-        "description": "Set on the view: the number of day columns in range."
-      },
-      {
-        "name": "--ghost-gantt-split",
-        "description": "Set on the view: the share of the table in percent, as a number from 0 to 100. Unset while neither split, defaultSplit nor the divider has given one."
-      },
-      {
-        "name": "--ghost-gantt-table-width",
-        "description": "Set on the view: the width of the table in pixels, as measured. Place the divider with it. Unset on a server."
-      },
-      {
-        "name": "--ghost-gantt-table-offset",
-        "description": "Set on the treegrid: how far the columns beside Task are scrolled, as a length to move them by."
-      },
-      {
-        "name": "--ghost-gantt-columns",
-        "description": "Set on the treegrid when there are application columns: how many."
-      },
-      {
-        "name": "--ghost-gantt-dependencies",
-        "description": "Set to 0 on the treegrid when columns leaves out Dependencies. Unset otherwise, so read it with a fallback of 1."
-      },
-      {
-        "name": "--ghost-gantt-rows",
-        "description": "Set on the timeline: the number of visible rows."
-      },
-      {
-        "name": "--ghost-gantt-offset",
-        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
-      },
-      {
-        "name": "--ghost-gantt-days",
-        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
-      },
-      {
-        "name": "--ghost-gantt-progress",
-        "description": "Set on the progress part: the filled share of the visible bar, from 0 to 1."
-      },
-      {
-        "name": "--ghost-gantt-from-day",
-        "description": "Set on connectors and link-preview: the predecessor's linked edge (or marker centre) in day columns."
-      },
-      {
-        "name": "--ghost-gantt-from-row",
-        "description": "Set on connectors and link-preview: the predecessor's visible row index."
-      },
-      {
-        "name": "--ghost-gantt-to-day",
-        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns. On link-preview: the pointer, as a fraction."
-      },
-      {
-        "name": "--ghost-gantt-to-row",
-        "description": "Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row."
-      }
-    ],
-    "attributes": [
-      {
-        "name": "data-time-scale",
-        "values": [
-          "day",
-          "week",
-          "month",
-          "quarter"
-        ],
-        "description": "On the root: the timeScale. A stylesheet picks its day width by it."
-      },
-      {
-        "name": "data-gantt-split",
-        "values": [
-          "chart",
-          "table"
-        ],
-        "description": "On the root while only one side is in view. Absent with both."
-      },
-      {
-        "name": "data-kind",
-        "values": [
-          "span",
-          "milestone",
-          "unscheduled"
-        ],
-        "description": "On rows, lanes, bars, milestones, and baselines: the schedule kind that renders."
-      },
-      {
-        "name": "data-level",
-        "values": [
-          "1",
-          "2",
-          "3"
-        ],
-        "description": "On rows and lanes: the 1-based hierarchy level (any positive integer)."
-      },
-      {
-        "name": "data-expanded",
-        "values": [],
-        "description": "Present on expanded parent rows, their lanes and their toggle."
-      },
-      {
-        "name": "data-selected",
-        "values": [],
-        "description": "Present on selected rows and their lanes, with selected or defaultSelected."
-      },
-      {
-        "name": "data-editable",
-        "values": [],
-        "description": "Present on editable rows, lanes, bars, and milestones."
-      },
-      {
-        "name": "data-invalid",
-        "values": [],
-        "description": "Present on rows and lanes with a taskErrors entry."
-      },
-      {
-        "name": "data-gantt-hover",
-        "values": [],
-        "description": "Present on the row and the lane under the pointer, because :hover reaches only one of them."
-      },
-      {
-        "name": "data-gantt-focus",
-        "values": [],
-        "description": "Present on the row and the lane with visible keyboard focus, so that a ring can go around both."
-      },
-      {
-        "name": "data-clipped-start",
-        "values": [],
-        "description": "Present on a bar or baseline whose start is before range.start."
-      },
-      {
-        "name": "data-clipped-finish",
-        "values": [],
-        "description": "Present on a bar or baseline whose finish is after range.finish."
-      },
-      {
-        "name": "data-dangling",
-        "values": [],
-        "description": "Present on a dependency line whose other task is not in tasks."
-      },
-      {
-        "name": "data-type",
-        "values": [
-          "finish-to-start",
-          "start-to-start",
-          "finish-to-finish",
-          "start-to-finish"
-        ],
-        "description": "On connectors: the dependency's type."
-      },
-      {
-        "name": "data-column-id",
-        "values": [],
-        "description": "On a cell and column header of an application column: the column's id."
-      },
-      {
-        "name": "data-link-target",
-        "values": [
-          "start",
-          "finish"
-        ],
-        "description": "On the row and lane under the pointer while a link is drawn: the end of its task that the link would join."
-      },
-      {
-        "name": "data-dragging",
-        "values": [],
-        "description": "Present on the divider during a drag."
-      },
-      {
-        "name": "data-gantt-link-handles",
-        "values": [],
-        "description": "Present on the timeline with startDependency. A stylesheet can leave room for the handles at both ends of the days."
-      },
-      {
-        "name": "data-gantt-month",
-        "values": [],
-        "description": "Present on the upper labels in the timeline header: months, or years in the month and quarter scales."
-      },
-      {
-        "name": "data-gantt-day",
-        "values": [],
-        "description": "Present on the lower labels in the timeline header: days, or the start of each week, months or quarters."
-      },
-      {
-        "name": "data-virtual-spacer",
-        "values": [],
-        "description": "With rowWindow: on the hidden blocks between the rows and between the lanes, which stand in for those that are not mounted. Do not size or space them."
-      },
-      {
-        "name": "data-ghost-gantt-editor",
-        "values": [],
-        "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
-      },
-      {
-        "name": "data-ghost-gantt-editor-overlay",
-        "values": [],
-        "description": "Present on the Edit dates dialog overlay."
-      }
-    ]
+    "parts": [],
+    "states": [],
+    "cssProperties": [],
+    "attributes": []
   },
   "accessibility": {
     "role": "treegrid",

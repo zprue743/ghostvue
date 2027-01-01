@@ -21,7 +21,7 @@ If you style the chart or read its elements:
   `[data-part='row'] [data-part='bar']` does not. CSS for `[data-risk]` alone now applies
   to both.
 - The element around the treegrid, `[data-part='view']`, scrolls instead of the treegrid.
-  Give the chart its height with a class on `GhostGantt`, and scroll with `scrollToDate` and
+  Give the chart its height with a class on `GhostGantt`, and bring a task into view with
   `focusTask`.
 - `class` and `style` go to the outermost element, and other attributes to the treegrid as before.
 
