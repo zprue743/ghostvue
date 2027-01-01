@@ -209,12 +209,25 @@ for (const [slug, path] of Object.entries(pages)) {
   })
 }
 
-for (const path of [
-  '/scheduler-recipe.html',
-  '/scheduler-days.html',
-  '/examples.html?id=scheduler/month-overview',
-]) {
-  test(`the pieces of scheduler.css look like all of it on ${path}`, async ({
+/** A week of day columns with two rooms and everything that a column can show. */
+const schedulerWeek = new URLSearchParams({
+  resources: 'A,B',
+  now: '2027-06-08T10:00',
+  events: JSON.stringify([
+    ['Workshop', '2027-06-07T09:00', '2027-06-07T11:00', 'A'],
+    ['Review', '2027-06-07T10:00', '2027-06-07T12:00', 'A'],
+    ['Night shift', '2027-06-08T22:00', '2027-06-09T02:00', 'B'],
+  ]),
+  shaded: JSON.stringify([['2027-06-07T18:00', '2027-06-08T08:00']]),
+  allDay: JSON.stringify([['Fair', '2027-06-08', '2027-06-09']]),
+}).toString()
+
+for (const [name, path] of [
+  ['the recipe page', '/scheduler-recipe.html'],
+  ['day columns', `/scheduler-days.html?${schedulerWeek}`],
+  ['an example', '/examples.html?id=scheduler/month-overview'],
+] as const) {
+  test(`the pieces of scheduler.css look like all of it on ${name}`, async ({
     page,
     playgroundUrl,
   }) => {

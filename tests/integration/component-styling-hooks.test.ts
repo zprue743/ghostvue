@@ -854,11 +854,7 @@ const scheduleWithEverything = (view: headless.SchedulerView) => () =>
     shadedIntervals: [
       { label: 'Closed', start: day('07T18:00'), end: day('07T20:00') },
     ],
-    selectedInterval: {
-      label: 'Free',
-      start: day('07T12:00'),
-      end: day('07T13:00'),
-    },
+    selectedInterval: { start: day('07T12:00'), end: day('07T13:00') },
     requestReschedule: () => new Promise<never>(() => undefined),
   })
 
