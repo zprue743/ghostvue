@@ -124,7 +124,13 @@ export interface GhostCollapsibleContext {
   setContentId: (id: string | null) => void
 }
 
-export const ghostCollapsibleContextKey: InjectionKey<GhostCollapsibleContext> =
+/** The context with what only the package's own parts read. */
+interface CollapsibleInjection extends GhostCollapsibleContext {
+  /** See `useOpeningMark`. */
+  opening: Readonly<Ref<boolean>>
+}
+
+export const ghostCollapsibleContextKey: InjectionKey<CollapsibleInjection> =
   Symbol('ghost-collapsible')
 
 /**

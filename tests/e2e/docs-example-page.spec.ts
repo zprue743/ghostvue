@@ -61,10 +61,10 @@ test.describe('example page layout', () => {
       expect(href).toMatch(/^\/components\/[a-z-]+$/)
       const response = await page.request.get(`${docsUrl}${href}`)
       expect(response.status(), href).toBe(200)
-      // Not just any 200: the page is that component's page.
-      expect(await response.text(), href).toMatch(
-        new RegExp(`<h1[^>]*>${name}\\b`),
-      )
+      // Not just any 200: the page is that component's page. A long name has
+      // places to break in its title.
+      const html = (await response.text()).replaceAll('<wbr>', '')
+      expect(html, href).toMatch(new RegExp(`<h1[^>]*>${name}\\b`))
     }
 
     await links.filter({ hasText: /^GhostDataTable$/ }).click()

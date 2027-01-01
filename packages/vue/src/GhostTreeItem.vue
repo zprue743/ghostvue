@@ -19,14 +19,15 @@ import {
   resolveTreeHtmlElement,
   scanTreeItemSlot,
   type GhostTreeCheckedState,
-  type GhostTreeItemContext,
   type GhostTreeItemElement,
   type GhostTreeItemExposed,
   type GhostTreeItemSlotProps,
   type GhostTreeNodeRecord,
   type GhostTreeTriggerAction,
+  type TreeItemInjection,
 } from './ghost-tree'
 import { useGhostId } from './use-ghost-id'
+import { useOpeningMark } from './use-opening-mark'
 
 defineOptions({
   inheritAttrs: false,
@@ -251,13 +252,16 @@ function removePart(list: typeof labelTriggers, token: symbol): void {
   list.value = list.value.filter((entry) => entry.token !== token)
 }
 
-const itemContext: GhostTreeItemContext = {
+const itemContext: TreeItemInjection = {
   value: computed(() => props.value),
   level,
   element,
   selected,
   checked,
   expanded,
+  // Not `expanded`, which turns on late for an item that starts open: its
+  // group registers only while the item renders.
+  opening: useOpeningMark(() => tree.isExpanded(props.value)),
   disabled: isDisabled,
   expandable,
   groupId,

@@ -19,6 +19,7 @@ import {
 } from './expand-example-snippets'
 import { writeLlmsTxtFiles } from './generate-llms-txt'
 import { docsHeadTags } from './head-tags'
+import { useTitleBreaks } from './title-breaks'
 import {
   applyDocsThemeHost,
   restoreDocsThemeScript,
@@ -73,6 +74,7 @@ export default {
     container: CALLOUT_LABELS,
     config(md) {
       useSentenceCaseAlertTitles(md)
+      useTitleBreaks(md)
       // Rewrite live `<GhostExample>` tags into a preview plus a `<<<` snippet
       // so Shiki (and the VP copy control) match ordinary docs fences.
       md.core.ruler.before('normalize', 'ghost-example-snippets', (state) => {
