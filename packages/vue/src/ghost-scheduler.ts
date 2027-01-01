@@ -10,7 +10,9 @@ import type {
   SchedulerSkippedTime,
 } from '@ghostvue/core/scheduler'
 import type { CalendarDate, Time, ZonedDateTime } from '@internationalized/date'
+import type { ComputedRef, Ref } from 'vue'
 
+import type { ChartFeature } from './chart-features'
 import type { GhostPortalTarget } from './ghost-portal'
 
 /*
@@ -434,7 +436,18 @@ export interface SchedulerMessages {
   reviewDraft: string
 }
 
-/** Methods available from a template ref to {@link GhostScheduler}. */
+/** A change of an event. What is left out stays as it is. */
+export interface SchedulerChange {
+  /** Without `end`, the event moves and keeps its length. */
+  readonly start?: ZonedDateTime
+  readonly end?: ZonedDateTime
+  readonly resourceId?: SchedulerResourceId
+}
+
+/**
+ * Methods available from a template ref to {@link GhostScheduler} and
+ * {@link GhostSchedulerRoot}.
+ */
 export interface SchedulerExposed {
   /**
    * Moves focus to the event's focus target in the current view and scrolls
@@ -458,10 +471,30 @@ export interface SchedulerExposed {
   scrollToTime: (instant: ZonedDateTime) => boolean
   /** Sends a polite message through the scheduler's status element. */
   announce: (message: string) => void
+  /**
+   * Calls `requestReschedule` for a change that does not come from a drag or
+   * the editor, by the same rules, and announces the outcome. Resolves with the
+   * outcome. `{ status: 'canceled' }`, and nothing is called, when the event is
+   * not shown, not editable or has an outstanding request, when `resizable` or
+   * `reassignable` does not allow the change, or when it changes nothing.
+   */
+  request: (
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ) => Promise<SchedulerOutcome>
 }
 
-/** Props for {@link GhostScheduler}. */
-export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
+/**
+ * What a composable such as `useGhostSchedulerRows` adds to a scheduler, for
+ * its `features`. Only GhostVue's composables make one.
+ */
+export type SchedulerFeature = ChartFeature<'GhostScheduler'>
+
+/**
+ * Props for {@link GhostSchedulerRoot}: everything that {@link GhostScheduler}
+ * takes but `view`, because the part that is placed in the root is the view.
+ */
+export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
   /**
    * App-owned events. Never sorted, filtered, cloned or mutated. Display
    * order is derived: by start instant, then end instant, then array order.
@@ -485,11 +518,6 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * agree; never derived from the current time.
    */
   range: SchedulerInterval
-  /**
-   * Which view renders. App-owned; the scheduler never changes it.
-   * @default 'timeline'
-   */
-  view?: SchedulerView
   /**
    * The rooms, people or machines that events belong to, in column order. In
    * `timeline` each one is a column over the same time axis. In the other
@@ -653,9 +681,25 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   portalTo?: GhostPortalTarget | undefined
   /** Overrides for labels, descriptions and announcements. */
   messages?: Partial<SchedulerMessages> | undefined
+  /**
+   * What the application adds, each from a composable that it calls. Read once.
+   * @default []
+   */
+  features?: readonly SchedulerFeature[]
 }
 
-/** Events emitted by {@link GhostScheduler}. */
+/** Props for {@link GhostScheduler}. */
+export interface GhostSchedulerProps<
+  TEvent extends SchedulerEvent,
+> extends GhostSchedulerRootProps<TEvent> {
+  /**
+   * Which view renders. App-owned; the scheduler never changes it.
+   * @default 'timeline'
+   */
+  view?: SchedulerView
+}
+
+/** Events emitted by {@link GhostScheduler} and {@link GhostSchedulerRoot}. */
 export interface GhostSchedulerEmits {
   /**
    * Selected event IDs. Emits the full next array after `Space` on a
@@ -666,8 +710,18 @@ export interface GhostSchedulerEmits {
   'update:selectedEvents': [selectedEvents: SchedulerEventId[]]
 }
 
-/** Slots of {@link GhostScheduler}. */
-export interface GhostSchedulerSlots<TEvent extends SchedulerEvent> {
+/** Props of the `resource` slot. */
+export interface SchedulerResourceSlotProps {
+  /** The app's record, unchanged. */
+  readonly resource: SchedulerResource
+  /** From 1. A column is always 1. */
+  readonly level: number
+  /** Whether a group is open; `undefined` without children, as for a column. */
+  readonly expanded: boolean | undefined
+}
+
+/** Slots that every view has. */
+interface SchedulerViewSlots<TEvent extends SchedulerEvent> {
   /**
    * Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>`
    * (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`,
@@ -681,8 +735,77 @@ export interface GhostSchedulerSlots<TEvent extends SchedulerEvent> {
    * may hold the app's own links and buttons. The dates follow it.
    */
   allDayEvent?: (props: SchedulerAllDayEventSlotProps) => unknown
-  /** Content of an agenda day with no events. Default: `messages.emptyDay`. */
-  emptyDay?: (props: SchedulerEmptyDaySlotProps) => unknown
   /** Content when the range is invalid or no events intersect it. */
   empty?: () => unknown
+}
+
+/** Slots of {@link GhostSchedulerTimeline}. */
+export interface GhostSchedulerTimelineSlots<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> extends SchedulerViewSlots<TEvent> {
+  /**
+   * The heading of a column, when the timeline has one for each resource.
+   * Default: `resource.title`. Text, without controls: it is hidden from
+   * assistive technology, which gets the title with each event.
+   */
+  resource?: (props: SchedulerResourceSlotProps) => unknown
+}
+
+/** Slots of {@link GhostSchedulerDays}. */
+export type GhostSchedulerDaysSlots<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> = SchedulerViewSlots<TEvent>
+
+/** Slots of {@link GhostSchedulerAgenda}. */
+export interface GhostSchedulerAgendaSlots<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> extends SchedulerViewSlots<TEvent> {
+  /** Content of an agenda day with no events. Default: `messages.emptyDay`. */
+  emptyDay?: (props: SchedulerEmptyDaySlotProps) => unknown
+}
+
+/** Slots of {@link GhostSchedulerRoot}. */
+export interface GhostSchedulerRootSlots {
+  /** The view, the editor, and anything else that belongs to the scheduler. */
+  default?: () => unknown
+}
+
+/** Slots of {@link GhostScheduler}. */
+export interface GhostSchedulerSlots<TEvent extends SchedulerEvent>
+  extends
+    GhostSchedulerTimelineSlots<TEvent>,
+    GhostSchedulerAgendaSlots<TEvent> {}
+
+/**
+ * What `useGhostScheduler` gives to a component inside
+ * {@link GhostSchedulerRoot}.
+ */
+export interface UseGhostSchedulerReturn<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> {
+  /** The events that are shown, in time order. */
+  readonly events: ComputedRef<readonly TEvent[]>
+  /**
+   * The event whose editor should be open. `Enter`, Reschedule and
+   * `openReschedule` set it, and it goes back to `null` when the event leaves
+   * or becomes read-only.
+   */
+  readonly editing: Readonly<Ref<SchedulerEventId | null>>
+  /** As {@link SchedulerExposed.openReschedule}. Sets `editing`. */
+  readonly openReschedule: (id: SchedulerEventId) => boolean
+  /** Ends editing and gives the focus back to the event. */
+  readonly closeEditor: () => void
+  /** Whether a request for the event is outstanding. */
+  readonly isPending: (id: SchedulerEventId) => boolean
+  /** As {@link SchedulerExposed.request}. */
+  readonly request: (
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ) => Promise<SchedulerOutcome>
+  /** The formatting helpers that message functions get. */
+  readonly format: SchedulerFormat
+  /** As {@link SchedulerExposed.focusEvent}. */
+  readonly focusEvent: (id: SchedulerEventId) => boolean
+  /** As {@link SchedulerExposed.announce}. */
+  readonly announce: (message: string) => void
 }

@@ -1621,6 +1621,21 @@ export const ghostCodes = {
       '{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.',
     relatedDocs: './components/gantt.md',
   },
+  // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
+  GHOST320: {
+    level: 'warn',
+    title: 'Two views in one GhostSchedulerRoot',
+    message:
+      'GhostSchedulerRoot shows its first view, "{first}", and leaves out "{second}", because the focus, the keys and the messages belong to one view at a time. Render one of them, or give each its own root.',
+    relatedDocs: './components/scheduler.md#parts',
+  },
+  GHOST321: {
+    level: 'warn',
+    title: 'Nothing edits an event of GhostSchedulerRoot',
+    message:
+      'Reschedule did nothing, because GhostSchedulerRoot has no GhostSchedulerEditor and nothing read `editing`. Add the editor, or show your own form while `editing` of `useGhostScheduler()` has an ID.',
+    relatedDocs: './components/scheduler.md#own-editor',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1761,6 +1776,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'Features of GhostGantt and GhostScheduler',
     first: 'GHOST305',
     last: 'GHOST309',
+  },
+  // (docs/components/scheduler-spec.md#scheduler-0-12-parts). The gap is for the
+  // parts of GhostGantt, which are developed at the same time.
+  {
+    component: 'Parts of GhostScheduler',
+    first: 'GHOST320',
+    last: 'GHOST329',
   },
 ]
 

@@ -2,7 +2,7 @@ import type { PointerDragZone } from './pointer-drag-session'
 
 /*
  * What GhostScheduler's gestures measure of its timeline: moving and resizing
- * an event (use-scheduler-controller.ts) and drawing a span
+ * an event (use-scheduler-drag.ts) and drawing a span
  * (use-scheduler-draw.ts).
  */
 

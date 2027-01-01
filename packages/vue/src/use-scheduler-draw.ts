@@ -7,13 +7,12 @@ import type {
   SchedulerEvent,
   SchedulerInterval,
   SchedulerResource,
-  SchedulerView,
 } from './ghost-scheduler'
 import {
   startPointerDragSession,
   type PointerDragSession,
 } from './pointer-drag-session'
-import { instantOnAxis, type SchedulerDayAxis } from './scheduler-days'
+import type { SchedulerDayColumns } from './scheduler-days'
 import {
   columnAt,
   measureColumns,
@@ -44,15 +43,14 @@ const PRESSABLE =
 
 export interface SchedulerDrawOptions {
   layout: ComputedRef<SchedulerLayout<SchedulerEvent>>
-  /** The shared axis of the day columns; not set in the other views. */
-  days: ComputedRef<SchedulerDayAxis | undefined>
+  /** The axis of the day columns; not set in a timeline. */
+  days: ComputedRef<SchedulerDayColumns | undefined>
   /** The columns of the timeline, if it has any, and their IDs in order. */
   resources: ComputedRef<readonly SchedulerResource[] | undefined>
   resourceIds: ComputedRef<string>
   timeZone: ComputedRef<string>
   surface: Readonly<Ref<HTMLElement | null>>
   head: Readonly<Ref<HTMLElement | null>>
-  view: () => SchedulerView
   snapMinutes: () => number
   startCreate: () =>
     | ((interval: SchedulerInterval, context: SchedulerCreateContext) => void)
@@ -73,10 +71,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   let column = 0
 
   const enabled = computed(
-    () =>
-      options.startCreate() !== undefined &&
-      options.view() !== 'agenda' &&
-      layout.value.validRange,
+    () => options.startCreate() !== undefined && layout.value.validRange,
   )
   const active = computed(() => points.value !== null)
 
@@ -84,7 +79,6 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
   const basis = computed(() =>
     [
       enabled.value,
-      options.view(),
       layout.value.startMs,
       layout.value.endMs,
       timeZone.value,
@@ -166,7 +160,7 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
       const top = axis?.getBoundingClientRect().top ?? 0
       const hours = (clientY - top) / hourSize
       return options.days.value
-        ? instantOnAxis(options.days.value, column, hours * 60)
+        ? options.days.value.instantAt(column, hours * 60)
         : layout.value.startMs + hours * HOUR_MS
     }
     const follow = (clientY: number) => {
