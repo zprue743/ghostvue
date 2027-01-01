@@ -336,6 +336,34 @@ test.describe('whole words in narrow controls @component:GhostSegmentedControl @
     for (const spare of room) expect(spare).toBeGreaterThan(-0.5)
   })
 
+  test('a segment that an app turns into flex keeps its content in the middle @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(`${playgroundUrl}/segmented-control-words.html`)
+    await setWidth(page, 900)
+    const control = page.getByRole('group', { name: 'in a row' })
+    const width = () =>
+      control.evaluate((element) => element.getBoundingClientRect().width)
+    const before = await width()
+    await page.addStyleTag({
+      content: `.words-row .ghost-segmented-control-item {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      }`,
+    })
+    expect(await width()).toBeCloseTo(before, 0)
+    const shifts = await control.evaluate((element) =>
+      [...element.querySelectorAll('button')].map((item) => {
+        const text = document.createRange()
+        text.selectNodeContents(item)
+        const label = text.getBoundingClientRect()
+        const box = item.getBoundingClientRect()
+        return Math.abs(label.left - box.left - (box.right - label.right))
+      }),
+    )
+    for (const shift of shifts) expect(shift).toBeLessThan(1)
+  })
+
   test('a control that fits does not become a scroll box', async ({
     page,
     playgroundUrl,

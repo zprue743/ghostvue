@@ -267,18 +267,31 @@
     font: inherit;
     min-block-size: var(--_ghost-segmented-item-min);
     /*
-     * The narrowest padding, so a long word can take the rest. The floats below
-     * add it back to the width that the control would like.
+     * The narrowest padding, so a long word can take the rest. The margin adds
+     * the rest to the width that the control would like. The segment still
+     * fills its column, because its width is set and it sits at the end: the
+     * margin only hangs over the start, where nothing scrolls. Padding or a
+     * margin with a percentage of the column gives other widths in Safari.
+     *
+     * In a root that an app turned into flex, a margin pushes the segments
+     * apart. So there the track takes it away again.
      */
     padding: 0 var(--_ghost-segmented-padding);
     margin: 0;
+    margin-inline-start: max(
+      0px,
+      2 * var(--_ghost-segmented-spare) - var(--_ghost-segmented-track, 0px)
+    );
+    inline-size: 100%;
+    justify-self: end;
     /*
      * The minimum height is taller than one line of label, and only buttons
      * center their content by default. This centers the label in any `as`
      * host, and still lets a wrapped label grow the item.
      */
     align-content: center;
-    /* Buttons center by default; non-button `as` hosts should match. */
+    /* Buttons center by default; other `as` hosts and flex ones should match. */
+    justify-content: center;
     text-align: center;
     /*
      * Between words. A word breaks only where nothing measured it: in the
@@ -291,22 +304,6 @@
       transition: background-color var(--ghost-motion-duration-fast)
         var(--ghost-motion-easing-standard);
     }
-  }
-
-  /*
-   * The rest of the padding, on both sides, for the width that the control
-   * would like. A float without a height counts there and takes no room from
-   * the lines. Padding or a margin with a percentage of the column gives
-   * other widths in Safari, and the labels then get too little room.
-   */
-  :where(
-    .ghost-theme .ghost-segmented-control-item,
-    .ghost-themed-scope .ghost-segmented-control-item,
-    .ghost-segmented-control-item[data-themed]
-  )::before {
-    content: '';
-    float: inline-start;
-    inline-size: calc(2 * var(--_ghost-segmented-spare));
   }
 
   :where(
