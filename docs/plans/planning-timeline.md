@@ -2,7 +2,7 @@
 
 **Status:** approved 2027-01-01 for 0.12.0 by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions T1 to T4.
 The axis and the zoom are built as [`useGhostTimeline`](../timeline.md). The charts do not use them yet.
-The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The Scheduler gets its own text.
+The [Gantt contract](/specs/gantt#gantt-additions-0-12) is the first to use it. The [rows of the Scheduler](/specs/scheduler#scheduler-additions-0-12) use it next.
 
 **Related:** [pointer drag session](/plans/pointer-drag-session),
 [shared contract for long lists](/plans/shared-row-virtualization#shared-contract),

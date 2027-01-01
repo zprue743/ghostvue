@@ -22,7 +22,7 @@ people zoom. It renders nothing. For tasks with dependencies use
 pnpm add @ghostvue/core @internationalized/date
 ```
 
-`createDateTimeline` is for whole days. `finish` is the last day, and it is
+`createDateTimeline` is for whole days, all equally wide. `finish` is the last day, and it is
 included:
 
 ```ts
@@ -49,8 +49,8 @@ const timeline = createZonedTimeline({
 })
 ```
 
-Every day is equally wide. On the day when clocks go forward, 23 hours share that
-width, and on the day when they go back 25 do.
+Every hour is equally wide. The day when clocks go forward is 23 hours wide and
+the day when they go back 25, so nothing is drawn twice or left out.
 
 A new range is a new timeline. Put it in a `computed` and pass that.
 
