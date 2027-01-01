@@ -3,6 +3,7 @@ import { computed, provide, shallowRef, toRef } from 'vue'
 
 import { ghostCollapsibleContextKey } from './ghost-collapsible'
 import { useGhostCollapsible } from './use-ghost-collapsible'
+import { useOpeningMark } from './use-opening-mark'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
 // GhostCollapsible renders no element of its own, so Vue has nowhere to put
@@ -66,6 +67,7 @@ const triggerRegistered = shallowRef(false)
 
 provide(ghostCollapsibleContextKey, {
   isOpen,
+  opening: useOpeningMark(isOpen),
   disabled: toRef(props, 'disabled'),
   open: openPanel,
   close,
