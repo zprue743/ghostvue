@@ -596,9 +596,10 @@ In 0.9.0 and earlier, import it after
 - **Geometry.** Set `--ghost-gantt-day-width` and `--ghost-gantt-row-height` on
   the chart or any ancestor to change the size; the recipe only reads them,
   with a default by density and [time scale](#time-scale). Rows have a fixed height with room for
-  two lines of text. Longer dates, dependencies and error messages end with an
-  ellipsis, and screen readers still read all of them. Raise the row height to
-  show more lines.
+  two lines of text. Longer titles, dates, dependencies and error messages end
+  with an ellipsis, and screen readers still read all of them. Raise the row
+  height to show more lines. In the `task` slot, put a long title in
+  `<span dir="auto">` to end it the same way.
 - **Task column.** Set `--ghost-gantt-task-width` to a CSS length, such as
   `16rem`, on the chart or any ancestor when long titles wrap. The default is
   `10rem`, or `8rem` in a narrow chart (below 40rem). A narrow chart also

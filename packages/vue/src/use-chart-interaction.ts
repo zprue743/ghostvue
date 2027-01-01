@@ -92,6 +92,8 @@ export interface UseChartMeasurementOptions<Geometry extends object> {
    * alternate forever. Empty without such texts.
    */
   readonly scaleInputs?: () => readonly unknown[]
+  /** After each measurement of a chart that is laid out. */
+  readonly onMeasure?: () => void
   readonly readGeometry: (
     read: (property: string) => string,
     textScale: number,
@@ -173,6 +175,7 @@ export function useChartMeasurement<Geometry extends object>(
       geometry.value = nextGeometry
     const nextSize = { width, height }
     if (!sameLengths(nextSize, size.value)) size.value = nextSize
+    options.onMeasure?.()
   }
 
   function scheduleMeasure(): void {

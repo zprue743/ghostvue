@@ -69,6 +69,8 @@ export interface LineChartDrawingInput extends LineChartSize {
     readonly pointIndex: number
   }[]
   readonly markWidths: readonly number[]
+  /** Widths of the x tick labels that are known, by the key of the point. */
+  readonly tickWidths?: ReadonlyMap<string, number> | undefined
   readonly formatValue: (value: number) => string
 }
 
@@ -196,6 +198,9 @@ export function drawLineChart(
     },
     pointCount: points.length,
     domain: scale.domain,
+    tickWidth: input.tickWidths
+      ? (pointIndex) => input.tickWidths?.get(at(points, pointIndex).key) ?? 0
+      : undefined,
   })
   const { region, width, height, dir } = frame
   const centers = values.map((row) =>

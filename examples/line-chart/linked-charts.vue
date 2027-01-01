@@ -706,8 +706,8 @@ const thousands = (value: number) => `${String(value)}k`
   gap: 1.5rem;
   /* Let the charts shrink to the container on narrow screens. */
   grid-template-columns: minmax(0, 1fr);
-  /* The last week's label is centered on the last point, at the plot's end.
-     This keeps its far half inside a narrow container. */
+  /* The last week's label is wider than the last bar, which is at the plot's
+     end. This keeps its far half inside a narrow container. */
   padding-inline-end: 1rem;
   /* The same room for the values of both, so that the weeks line up. */
   --ghost-line-chart-y-axis-width: 3rem;

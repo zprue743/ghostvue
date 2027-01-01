@@ -656,8 +656,8 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     page,
     playgroundUrl,
   }) => {
-    // The label is centered on the last point, so half of it can lie beyond
-    // the chart. The example has to leave that room, or its box cuts it off.
+    // The label is wider than the last bar, so a part of it can lie beyond the
+    // bar chart. The example has to leave that room, or its box cuts it off.
     for (const width of [375, 390]) {
       await page.setViewportSize({ width, height: 800 })
       const preview = await waitForExamplePreview(
