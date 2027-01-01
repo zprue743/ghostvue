@@ -98,6 +98,24 @@
       "title": "Weekly appointments",
       "description": "The page makes one event for each week, at the same local time before and after the clocks change. Moving one opens the page's own dialog: only this one, this and the following, or all of them. Cancel there and the editor keeps its times, with nothing announced.",
       "layer": "themed"
+    },
+    {
+      "id": "scheduler/own-layout",
+      "title": "Your own layout from parts",
+      "description": "A booking desk puts its view switch, one of three views and its own panel inside one GhostSchedulerRoot. The panel lists the bookings to confirm with useGhostScheduler(), moves the focus to a booking and opens the editor for it.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/own-editor",
+      "title": "Your own editor",
+      "description": "A clinic moves a visit by choosing one of the free times. The built-in editor is left out, and the page's dialog is open while the scheduler wants an editor. A time that the server refuses keeps the dialog open with the reason.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/only-agenda",
+      "title": "Only the agenda",
+      "description": "A volunteer's shifts as a list for a phone: GhostSchedulerRoot with GhostSchedulerAgenda, without the timeline and the editor in the page's code, and with only the theme files of that view.",
+      "layer": "themed"
     }
   ]
 }

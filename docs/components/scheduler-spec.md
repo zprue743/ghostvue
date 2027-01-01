@@ -3,6 +3,11 @@ schemaVersion: 1.0.0
 component: GhostScheduler
 components:
   - GhostScheduler
+  - GhostSchedulerRoot
+  - GhostSchedulerTimeline
+  - GhostSchedulerDays
+  - GhostSchedulerAgenda
+  - GhostSchedulerEditor
 packages:
   - '@ghostvue/vue'
 specStatus: approved
@@ -10,6 +15,11 @@ approval:
   evidence: 'zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-scheduler.manifest.json
+  - packages/vue/manifests/ghost-scheduler-root.manifest.json
+  - packages/vue/manifests/ghost-scheduler-timeline.manifest.json
+  - packages/vue/manifests/ghost-scheduler-days.manifest.json
+  - packages/vue/manifests/ghost-scheduler-agenda.manifest.json
+  - packages/vue/manifests/ghost-scheduler-editor.manifest.json
 sections:
   purpose:
     applicable: true

@@ -1,0 +1,306 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostSchedulerAgenda",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "One view of a GhostSchedulerRoot: a named region with a headed section for each date, and in it a list of the events with their times and actions. It has no axis and no gestures, so it also fits narrow pages and loads the least.",
+  "summary": "List view of a Scheduler, with a heading for each day.",
+  "relations": {
+    "family": "scheduler",
+    "root": "GhostScheduler"
+  },
+  "typeParameters": [
+    {
+      "name": "TEvent",
+      "constraint": "SchedulerEvent",
+      "description": "Type parameter `TEvent`."
+    }
+  ],
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "allDayEvent",
+      "receivesBindings": true,
+      "bindingType": "SchedulerAllDayEventSlotProps",
+      "props": [
+        {
+          "name": "event",
+          "type": "SchedulerAllDayEvent",
+          "description": "The app's record, unchanged."
+        }
+      ],
+      "description": "The title of an all-day event, in every view. Default: `event.title`. It may hold the app's own links and buttons. The dates follow it."
+    },
+    {
+      "name": "empty",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Content when the range is invalid or no events intersect it."
+    },
+    {
+      "name": "emptyDay",
+      "receivesBindings": true,
+      "bindingType": "SchedulerEmptyDaySlotProps",
+      "props": [
+        {
+          "name": "date",
+          "type": "CalendarDate",
+          "description": "The agenda day's local date in the display zone."
+        }
+      ],
+      "description": "Content of an agenda day with no events. Default: `messages.emptyDay`."
+    },
+    {
+      "name": "event",
+      "receivesBindings": true,
+      "bindingType": "SchedulerEventSlotProps<TEvent>",
+      "props": [
+        {
+          "name": "event",
+          "type": "TEvent",
+          "description": "The app's event record, unchanged."
+        },
+        {
+          "name": "overlaps",
+          "type": "readonly string[]",
+          "description": "Titles of the other shown events that overlap the shown times, as `countsAsOverlap` decides."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "`true` while a request for this event is outstanding."
+        },
+        {
+          "name": "preview",
+          "type": "SchedulerInterval | undefined",
+          "description": "Proposed times while this event is being dragged."
+        },
+        {
+          "name": "rescheduleError",
+          "type": "string | undefined",
+          "description": "The reason from a rejection that the editor did not show: one that arrived after the editor closed, or one that closed a pending editor because the event is no longer editable."
+        },
+        {
+          "name": "resource",
+          "type": "SchedulerResource | undefined",
+          "description": "The event's resource, or the proposed one while this event is dragged. `undefined` without `resources`."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "description": "Whether the event is selected; `undefined` when events cannot be selected."
+        },
+        {
+          "name": "view",
+          "type": "SchedulerView",
+          "description": "The view that renders the event."
+        }
+      ],
+      "description": "Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>` (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`, `pending`, `rescheduleError`). Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit; in the agenda it may hold the app's own links and buttons."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "agenda"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSchedulerRoot"
+        ],
+        "required": true,
+        "description": "Events, range, time zone and everything else the parts share."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST097",
+    "GHOST109",
+    "GHOST110",
+    "GHOST320"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "agenda",
+        "description": "The named role=\"region\" scroll surface (tabindex=\"0\"). Attributes of the part land here, after those of the root other than class and style."
+      },
+      {
+        "name": "day",
+        "description": "An agenda day <section>, labeled by its heading (tabindex=\"-1\" for focus recovery only)."
+      },
+      {
+        "name": "day-heading",
+        "description": "The day heading (h3 by default; headingLevel)."
+      },
+      {
+        "name": "shaded-list",
+        "description": "Named list of shaded intervals, in time order. In the agenda, each day that some of them meet has its own, between the heading and the events. In the other views there is one for the whole range after the zone label, visually hidden, because the bands show the same labels."
+      },
+      {
+        "name": "day-events",
+        "description": "The <ul> of a day's events."
+      },
+      {
+        "name": "all-day-event",
+        "description": "One all-day event: its title and its dates, which day columns hide visually with an inline style. With day columns it is a banner, placed by --ghost-scheduler-column and --ghost-scheduler-column-span; in the agenda it comes first on each of its dates."
+      },
+      {
+        "name": "item",
+        "description": "An agenda event <li> (tabindex=\"-1\" for programmatic focus only). It also carries the class and data-* attributes from eventAttrs."
+      },
+      {
+        "name": "title",
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item. In an all-day event, the allDayEvent slot content."
+      },
+      {
+        "name": "time",
+        "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda. In day columns the cell can hold two texts: the visible one without the date of its column, and the full one for assistive technology."
+      },
+      {
+        "name": "resource",
+        "description": "Only with resources: the title of the event's resource. A cell after Time in the grid, visually hidden with an inline style in resource columns, whose headings show it; a line after the time in the agenda."
+      },
+      {
+        "name": "overlaps",
+        "description": "The Overlaps cell or line: the titles of the other shown events that overlap, as countsAsOverlap decides."
+      },
+      {
+        "name": "event-status",
+        "description": "Pending text while a request is outstanding, or a rejection that arrived after the editor closed. Part of the row's or button's description."
+      },
+      {
+        "name": "reschedule-button",
+        "description": "Native Reschedule button of an editable event (tabindex=\"-1\" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
+        "name": "select-button",
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound or defaultSelectedEvents is supplied (tabindex=\"-1\" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
+        "name": "empty-day",
+        "description": "Content of an agenda day with no events (emptyDay slot)."
+      },
+      {
+        "name": "empty",
+        "description": "Content of the empty slot: no events in the range, or an invalid range."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-event-id",
+        "values": [],
+        "description": "On rows and agenda items: the event ID."
+      },
+      {
+        "name": "data-editable",
+        "values": [],
+        "description": "Present on events that offer Reschedule."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on selected events when selectedEvents is bound or defaultSelectedEvents is supplied."
+      },
+      {
+        "name": "data-pending",
+        "values": [],
+        "description": "Present on an event while a request for it is outstanding."
+      },
+      {
+        "name": "data-reschedule-error",
+        "values": [],
+        "description": "Present on an event with a rejection the editor did not show."
+      },
+      {
+        "name": "data-overlapping",
+        "values": [],
+        "description": "Present on events that overlap another shown event, as countsAsOverlap decides."
+      },
+      {
+        "name": "data-clipped-start",
+        "values": [],
+        "description": "Present on events, and on banners of all-day events, that start before the range."
+      },
+      {
+        "name": "data-clipped-end",
+        "values": [],
+        "description": "Present on events, and on banners of all-day events, that end after the range."
+      },
+      {
+        "name": "data-day",
+        "values": [],
+        "description": "On agenda days and day column headings: the local date as YYYY-MM-DD."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/",
+    "keyboard": {
+      "Tab": "The region, then each event's own focusable content, Reschedule button and Select toggle, day by day.",
+      "Shift+Tab": "The same order backward.",
+      "Enter": "On a Reschedule or Select button, activates it."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-pressed"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/scheduler-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation."
+  }
+}

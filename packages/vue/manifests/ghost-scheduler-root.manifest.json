@@ -1,0 +1,362 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostSchedulerRoot",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The root of a Scheduler whose parts the application arranges itself. It has the events and the props of GhostScheduler except view, holds what every view and editor share, and renders the zone label and a status element. One view goes inside, usually with a GhostSchedulerEditor, at any depth and beside other content. Attributes other than class and style land on the scroll surface of the view.",
+  "summary": "Shared state around the parts of your own Scheduler layout.",
+  "relations": {
+    "family": "scheduler",
+    "root": "GhostScheduler"
+  },
+  "typeParameters": [
+    {
+      "name": "TEvent",
+      "constraint": "SchedulerEvent",
+      "description": "Inferred from `events`."
+    }
+  ],
+  "props": [
+    {
+      "name": "allDayEvents",
+      "type": "readonly SchedulerAllDayEvent[]",
+      "default": "[]",
+      "required": false,
+      "description": "Events with dates and no times, such as a holiday or a conference. They\nare banners over the day columns, a list above the timeline, and in the\nagenda the first items of each of their dates. Display only: they have no\nReschedule, selection or overlaps. Sorted by start, then array order.",
+      "deprecated": false
+    },
+    {
+      "name": "countsAsOverlap",
+      "type": "SchedulerOverlapPredicate<TEvent>",
+      "required": false,
+      "description": "Narrows which events overlap. Called for each pair of shown events whose\ntimes intersect; return `false` when the pair does not count, for example\nbecause one of them is tentative. With `resources` it is called only for\nevents of one resource. Drives the timeline\nlanes and every overlap text and announcement. Define it once: a new\nfunction on every render recomputes the layout every time. Without it,\nevery intersecting pair overlaps.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultSelectedEvents",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Turns selection on without `selectedEvents` and sets the first\nselection. An empty array starts with none. Read once; no effect while\n`selectedEvents` is bound.",
+      "deprecated": false
+    },
+    {
+      "name": "eventAttrs",
+      "type": "((event: TEvent) => SchedulerEventAttrs | undefined)",
+      "required": false,
+      "description": "Adds a `class` and `data-*` attributes to each shown event's root\nelement, the row or the agenda item, and to the `continuation` parts of a\nrow in day columns, for application CSS. Called\nduring render, on the server too, so it must be pure. Any other name, and\nthe scheduler's own `data-*` names, are dropped.",
+      "deprecated": false
+    },
+    {
+      "name": "eventResource",
+      "type": "((event: TEvent) => string | undefined)",
+      "required": false,
+      "description": "The resource of an event. Synchronous, without side effects. An event\nwhose resource is not in `resources` is not shown in any view, so an\napplication that has such events adds a resource such as \"Unassigned\".",
+      "deprecated": false
+    },
+    {
+      "name": "events",
+      "type": "readonly TEvent[]",
+      "required": true,
+      "description": "App-owned events. Never sorted, filtered, cloned or mutated. Display\norder is derived: by start instant, then end instant, then array order.",
+      "deprecated": false
+    },
+    {
+      "name": "features",
+      "type": "readonly SchedulerFeature[]",
+      "default": "[]",
+      "required": false,
+      "description": "What the application adds, each from a composable that it calls. Read once.",
+      "deprecated": false
+    },
+    {
+      "name": "formatTime",
+      "type": "((time: Time) => string)",
+      "required": false,
+      "description": "Writes a time into the Start time field. Supply it with `parseTime`;\n`parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to\nEnglish `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock.",
+      "deprecated": false
+    },
+    {
+      "name": "headingLevel",
+      "type": "SchedulerHeadingLevel",
+      "values": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "default": 3,
+      "required": false,
+      "description": "Level of the agenda's day headings.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "`Intl` locale for text. Explicit so server and client format identically.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<SchedulerMessages>",
+      "required": false,
+      "description": "Overrides for labels, descriptions and announcements.",
+      "deprecated": false
+    },
+    {
+      "name": "now",
+      "type": "ZonedDateTime",
+      "required": false,
+      "description": "Optional current-time marker. Never computed by the scheduler.",
+      "deprecated": false
+    },
+    {
+      "name": "parseTime",
+      "type": "((text: string) => Time | undefined)",
+      "required": false,
+      "description": "Parses the editor's Start time text into a time, or `undefined` when it\ncannot. Supply it together with `formatTime`. Defaults to an English\nparser of `H:mm`, `HH:mm`, `h:mm AM` and `h AM`.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope.\nWhen not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "deprecated": false
+    },
+    {
+      "name": "range",
+      "type": "SchedulerInterval",
+      "required": true,
+      "description": "Visible instants, `end` exclusive. Required so server and client markup\nagree; never derived from the current time.",
+      "deprecated": false
+    },
+    {
+      "name": "reassignable",
+      "type": "((event: TEvent) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which editable events can also change their resource: `true` for all of\nthem, or a function that answers for one record. Synchronous, without\nside effects. An allowed event can be dragged into another resource's\ncolumn and has a Resource field in the editor, and its requests can change\n`resource.proposed`, so an application that turns this on must save it as\nwell as `proposed.start`. No effect without `resources`.",
+      "deprecated": false
+    },
+    {
+      "name": "requestReschedule",
+      "type": "((request: SchedulerRequest) => PromiseLike<SchedulerOutcome> | SchedulerOutcome)",
+      "required": false,
+      "description": "Makes editable events reschedulable. Called at most once per confirmed,\nchanged move, length or resource with the original and proposed intervals in\nthe display zone. Return or resolve `{ status: 'accepted' }` after applying the move\nto `events`, `{ status: 'rejected', message }`, or\n`{ status: 'canceled' }` when the user gave up in a dialog of the\napplication. Without it no event offers Reschedule. Read when called, so\na replaced callback takes effect on the next request.",
+      "deprecated": false
+    },
+    {
+      "name": "resizable",
+      "type": "((event: TEvent) => boolean) | boolean",
+      "default": false,
+      "required": false,
+      "description": "Which editable events can also change their length: `true` for all of\nthem, or a function that answers for one record. Synchronous, without\nside effects. An allowed event gets an end edge to drag on the timeline\nand a Duration field in the editor, and its requests can change\n`proposed.end`, so an application that turns this on must save\n`proposed.end` as well as `proposed.start`.",
+      "deprecated": false
+    },
+    {
+      "name": "resources",
+      "type": "readonly SchedulerResource[]",
+      "required": false,
+      "description": "The rooms, people or machines that events belong to, in column order. In\n`timeline` each one is a column over the same time axis. In the other\nviews it is text on the event. Events of different resources never\noverlap. Needs `eventResource`; without it, `resources` is ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "selectedEvents",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled event selection (`v-model:selectedEvents`). Omit it for a\nselection the scheduler keeps (`defaultSelectedEvents`), or for no\nselection state at all. IDs of hidden or absent events are kept.",
+      "deprecated": false
+    },
+    {
+      "name": "selectedInterval",
+      "type": "SchedulerSelectedInterval",
+      "required": false,
+      "description": "App-supplied selected time span. Display only; the scheduler never\nchanges it.",
+      "deprecated": false
+    },
+    {
+      "name": "selectionMode",
+      "type": "SchedulerSelectionMode",
+      "values": [
+        "multiple",
+        "single"
+      ],
+      "default": "single",
+      "required": false,
+      "description": "Used only when `selectedEvents` is bound or `defaultSelectedEvents` is\nsupplied.",
+      "deprecated": false
+    },
+    {
+      "name": "shadedIntervals",
+      "type": "readonly SchedulerShadedInterval[]",
+      "default": "[]",
+      "required": false,
+      "description": "App-supplied spans with a meaning, such as the hours an office is\nclosed, drawn behind the events and listed as text. Display only: events\ncan still be moved there. An interval that does not end after its start\nis left out.",
+      "deprecated": false
+    },
+    {
+      "name": "snapMinutes",
+      "type": "SchedulerSnapMinutes",
+      "values": [
+        1,
+        5,
+        10,
+        15,
+        30,
+        60
+      ],
+      "default": 15,
+      "required": false,
+      "description": "Wall-clock snapping step for dragging and drawing on the timeline. A drag\nsnaps to instants whose wall clock in `timeZone` reads a whole multiple\nof this many minutes, plus the event's own start; a repeated hour has\nboth readings and a skipped hour has none.",
+      "deprecated": false
+    },
+    {
+      "name": "startCreate",
+      "type": "((interval: SchedulerInterval, context: SchedulerCreateContext) => void)",
+      "required": false,
+      "description": "Makes the empty timeline a place to draw a time span with a pointer.\nCalled once for each span, in the display zone, with the resource of the\ncolumn when it was drawn in one. The scheduler creates\nnothing and keeps nothing: the application takes over from there, for\nexample by opening its own form. Drawing needs a pointer, so the\napplication must also have a control, such as a New appointment button,\nthat opens the same form.",
+      "deprecated": false
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "required": true,
+      "description": "IANA zone ID used for every layout and text. Never read from the\nviewer's environment. An ID that `Intl` does not accept shows `UTC`.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "selectedEvents",
+      "event": "update:selectedEvents",
+      "type": "readonly string[]",
+      "description": "Controlled event selection (`v-model:selectedEvents`). Emits the full next array after `Space` on a timeline row or a Select toggle; IDs of hidden, out-of-range or absent events are kept. When omitted, events have no selection state."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "The view, the editor, and anything else that belongs to the scheduler."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "announce",
+      "kind": "method",
+      "type": "(message: string) => void",
+      "description": "Sends a polite message through the scheduler's status element."
+    },
+    {
+      "name": "focusEvent",
+      "kind": "method",
+      "type": "(id: SchedulerEventId) => boolean",
+      "description": "Moves focus to the event's focus target in the current view and scrolls\nit into view, whether or not the event is editable. `false` when the\nevent is not shown, the editor is open (focus stays in the dialog), or\na drag is active."
+    },
+    {
+      "name": "openReschedule",
+      "kind": "method",
+      "type": "(id: SchedulerEventId) => boolean",
+      "description": "Opens Reschedule for the event, as its button does. `false` when the\nevent is not shown, not editable, `requestReschedule` is not bound, the\neditor is already open, or a drag is active."
+    },
+    {
+      "name": "request",
+      "kind": "method",
+      "type": "(id: SchedulerEventId, change: import('./ghost-scheduler').SchedulerChange) => Promise<SchedulerOutcome>",
+      "description": "Calls `requestReschedule` for a change that does not come from a drag or\nthe editor, by the same rules, and announces the outcome. Resolves with the\noutcome. `{ status: 'canceled' }`, and nothing is called, when the event is\nnot shown, not editable or has an outstanding request, when `resizable` or\n`reassignable` does not allow the change, or when it changes nothing."
+    },
+    {
+      "name": "scrollToTime",
+      "kind": "method",
+      "type": "(instant: import('@internationalized/date').ZonedDateTime) => boolean",
+      "description": "Scrolls the scheduler, and nothing around it, so that the instant is at\nthe top: its position in the timeline, or its day in the agenda. Focus\ndoes not move. `false` when the instant is outside `range`, or while an\nevent is dragged. `true` otherwise, also when there is nothing to scroll."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST098",
+    "GHOST099",
+    "GHOST100",
+    "GHOST101",
+    "GHOST102",
+    "GHOST103",
+    "GHOST104",
+    "GHOST105",
+    "GHOST106",
+    "GHOST107",
+    "GHOST108",
+    "GHOST111",
+    "GHOST285",
+    "GHOST286",
+    "GHOST287",
+    "GHOST321"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Outer element. Consumer class and style land here; data-view names the view inside, on a server only when the application sets it."
+      },
+      {
+        "name": "time-zone",
+        "description": "Visible zone label, followed by a sentence for each clock change in the range, the selected interval and the current time. Every view is described by it."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden polite status element."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-ghost-scheduler",
+        "values": [],
+        "description": "Present on the root."
+      },
+      {
+        "name": "data-view",
+        "values": [
+          "timeline",
+          "days",
+          "agenda"
+        ],
+        "description": "On the root: the current view."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby"
+    ]
+  },
+  "examples": [
+    "scheduler/own-layout",
+    "scheduler/own-editor",
+    "scheduler/only-agenda"
+  ],
+  "spec": {
+    "path": "docs/components/scheduler-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation."
+  }
+}

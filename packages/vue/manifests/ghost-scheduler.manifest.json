@@ -8,7 +8,14 @@
   "summary": "Headless timeline, day or resource columns and agenda for draggable appointments.",
   "relations": {
     "family": "scheduler",
-    "root": "GhostScheduler"
+    "root": "GhostScheduler",
+    "members": [
+      "GhostSchedulerRoot",
+      "GhostSchedulerTimeline",
+      "GhostSchedulerDays",
+      "GhostSchedulerAgenda",
+      "GhostSchedulerEditor"
+    ]
   },
   "typeParameters": [
     {
@@ -59,6 +66,14 @@
       "type": "readonly TEvent[]",
       "required": true,
       "description": "App-owned events. Never sorted, filtered, cloned or mutated. Display\norder is derived: by start instant, then end instant, then array order.",
+      "deprecated": false
+    },
+    {
+      "name": "features",
+      "type": "readonly SchedulerFeature[]",
+      "default": "[]",
+      "required": false,
+      "description": "What the application adds, each from a composable that it calls. Read once.",
       "deprecated": false
     },
     {
@@ -322,6 +337,29 @@
         }
       ],
       "description": "Event content in both views. Default: `event.title`. In the timeline it\nmust not contain focusable content, because the row is the focus unit."
+    },
+    {
+      "name": "resource",
+      "receivesBindings": true,
+      "bindingType": "SchedulerResourceSlotProps",
+      "props": [
+        {
+          "name": "expanded",
+          "type": "boolean | undefined",
+          "description": "Whether a group is open; `undefined` without children, as for a column."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "From 1. A column is always 1."
+        },
+        {
+          "name": "resource",
+          "type": "SchedulerResource",
+          "description": "The app's record, unchanged."
+        }
+      ],
+      "description": "The heading of a column, when the timeline has one for each resource. Default: `resource.title`. Text, without controls: it is hidden from assistive technology, which gets the title with each event."
     }
   ],
   "exposed": [
@@ -342,6 +380,12 @@
       "kind": "method",
       "type": "(id: SchedulerEventId) => boolean",
       "description": "Opens Reschedule for the event, as its button does. `false` when the\nevent is not shown, not editable, `requestReschedule` is not bound, the\neditor is already open, or a drag is active."
+    },
+    {
+      "name": "request",
+      "kind": "method",
+      "type": "(id: SchedulerEventId, change: SchedulerChange) => Promise<SchedulerOutcome>",
+      "description": "Calls `requestReschedule` for a change that does not come from a drag or\nthe editor, by the same rules, and announces the outcome. Resolves with the\noutcome. `{ status: 'canceled' }`, and nothing is called, when the event is\nnot shown, not editable or has an outstanding request, when `resizable` or\n`reassignable` does not allow the change, or when it changes nothing."
     },
     {
       "name": "scrollToTime",
@@ -992,7 +1036,10 @@
     "scheduler/resize-events",
     "scheduler/business-hours",
     "scheduler/new-appointment",
-    "scheduler/weekly-series"
+    "scheduler/weekly-series",
+    "scheduler/own-layout",
+    "scheduler/own-editor",
+    "scheduler/only-agenda"
   ],
   "spec": {
     "path": "docs/components/scheduler-spec.md",

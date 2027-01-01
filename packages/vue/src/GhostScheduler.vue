@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="TEvent extends SchedulerEvent">
 import type { SchedulerEvent } from '@ghostvue/core/scheduler'
+import type { ZonedDateTime } from '@internationalized/date'
 import { computed, useTemplateRef } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -8,6 +9,7 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerRootProps,
   GhostSchedulerSlots,
+  SchedulerChange,
   SchedulerExposed,
 } from './ghost-scheduler'
 import GhostSchedulerAgenda from './GhostSchedulerAgenda.vue'
@@ -35,8 +37,16 @@ const props = withDefaults(
     GhostSchedulerProps<TEvent> & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
-    // The root has the defaults of everything else.
     view: 'timeline',
+    // Those of the root, repeated because the API tables read them here.
+    allDayEvents: () => [],
+    features: () => [],
+    headingLevel: 3,
+    reassignable: false,
+    resizable: false,
+    selectionMode: 'single',
+    shadedIntervals: () => [],
+    snapMinutes: 15,
   },
 )
 
@@ -48,17 +58,16 @@ const root = useTemplateRef<SchedulerExposed>('root')
 
 const rootProps = computed(() => {
   const { view, ...rest } = props
-  // The root writes the view on its element; see `rootAttrs` there. What the
-  // application left out is `undefined` here, and gets the default of the root.
+  // The root writes the view on its element; see `rootAttrs` there.
   return { ...rest, 'data-view': view } as GhostSchedulerRootProps<TEvent>
 })
 
 defineExpose<SchedulerExposed>({
   focusEvent: (id) => root.value?.focusEvent(id) ?? false,
   openReschedule: (id) => root.value?.openReschedule(id) ?? false,
-  scrollToTime: (instant) => root.value?.scrollToTime(instant) ?? false,
+  scrollToTime: (instant: ZonedDateTime) => root.value?.scrollToTime(instant) ?? false,
   announce: (message) => root.value?.announce(message),
-  request: async (id, change) =>
+  request: async (id, change: SchedulerChange) =>
     (await root.value?.request(id, change)) ?? { status: 'canceled' },
 })
 </script>
