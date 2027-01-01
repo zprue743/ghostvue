@@ -427,6 +427,34 @@ test('never jumps when a glide is interrupted halfway @cross-browser', async ({
   expect(await readZoom(page)).toBe(20)
 })
 
+test('goes on with a glide around the date of scrollTo @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await open(page, playgroundUrl)
+  const x = await placeMark(page, 0.5, 0.5)
+  const zooms = await page.evaluate(async () => {
+    const { axis, marked, timeline } = window.timelineFixture
+    axis.zoomTo(100)
+    const frame = () =>
+      new Promise<number>((resolve) => requestAnimationFrame(resolve))
+    const start = await frame()
+    while ((await frame()) - start < 100);
+    const before = axis.zoom.value
+    axis.scrollTo(timeline.dateAt(1000))
+    marked.value = 1000.5
+    return { before, after: axis.zoom.value }
+  })
+  expect(zooms.before).toBeLessThan(95)
+  expect(zooms.after).toBe(zooms.before)
+  const stop = await watchMark(page, x)
+  await settle(page)
+  const { max, frames } = await stop()
+  expect(frames).toBeGreaterThan(5)
+  expect(max).toBeLessThanOrEqual(2)
+  expect(await readZoom(page)).toBe(100)
+})
+
 test('lets people scroll during a glide', async ({ page, playgroundUrl }) => {
   await open(page, playgroundUrl)
   const x = await placeMark(page, 0.5, 0.5)

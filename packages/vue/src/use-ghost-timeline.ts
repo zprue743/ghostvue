@@ -373,7 +373,10 @@ export function useTimelineAxis<TDate>(
       if (!view) return
       const position =
         getTimeline().positionOf(date) + (hasHours.value ? 0 : 0.5)
-      request(goal, { position, x: view.width / 2 }, false)
+      const x = view.width / 2
+      show(view, zoom.value, position * zoom.value - x)
+      // A zoom that is still going goes on from there, around the new date.
+      if (stopGlide) move(goal, { position, x }, true)
     },
     dateAtPoint(clientX) {
       const view = look()
