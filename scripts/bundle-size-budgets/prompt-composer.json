@@ -6,8 +6,5 @@
     "@ghostvue/vue:GhostPromptComposerInput": 3300,
     "@ghostvue/vue:GhostPromptComposerStop": 1300,
     "@ghostvue/vue:GhostPromptComposerSubmit": 1100
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 219
   }
 }

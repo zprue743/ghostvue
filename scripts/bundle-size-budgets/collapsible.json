@@ -6,10 +6,5 @@
     "@ghostvue/vue:GhostCollapsible": 1000,
     "@ghostvue/vue:GhostCollapsibleContent": 2000,
     "@ghostvue/vue:GhostCollapsibleTrigger": 1400
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 67,
-    "@ghostvue/themes/components": 67,
-    "@ghostvue/themes/default.css": 471
   }
 }

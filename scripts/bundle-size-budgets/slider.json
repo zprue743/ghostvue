@@ -3,8 +3,5 @@
     "@ghostvue/themes/recipes/slider.css": 1200,
     "@ghostvue/themes:GhostSlider": 7000,
     "@ghostvue/vue:GhostSlider": 6000
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 90
   }
 }

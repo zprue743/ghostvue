@@ -3,8 +3,5 @@
     "@ghostvue/themes/recipes/switch.css": 1500,
     "@ghostvue/themes:GhostSwitch": 2500,
     "@ghostvue/vue:GhostSwitch": 1900
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 48
   }
 }

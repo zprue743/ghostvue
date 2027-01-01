@@ -4,8 +4,5 @@
     "@ghostvue/vue:GhostQueryBuilder": 61200,
     "@ghostvue/vue:matchQueryExpression": 1200,
     "@ghostvue/vue:resolveQueryPeriod": 800
-  },
-  "sharedGrowth": {
-    "@ghostvue/vue": 1155
   }
 }

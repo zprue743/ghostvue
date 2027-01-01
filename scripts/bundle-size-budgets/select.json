@@ -10,12 +10,6 @@
     "@ghostvue/vue:GhostSelectLabel": 500,
     "@ghostvue/vue:GhostSelectOption": 1700,
     "@ghostvue/vue:GhostSelectTrigger": 1700,
-    "@ghostvue/vue:GhostSelectValue": 700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 35,
-    "@ghostvue/themes/components": 35,
-    "@ghostvue/themes/default.css": 340,
-    "@ghostvue/vue": 30
+    "@ghostvue/vue:GhostSelectValue": 600
   }
 }

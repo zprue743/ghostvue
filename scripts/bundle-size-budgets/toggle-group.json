@@ -5,8 +5,5 @@
     "@ghostvue/themes:GhostToggleGroupItem": 1700,
     "@ghostvue/vue:GhostToggleGroup": 3700,
     "@ghostvue/vue:GhostToggleGroupItem": 1500
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 59
   }
 }

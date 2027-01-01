@@ -14,10 +14,5 @@
     "@ghostvue/vue:GhostCommandPaletteSeparator": 900,
     "@ghostvue/vue:GhostCommandPaletteTitle": 1000,
     "@ghostvue/vue:GhostCommandPaletteTrigger": 1700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 400,
-    "@ghostvue/themes/components": 400,
-    "@ghostvue/vue": 440
   }
 }

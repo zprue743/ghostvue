@@ -10,12 +10,5 @@
     "@ghostvue/vue:GhostDataTablePreset": 19700,
     "@ghostvue/vue:GhostDataTableTable": 5350,
     "@ghostvue/vue:GhostDataTableViewport": 8600
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes": 3994,
-    "@ghostvue/themes/components": 3994,
-    "@ghostvue/themes/default.css": 1640,
-    "@ghostvue/vue": 3847,
-    "@ghostvue/vue/resolver": 19
   }
 }

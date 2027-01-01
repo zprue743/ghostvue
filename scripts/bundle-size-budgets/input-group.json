@@ -5,8 +5,5 @@
     "@ghostvue/themes:GhostInputGroupText": 1300,
     "@ghostvue/vue:GhostInputGroup": 1200,
     "@ghostvue/vue:GhostInputGroupText": 700
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 240
   }
 }

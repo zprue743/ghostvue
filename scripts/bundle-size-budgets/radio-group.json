@@ -8,8 +8,5 @@
     "@ghostvue/vue:GhostRadioCard": 1800,
     "@ghostvue/vue:GhostRadioGroup": 2400,
     "@ghostvue/vue:GhostRadioGroupItem": 1200
-  },
-  "sharedGrowth": {
-    "@ghostvue/themes/default.css": 24
   }
 }

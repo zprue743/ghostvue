@@ -2,8 +2,5 @@
   "limits": {
     "@ghostvue/themes/recipes/line-chart.css": 1680,
     "@ghostvue/vue:GhostLineChart": 16800
-  },
-  "sharedGrowth": {
-    "@ghostvue/vue": 260
   }
 }
