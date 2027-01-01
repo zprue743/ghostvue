@@ -18,12 +18,15 @@ export {
   GANTT_DEPENDENCY_EDGES,
   isSameGanttSchedule,
   isValidGanttRange,
+  numberGanttTasks,
 } from './gantt-model.js'
 export {
+  createGanttWorkWeek,
   findGanttSlack,
   pushGanttSuccessors,
   rollUpGanttParents,
 } from './gantt-plan.js'
+export { planGantt } from './gantt-planning.js'
 // The date value above, so a server needs no second copy of the library.
 export { parseDate, type CalendarDate } from '@internationalized/date'
 export type {

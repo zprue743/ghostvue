@@ -11,6 +11,7 @@ import {
   GANTT_DEPENDENCY_EDGES,
   isSameGanttSchedule,
   isValidGanttRange,
+  numberGanttTasks,
   parseDate,
   type GanttDependency,
   type GanttMilestone,
@@ -262,5 +263,51 @@ describe('dependencies', () => {
     expect(result.dependencies.map(({ id }) => id)).toEqual(['half'])
     expect(result.unknownTypes).toEqual([{ id: 'odd', type: 'blocks' }])
     expect(result.badLags).toEqual([{ id: 'half', lagDays: 0.5 }])
+  })
+})
+
+describe('numberGanttTasks', () => {
+  const numbers = (tasks: readonly GanttTask[]) => [...numberGanttTasks(tasks)]
+
+  it('numbers by the order and the parents', () => {
+    expect(
+      numbers([...TASKS, { ...DOCS, id: 'faq', parentId: 'docs' }]),
+    ).toEqual([
+      ['release', '1'],
+      ['design', '1.1'],
+      ['build', '1.2'],
+      ['review', '1.3'],
+      ['launch', '1.4'],
+      ['docs', '2'],
+      ['faq', '2.1'],
+    ])
+  })
+
+  it('counts past nine and through more levels', () => {
+    const tasks = Array.from({ length: 11 }, (_, index) => ({
+      ...DOCS,
+      id: `t${String(index)}`,
+    }))
+    const nested = numberGanttTasks([
+      { ...DOCS, id: 'below', parentId: 'middle' },
+      ...tasks,
+      { ...DOCS, id: 'middle', parentId: 't10' },
+    ])
+    expect(nested.get('t10')).toBe('11')
+    expect(nested.get('below')).toBe('11.1.1')
+  })
+
+  it('numbers a task as a root when its parent is missing or in a loop', () => {
+    expect(
+      numbers([
+        { ...DOCS, id: 'orphan', parentId: 'gone' },
+        { ...DOCS, id: 'a', parentId: 'b' },
+        { ...DOCS, id: 'b', parentId: 'a' },
+      ]),
+    ).toEqual([
+      ['orphan', '1'],
+      ['a', '2'],
+      ['b', '3'],
+    ])
   })
 })

@@ -13,6 +13,7 @@
   "scripts": {
     "boundaries": "node scripts/check-package-boundaries.mjs",
     "bench:board": "vitest bench --run --reporter=verbose tests/bench/board-model.bench.ts",
+    "bench:gantt": "vitest bench --run --reporter=verbose tests/bench/gantt-planning.bench.ts",
     "bench:line-chart": "node scripts/bench-line-chart.mjs",
     "bench:data-table": "vitest bench --run --reporter=verbose tests/bench/data-table-processing.bench.ts",
     "bench:hover-triggers": "node scripts/bench-hover-triggers.mjs",

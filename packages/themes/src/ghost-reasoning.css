@@ -139,7 +139,7 @@
   @starting-style {
     :where(
       .ghost-reasoning
-        > [data-part='content'][data-themed]
+        > [data-part='content'][data-themed][data-ghost-opening]
         > [data-part='content-inner']
     ) {
       padding-block: 0;

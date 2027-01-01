@@ -351,10 +351,10 @@
       @starting-style {
         :where(
           .ghost-theme
-            .ghost-tree-group[data-state='open']:not([data-animation='off']),
+            .ghost-tree-group[data-ghost-opening]:not([data-animation='off']),
           .ghost-themed-scope
-            .ghost-tree-group[data-state='open']:not([data-animation='off']),
-          .ghost-tree-group[data-themed][data-state='open']:not(
+            .ghost-tree-group[data-ghost-opening]:not([data-animation='off']),
+          .ghost-tree-group[data-themed][data-ghost-opening]:not(
               [data-animation='off']
             )
         ) {

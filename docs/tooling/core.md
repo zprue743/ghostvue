@@ -16,16 +16,16 @@ Keep both packages on the same version.
 Each part has its own entry point, so a server loads only what it imports.
 There is no `@ghostvue/core` root import.
 
-| Entry point                  | What it does                                                                                                         | Component                                                                                  |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                                                          | [GhostBoard](../components/board.md)                                                       |
-| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                                                                   | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
-| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                                                              | All charts                                                                                 |
-| `@ghostvue/core/diff`        | Compares two texts line by line                                                                                      | [GhostDiff](../components/diff.md)                                                         |
-| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies; finds slack and what a delay moves; applies and undoes changes | [GhostGantt](../components/gantt.md)                                                       |
-| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                                               | [GhostQueryBuilder](../components/query-builder.md)                                        |
-| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes                                          | [GhostScheduler](../components/scheduler.md)                                               |
-| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                                               | [GhostDataTable](../components/data-table.md)                                              |
+| Entry point                  | What it does                                                                                                                | Component                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                                                                 | [GhostBoard](../components/board.md)                                                       |
+| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                                                                          | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
+| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                                                                     | All charts                                                                                 |
+| `@ghostvue/core/diff`        | Compares two texts line by line                                                                                             | [GhostDiff](../components/diff.md)                                                         |
+| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies; plans with links, limits and working days; applies and undoes changes | [GhostGantt](../components/gantt.md)                                                       |
+| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                                                                      | [GhostQueryBuilder](../components/query-builder.md)                                        |
+| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes                                                 | [GhostScheduler](../components/scheduler.md)                                               |
+| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                                                                      | [GhostDataTable](../components/data-table.md)                                              |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -252,6 +252,8 @@ export async function changeDates(
   not whole days. It does not check dates or loops, and neither does the chart:
   `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
   your own rule.
+- `numberGanttTasks` gives each task its number in the tree, for example `1.2`, by
+  its place in `tasks`.
 
 ### Plan with links {#gantt-planning}
 
@@ -280,6 +282,89 @@ const parents = rollUpGanttParents(tasks)
 
 The [Gantt guide](../components/gantt.md#planning) explains the rules and shows
 them in a chart.
+
+### Plan with limits, working days and float {#gantt-plan}
+
+`planGantt` works out a whole project in one call. Besides links it knows the
+length of a task in working days, its limits and deadline, its own calendar, and
+tasks that are planned by hand:
+
+```ts
+import {
+  applyGanttChanges,
+  createGanttWorkWeek,
+  parseDate,
+  planGantt,
+  type GanttDependency,
+  type GanttProject,
+  type GanttTask,
+} from '@ghostvue/core/gantt'
+
+const june = (day: number) =>
+  parseDate(`2027-06-${String(day).padStart(2, '0')}`)
+
+const tasks: GanttTask[] = [
+  {
+    id: 'design',
+    title: 'Design',
+    schedule: { kind: 'span', start: june(1), finish: june(4) },
+  },
+  {
+    id: 'build',
+    title: 'Build',
+    schedule: { kind: 'span', start: june(3), finish: june(4) },
+    duration: 2,
+    deadline: june(8),
+  },
+]
+const dependencies: GanttDependency[] = [
+  {
+    id: 'design-build',
+    type: 'finish-to-start',
+    predecessorId: 'design',
+    successorId: 'build',
+  },
+]
+const project: GanttProject = {
+  tasks,
+  dependencies,
+  isNonWorkingDay: createGanttWorkWeek({
+    workdays: [1, 2, 3, 4, 5],
+    exceptions: [{ start: june(7), finish: june(7), working: false }],
+  }),
+}
+
+const plan = planGantt(project)
+// Build moves to June 8 and 9, because of the link from Design.
+plan.moves
+// One working day after its deadline, so its total float is -1.
+plan.tasks.get('build')?.daysLate
+const next = applyGanttChanges(project, plan.changes)
+```
+
+- **What moves.** Name the tasks that someone changed in `changed`, and only they
+  and what follows from them can move. Without it, all tasks can. With
+  `changed: []` nothing moves, and the answer describes the dates as they are.
+- **Why.** Each entry of `moves` has `because`: the link that asked for the new
+  date, a limit, a working day, or the tasks below a parent.
+- **Gaps.** A later task moves only when its link would break. With
+  `gaps: 'close'` it also moves back to the first date that its links and limits
+  allow.
+- **Limits win over links.** A task that may not start after June 11 goes no
+  later than that, and `conflicts` names the link that no longer holds. It also
+  names the links and limits that a plan breaks before anyone replans it, and the
+  tasks without a working day near their dates.
+- **Float.** `totalFloat` counts the working days that a task can slip before the
+  plan ends later or a deadline or limit breaks, and `freeFloat` those before
+  another task has to move. `critical` marks the tasks without total float.
+- **Circles.** Links in a circle are not counted. `problems` names them with the
+  tasks of the circle, and everything else is still planned.
+- **Limits are fields of a task.** Set `constraints`, `deadline`, `manual` or
+  `calendarId`. A parent takes its dates from the tasks below it, and only its
+  `deadline` counts.
+
+It saves nothing and never changes `project`. The same call on a server and in a
+browser gives the same plan.
 
 ### Apply and undo changes {#gantt-changes}
 
