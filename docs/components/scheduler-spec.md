@@ -4253,6 +4253,11 @@ export interface UseGhostSchedulerRowsOptions {
   zoom?: Ref<number>
   /** @default 960, which is 40 pixels for an hour */
   defaultZoom?: number
+  /** The limits of every zoom. @default 1.5 and 2880 */
+  minZoom?: number
+  maxZoom?: number
+  /** `false` leaves the wheel, two fingers and the `Alt` keys alone. @default true */
+  zoomable?: MaybeRefOrGetter<boolean | undefined>
   /** Open groups, `v-model` style. */
   expanded?: Ref<readonly SchedulerResourceId[]>
   /** @default 'all' */
@@ -4290,7 +4295,7 @@ export interface SchedulerRow {
 
 | Prop              | Type                                                                | Default     | Contract                                                                                   |
 | ----------------- | ------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `features`        | `readonly SchedulerFeature[]`                                       | `[]`        | As in the Gantt: read in the first render, and opaque.                                     |
+| `features`        | `readonly SchedulerFeature[]`                                       | `[]`        | [Read once](/specs/gantt#gantt-0-12-features), as in the Gantt.                            |
 | `checkReschedule` | `(request: SchedulerRequest, event: TEvent) => string \| undefined` | `undefined` | [Why an event may not go there](#scheduler-0-12-check). Synchronous, without side effects. |
 
 | Slot       | Props                                                                            | Contract                                                                                                    |
@@ -4446,15 +4451,15 @@ For every view, in the recipe:
 
 ### Styles {#scheduler-0-12-styles}
 
-| Path in `@ghostvue/themes/recipes/` | For                                                            | Limit   |
-| ----------------------------------- | -------------------------------------------------------------- | ------- |
-| `scheduler.css`                     | Everything below, at the path of today                         | 7,000 B |
-| `scheduler-base.css`                | Events, details panel, editor, zone text                       | 2,900 B |
-| `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events | 2,000 B |
-| `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                         | 600 B   |
-| `scheduler-rows.css`                | `GhostSchedulerRows`                                           | 1,600 B |
+| Path in `@ghostvue/themes/recipes/` | For                                                                         | Limit   |
+| ----------------------------------- | --------------------------------------------------------------------------- | ------- |
+| `scheduler.css`                     | `GhostScheduler` with the three views of today. The path of today (4,540 B) | 5,500 B |
+| `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 1,600 B |
+| `scheduler-base.css`                | For own layouts: events, details panel, editor, zone text                   | 2,900 B |
+| `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events              | 2,000 B |
+| `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                                      | 600 B   |
 
-Each works alone after the base. New parts: `resource-row`, `resource-heading`, `group-toggle`, `group-summary`, `start-edge`, `time-header`, `drop-place`, `tooltip`. New attribute: `data-refused`. New properties for the application:
+`scheduler.css` is the base with the timeline and the agenda. New parts: `resource-row`, `resource-heading`, `group-toggle`, `group-summary`, `start-edge`, `time-header`, `drop-place`, `tooltip`. New attribute: `data-refused`, on `drop-place` only, so no name that an application uses in `eventAttrs` is taken. New properties for the application:
 `--ghost-scheduler-resource-size` (width of the headings, `12rem`), `--ghost-scheduler-row-lane-size` (height of a lane, `2.5rem`) and `--ghost-scheduler-event-color`.
 
 ### Traces {#scheduler-0-12-traces}

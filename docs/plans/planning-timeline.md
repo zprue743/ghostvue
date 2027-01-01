@@ -85,7 +85,10 @@ export interface UseGhostTimelineOptions<TDate> {
   scroller: MaybeRefOrGetter<HTMLElement | null | undefined>
   /** Width of a day in CSS pixels. Without it the composable keeps its own. */
   zoom?: MaybeRefOrGetter<number | undefined>
+  /** With the target when a glide starts. With the wheel and two fingers at most once in a frame. */
   onZoomChange?: (zoom: number) => void
+  /** `false` leaves the wheel, two fingers and keys alone. The functions still zoom. @default true */
+  zoomable?: MaybeRefOrGetter<boolean | undefined>
   /** @default 36 */
   defaultZoom?: number
   /** @default 0.2 */
@@ -96,6 +99,7 @@ export interface UseGhostTimelineOptions<TDate> {
 }
 
 export interface UseGhostTimelineReturn<TDate> {
+  /** As it is on the screen now, also during a glide. */
   zoom: Readonly<Ref<number>>
   /** The visible part, in days from the start. */
   visible: Readonly<Ref<{ readonly from: number; readonly to: number }>>
@@ -113,6 +117,11 @@ export interface UseGhostTimelineReturn<TDate> {
   scrollTo: (date: TDate) => void
   /** The date under a point of the screen. */
   dateAtPoint: (clientX: number) => TDate
+  /**
+   * Pixels from the inline start of the range to the start of the date, as it is on the screen now.
+   * Reactive, so an own part that uses it follows a zoom in each frame.
+   */
+  xOf: (date: TDate) => number
 }
 ```
 
@@ -127,6 +136,7 @@ export interface UseGhostTimelineReturn<TDate> {
 | 0.4 to 1.5px   | Year    | Quarter       | Gantt          |
 | under 0.4px    | none    | Year          | Gantt          |
 
+- **Without a number** the width can come from CSS. Then the composable reads it in the page, and the component says which units are in the header. The [Gantt](/specs/gantt#gantt-0-12-day-width) needs that for the widths that applications set today.
 - **Input.** `Ctrl` or `Cmd` with the wheel, which is also what a pinch on a trackpad sends, two fingers on a touch
   screen, and the functions above for buttons and keys. A plain wheel scrolls.
 - **The anchor** is the date under the pointer or between the fingers. It stays within 1px through the
@@ -142,9 +152,20 @@ export interface UseGhostTimelineReturn<TDate> {
   table stays at the inline start with `position: sticky`. No script copies a scroll position from one side to
   the other for rows, because that is late by a frame in a fast scroll.
 - **Native scrolling** keeps momentum, touch, the scrollbars of the system and the scroll keys of the browser.
-- **Wide tables.** When the columns are wider than the table's part of the screen, the table gets a scrollbar of its
-  own below it. Focus on a cell brings its column into view.
 - **Only what is visible is drawn:** the ticks in view plus one screen on each side.
+
+### Wide tables {#wide-tables}
+
+When the columns are wider than the table's part of the screen, the table scrolls sideways on its own. An element that scrolls inside the
+surface can't do that: the table's header would no longer stick to the top, and the scrollbar would be at the end of all rows. So:
+
+- **The table clips** with `overflow: clip`, which makes no scroll container. Its header and its rows stay parts of the one surface.
+- **One offset** moves the header cells and the cells of all rows together, as a transform. So a header can't come apart from its column. Task is not moved and stays in view.
+- **A scrollbar of the browser** sticks to the lower edge of the surface, as wide as the table, and gives the offset. It is there only when the columns don't fit, is no Tab stop and is hidden from assistive technology.
+- **Other ways to move it:** a sideways wheel or finger over the table, and the focus, which brings its column into view without moving the timeline.
+
+Tried with 200 rows in a page that was not kept, in Chromium, Firefox and WebKit, left to right and right to left, after scrolling 3,000px down and 900px sideways with the table at its end: the header was at the top, the table at the start and the scrollbar
+at the bottom, each within 0.1px, headers and cells had no difference, and a focused cell moved nothing by itself. Wheel, touch and screen readers were not tried.
 
 ## Motion {#motion}
 
@@ -176,6 +197,7 @@ export interface UseGhostTimelineReturn<TDate> {
 | A position turned into a date and back is the same position       | An hour is lost in March               | Unit: each day of four years, both clock changes in three zones, leap days, weeks that start on Sunday, Monday and Saturday                                 |
 | The anchor stays within 1px                                       | The chart slides away while zooming    | Browser: wheel and buttons in Chromium, Firefox and WebKit, left to right and right to left, near both ends and in the middle; pinch in Chromium and WebKit |
 | Ten years draw only the visible columns                           | 3,650 header cells                     | Browser: number of ticks at each level                                                                                                                      |
+| The header of a wide table stays at the top and over its columns  | The table is a scroll container        | Browser: the positions above, in three engines, with wheel, finger, scrollbar and focus                                                                     |
 | Server and first client render agree                              | Header cells appear twice              | The hydration test                                                                                                                                          |
 | A movement that is interrupted halfway never jumps                | The bar starts again from its old date | Browser: a second change at half time, positions of ten frames                                                                                              |
 | Nothing moves with reduced motion                                 | A long glide after undo                | Browser: with the setting, the end state after one frame                                                                                                    |
