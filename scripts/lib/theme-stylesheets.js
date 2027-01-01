@@ -11,6 +11,10 @@
  * contains other recipes, and is loaded in their place, names them in
  * `themesCssBundles`.
  *
+ * An opt-in recipe can also come in pieces, for an app that arranges the parts of
+ * the component itself. `themesCssParts` names the recipe that has the piece
+ * already, and the components that the piece styles.
+ *
  * tests/integration/theme-stylesheets.test.ts mounts every example and compares
  * the records with the stylesheets that style what each component renders.
  */
@@ -40,6 +44,7 @@ export function buildRecipeRecords({
   optIn,
   requires,
   variants = {},
+  parts = {},
   bundles = {},
   families,
 }) {
@@ -58,9 +63,17 @@ export function buildRecipeRecords({
     }
   }
 
-  for (const [file, parts] of Object.entries(bundles)) {
+  for (const [file, { of }] of Object.entries(parts)) {
+    for (const recipe of [file, of]) {
+      if (!optIn.includes(recipe)) {
+        violations.push(`${recipe} is in parts, but is not an opt-in recipe.`)
+      }
+    }
+  }
+
+  for (const [file, contained] of Object.entries(bundles)) {
     const before = optIn.slice(0, Math.max(optIn.indexOf(file), 0))
-    if (!parts.every((part) => before.includes(part))) {
+    if (!contained.every((recipe) => before.includes(recipe))) {
       violations.push(
         `${file} has to be an opt-in recipe, after the opt-in recipes it contains.`,
       )
@@ -89,10 +102,10 @@ export function buildRecipeRecords({
     }
     visiting.add(file)
     const original = variants[file]
-    const parts = bundles[file] ?? []
+    const contained = bundles[file] ?? []
     const direct = [
       ...(original === undefined ? [] : [{ recipe: original }]),
-      ...[file, ...parts].flatMap((part) => requires[part] ?? []),
+      ...[file, ...contained].flatMap((recipe) => requires[recipe] ?? []),
     ].filter(({ recipe }) => {
       if (known.has(recipe)) return true
       violations.push(`${file} requires ${recipe}, which is not a recipe.`)
@@ -120,7 +133,8 @@ export function buildRecipeRecords({
 
   const order = [...resolved.keys()]
   const recipes = order.flatMap((file) => {
-    const styled = variants[file] ?? bundles[file]?.[0] ?? file
+    const part = parts[file]
+    const styled = part?.of ?? variants[file] ?? bundles[file]?.[0] ?? file
     const family = families.get(slugOf(styled))
     if (family === undefined) {
       if (!UTILITY_RECIPES.has(file)) {
@@ -139,6 +153,12 @@ export function buildRecipeRecords({
         // An opt-in recipe styles headless parts, which bring no theme scope.
         // A variant styles the same component as the recipe it restyles.
         scope: /** @type {const} */ (included.has(styled) ? 'self' : 'host'),
+        ...(part === undefined
+          ? {}
+          : {
+              partOf: specifierOf(part.of),
+              components: [...part.components],
+            }),
         requires: [
           { specifier: BASE },
           ...order
@@ -190,6 +210,7 @@ export async function readThemeStylesheets(repositoryRoot) {
     optIn: registry.themesOptInCssRecipes,
     requires: registry.themesCssRequires,
     variants: registry.themesCssVariants,
+    parts: registry.themesCssParts,
     bundles: registry.themesCssBundles,
     families: new Map(families),
   })
@@ -203,6 +224,21 @@ export async function readThemeStylesheets(repositoryRoot) {
     violations: violations.map((violation) => `${REGISTRY}: ${violation}`),
   }
 }
+
+/**
+ * The records as the published collection has them. Which pieces a recipe has is
+ * for our own tools, and not in the schema of the collection.
+ *
+ * @param {readonly import('./theme-stylesheets.js').RecipeRecord[]} recipes
+ */
+export const publishedRecipes = (recipes) =>
+  recipes.map(({ specifier, family, includedInDefault, scope, requires }) => ({
+    specifier,
+    family,
+    includedInDefault,
+    scope,
+    requires,
+  }))
 
 /**
  * Compares the records with the stylesheets in the built package.

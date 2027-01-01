@@ -1,0 +1,111 @@
+/*
+ * Opt-in recipe for GhostSchedulerAgenda, published as
+ * `@ghostvue/themes/recipes/scheduler-agenda.css` and part of `scheduler.css`:
+ * the days and their lists. It builds on `scheduler-base.css`.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-scheduler],
+    .ghost-themed-scope [data-ghost-scheduler]
+  ) {
+    & :where([data-part='agenda']) {
+      container: ghost-scheduler-agenda / inline-size;
+      display: grid;
+      gap: var(--ghost-space-stack-md);
+      padding: var(--ghost-space-inset-sm);
+    }
+
+    & :where([data-part='day']) > :where([data-part='day-heading']) {
+      font-size: var(--ghost-type-size-md);
+      font-weight: var(--ghost-type-weight-semibold);
+      line-height: var(--ghost-type-line-tight);
+      margin: 0 0 var(--ghost-space-stack-sm);
+    }
+
+    & :where([data-part='day']) > :where([data-part='day-events']) {
+      display: grid;
+      gap: var(--ghost-space-stack-sm);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    /*
+     * Text in the first column; Reschedule and Select take the second and
+     * third columns at the inline end, spanning the text rows. No row gap, because unused
+     * spanned rows would still add one.
+     */
+    & :where([data-part='day-events']) > :where([data-part='item']) {
+      align-items: center;
+      display: grid;
+      gap: 0 var(--ghost-space-gap-sm);
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Text cells take their width, so they sit at the item's inline start. */
+    & :where([data-part='item'][data-event-id]) > :where(:not(button)) {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    /*
+     * Each button names its column: a row-locked item with no column would
+     * be placed in the first free column, ahead of the text.
+     */
+    &
+      :where([data-part='item'][data-event-id])
+      > :where([data-part='reschedule-button'], [data-part='select-button']) {
+      grid-column: 2;
+      grid-row: 1 / span 5;
+    }
+
+    &
+      :where([data-part='item'][data-event-id])
+      > :where([data-part='select-button']) {
+      grid-column: 3;
+    }
+
+    &
+      :where([data-part='item'][data-event-id])
+      > :where(
+        [data-part='time'],
+        [data-part='resource'],
+        [data-part='overlaps']
+      ),
+    & :where([data-part='day']) > :where([data-part='empty-day']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+    }
+
+    /*
+     * The shaded times of a day, above its events. Like those, a line sits at
+     * the inline start of the page. Other views hide their one list.
+     */
+    & :where([data-part='day']) > :where([data-part='shaded-list']) {
+      color: var(--ghost-text-muted);
+      display: grid;
+      font-size: var(--ghost-type-size-xs);
+      gap: var(--ghost-space-gap-xs);
+      justify-items: start;
+      list-style: none;
+      margin: 0 0 var(--ghost-space-stack-sm);
+      padding: 0;
+    }
+
+    & :where([data-part='agenda']) > :where([data-part='empty']) {
+      color: var(--ghost-text-muted);
+    }
+
+    /* Narrow agendas put the buttons under the text instead of beside it. */
+    @container ghost-scheduler-agenda (inline-size < 24rem) {
+      &
+        :where([data-part='item'][data-event-id])
+        > :where([data-part='reschedule-button'], [data-part='select-button']) {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: start;
+        margin-block-start: var(--ghost-space-stack-sm);
+      }
+    }
+  }
+}

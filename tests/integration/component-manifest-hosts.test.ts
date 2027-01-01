@@ -99,6 +99,38 @@ const partMounts: Record<string, Component> = {
   'prompt composer stop button': render(() =>
     h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),
   ),
+  'scheduler editor': render(() =>
+    h(
+      // Generic components do not fit the types of `h`.
+      headless.GhostSchedulerRoot as Component,
+      {
+        'aria-label': 'Day',
+        events: [
+          {
+            id: 'a',
+            title: 'Review',
+            start: headless.parseZonedDateTime('2027-06-07T09:00[UTC]'),
+            end: headless.parseZonedDateTime('2027-06-07T10:00[UTC]'),
+            editable: true,
+          },
+        ],
+        timeZone: 'UTC',
+        range: {
+          start: headless.parseZonedDateTime('2027-06-07T00:00[UTC]'),
+          end: headless.parseZonedDateTime('2027-06-08T00:00[UTC]'),
+        },
+        requestReschedule: () => ({ status: 'canceled' }),
+        onVnodeMounted: ({ component }: VNode) => {
+          const root = component?.exposed as headless.SchedulerExposed
+          void root.openReschedule('a')
+        },
+      },
+      () => [
+        h(headless.GhostSchedulerTimeline as Component),
+        h(headless.GhostSchedulerEditor),
+      ],
+    ),
+  ),
   'segmented control indicator': render(() =>
     h(GhostSegmentedControl, { 'aria-label': 'View' }, () =>
       h(GhostSegmentedControlIndicator),
@@ -137,6 +169,7 @@ const partMounts: Record<string, Component> = {
  */
 const otherViews: Partial<Record<string, readonly string[]>> = {
   GhostScheduler: ['agenda'],
+  GhostSchedulerRoot: ['agenda'],
 }
 
 const manifests = ['vue', 'themes'].flatMap((directory) => {

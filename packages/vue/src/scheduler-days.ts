@@ -396,3 +396,29 @@ function placeBefore(
   }
   return { column, offset }
 }
+
+/** The axis of a layout, with what a grid asks of it. */
+export function dayColumns(
+  layout: SchedulerLayout<SchedulerEvent>,
+  timeZone: string,
+) {
+  const axis = layoutDayAxis(layout, timeZone)
+  return {
+    ...axis,
+    /** See {@link placeInDays}. */
+    place: (ms: number) => placeInDays(axis, ms),
+    /** See {@link dayPieces}. */
+    pieces: (startMs: number, endMs: number) => dayPieces(axis, startMs, endMs),
+    /** See {@link instantOnAxis}. */
+    instantAt: (column: number, offset: number) =>
+      instantOnAxis(axis, column, offset),
+    /** See {@link snapInDays}. */
+    snap: (
+      event: Parameters<typeof snapInDays>[2],
+      by: Parameters<typeof snapInDays>[3],
+      snapMinutes: number,
+    ) => snapInDays(axis, layout, event, by, snapMinutes, timeZone),
+  }
+}
+
+export type SchedulerDayColumns = ReturnType<typeof dayColumns>

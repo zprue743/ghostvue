@@ -141,7 +141,9 @@ const passes = ({ props }: VNode, type: VNode['type']) =>
 
 /** The component a consumer wrote that led to this vnode. */
 function writtenComponent(vnode: VNode): string | undefined {
-  let written: string | undefined
+  // After an update of the parent, Vue keeps the component's own vnode here.
+  let written =
+    typeof vnode.type === 'object' ? componentKeys.get(vnode.type) : undefined
   let current = vnode
   for (;;) {
     const creator = (

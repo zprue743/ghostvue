@@ -393,6 +393,49 @@ describe('get_component for a dialog and a select', () => {
   })
 })
 
+describe('get_component for a ready-made component and its parts', () => {
+  it('refers to what a part has in common with its root', async () => {
+    const component = async (name: string, more: object = {}) => {
+      const { families } = await get({
+        name: 'GhostScheduler',
+        package: '@ghostvue/vue',
+        detail: 'styling',
+        ...more,
+      })
+      return families[0]?.components.find((entry) => entry.name === name)
+    }
+    const whole = await component('GhostScheduler')
+    expect(await component('GhostSchedulerRoot')).toMatchObject({
+      props: ['All of GhostScheduler except view'],
+    })
+    const agenda = await component('GhostSchedulerAgenda')
+    expect(agenda).toMatchObject({
+      slots: ['All of GhostScheduler except resource'],
+    })
+    // What is its own stays, with the whole line.
+    expect(agenda?.parts).toContainEqual(
+      expect.stringMatching(/^agenda \/\/ The named role="region"/u),
+    )
+    const [reference = ''] = agenda?.parts ?? []
+    const names = reference
+      .replace('Same as in GhostScheduler: ', '')
+      .split(', ')
+    expect(names).toContain('day-heading')
+    for (const name of names) {
+      expect(whole?.parts).toContainEqual(
+        expect.stringMatching(new RegExp(`^${name} // `, 'u')),
+      )
+    }
+
+    // Asked for alone, a part has every line itself.
+    const { families } = await get({
+      name: 'GhostSchedulerAgenda',
+      package: '@ghostvue/vue',
+    })
+    expect(families[0]?.components[0]?.slots).toHaveLength(4)
+  })
+})
+
 describe('get_component stylesheets', () => {
   it('are the recorded ones for every themed family and opt-in recipe', async () => {
     const { palettes, recipes } = await readThemeStylesheets(root)
@@ -401,7 +444,10 @@ describe('get_component stylesheets', () => {
     for (const pkg of ['@ghostvue/vue', '@ghostvue/themes'] as const) {
       for (const name of exported[pkg]) {
         const [family] = (await get({ name, package: pkg })).families
-        const all = recipes.filter((recipe) => recipe.family === family?.family)
+        const all = recipes.filter(
+          (recipe) =>
+            recipe.family === family?.family && recipe.partOf === undefined,
+        )
         const inDefault = all.filter((recipe) => recipe.includedInDefault)
         // `gantt-all.css` takes the place of `gantt.css`.
         const own = inDefault.length > 0 ? inDefault : all.slice(0, 1)

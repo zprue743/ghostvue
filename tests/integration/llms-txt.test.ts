@@ -668,6 +668,20 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
     ).toEqual(expect.arrayContaining(['GhostButton: loading']))
     // Also in a part that only refers to the list of its root.
     expect(
+      missingSignatures(
+        text.replace(
+          '; locale?: string; messages?: Partial<SchedulerMessages>',
+          '',
+        ),
+        manifests,
+      ),
+    ).toEqual([
+      'GhostSchedulerRoot: locale',
+      'GhostSchedulerRoot: messages',
+      'GhostScheduler: locale',
+      'GhostScheduler: messages',
+    ])
+    expect(
       missingSignatures(text.replace('; splitEnd: number', ''), manifests),
     ).toEqual(['GhostGantt: @splitEnd'])
     expect(
@@ -718,11 +732,11 @@ describe('component signatures', { timeout: corpusTimeout }, () => {
       expect(usage, root).not.toBeNull()
       const [, id = '', code = ''] = usage ?? []
       expect(code, root).toMatch(new RegExp(`<${root}[\\s>]`, 'u'))
-      expect(code, root).not.toMatch(/<!--|\sclass="/u)
+      expect(code, root).not.toMatch(/<!--|\s(?:class|data-testid)="|<path/u)
       // Nothing is made up: every line is in the file, in the same order.
       const source = (
         await readFile(resolve(process.cwd(), 'examples', `${id}.vue`), 'utf8')
-      ).replace(/\s+class="[^"]*"/gu, '')
+      ).replace(/\s+(?:class|data-testid)="[^"]*"/gu, '')
       let position = 0
       for (const line of code.split('\n')) {
         const found = source.indexOf(line.trim(), position)

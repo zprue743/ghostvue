@@ -175,6 +175,8 @@ const themeStylesheetsSchema = z.strictObject({
       family: z.string().min(1),
       includedInDefault: z.boolean(),
       scope: z.enum(['self', 'host']),
+      partOf: z.string().min(1).optional(),
+      components: z.array(z.string().min(1)).min(1).optional(),
       requires: z.array(stylesheetSchema).min(1),
     }),
   ),

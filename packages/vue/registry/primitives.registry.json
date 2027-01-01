@@ -500,6 +500,9 @@
     "ghost-query-builder.css",
     "ghost-scatter-chart.css",
     "ghost-scheduler.css",
+    "ghost-scheduler-base.css",
+    "ghost-scheduler-timeline.css",
+    "ghost-scheduler-agenda.css",
     "ghost-sparkline.css"
   ],
   "themesCssVariants": {
@@ -507,6 +510,20 @@
   },
   "themesCssBundles": {
     "ghost-gantt-all.css": ["ghost-gantt.css"]
+  },
+  "themesCssParts": {
+    "ghost-scheduler-base.css": {
+      "of": "ghost-scheduler.css",
+      "components": ["GhostSchedulerEditor", "GhostSchedulerRoot"]
+    },
+    "ghost-scheduler-timeline.css": {
+      "of": "ghost-scheduler.css",
+      "components": ["GhostSchedulerDays", "GhostSchedulerTimeline"]
+    },
+    "ghost-scheduler-agenda.css": {
+      "of": "ghost-scheduler.css",
+      "components": ["GhostSchedulerAgenda"]
+    }
   },
   "themesCssRequires": {
     "ghost-accordion.css": [
@@ -717,6 +734,49 @@
       },
       {
         "recipe": "ghost-radio-group.css"
+      }
+    ],
+    "ghost-scheduler-agenda.css": [
+      {
+        "recipe": "ghost-scheduler-base.css"
+      }
+    ],
+    "ghost-scheduler-base.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-date-picker.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-dialog.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-field.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-inline-alert.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-input.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-input-group.css",
+        "when": "GhostSchedulerEditor"
+      },
+      {
+        "recipe": "ghost-radio-group.css",
+        "when": "GhostSchedulerEditor"
+      }
+    ],
+    "ghost-scheduler-timeline.css": [
+      {
+        "recipe": "ghost-scheduler-base.css"
       }
     ],
     "ghost-scroll-spy.css": [

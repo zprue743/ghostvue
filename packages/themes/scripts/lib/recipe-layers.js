@@ -13,7 +13,8 @@
  *
  * `default.css` is one layer above those, so its own order stays. An opt-in
  * recipe is never in it and has no layer, so it wins over `default.css` also
- * when it loads first.
+ * when it loads first. Only one that another opt-in recipe requires, such as
+ * `scheduler-base.css`, has a layer of its own, between the two.
  *
  * A block that opens with `@layer ghostvue-theme /* direct *\/ {` gets none of
  * these layers. It has to win over a palette sheet such as `calm.css` or the
@@ -59,11 +60,14 @@ export const layerDefault = (css) =>
     ORDER.replace(';', `, ${LAYER}.default;`),
   )
 
+/** As in `default.css`, the other files need not name the last layer. */
+const OPT_IN_ORDER = ORDER.replace(';', `, ${LAYER}.default, ${LAYER}.opt-in;`)
+
 /** @param {string} css */
 export const layerBase = (css) => inLayer(css, 'base', 'base.css')
 
 /**
- * @param {readonly { specifier: string, requires: readonly { specifier: string }[] }[]} recipes
+ * @param {readonly { specifier: string, includedInDefault: boolean, requires: readonly { specifier: string }[] }[]} recipes
  *   The records of `readThemeStylesheets`, each after the ones it requires.
  * @returns {(slug: string, css: string) => string}
  */
@@ -73,11 +77,13 @@ export function createRecipeLayers(recipes) {
   /** @type {Map<string, number>} */
   const ranks = new Map()
   const required = new Set()
-  for (const { specifier, requires } of recipes) {
+  const optIn = new Set()
+  for (const { specifier, includedInDefault, requires } of recipes) {
     const below = requires
       .map((entry) => slugOf(entry.specifier))
       .filter((slug) => ranks.has(slug))
     for (const slug of below) required.add(slug)
+    if (!includedInDefault) optIn.add(slugOf(specifier))
     ranks.set(
       slugOf(specifier),
       Math.max(-1, ...below.map((slug) => ranks.get(slug) ?? 0)) + 1,
@@ -86,6 +92,8 @@ export function createRecipeLayers(recipes) {
   return (slug, css) => {
     // Nothing builds on it, so it can stay above all layers.
     if (!required.has(slug)) return css
+    if (optIn.has(slug))
+      return inLayer(css, 'opt-in', `${slug}.css`, OPT_IN_ORDER)
     const name = RANKS[ranks.get(slug) ?? 0]
     if (!name) {
       throw new Error(`${slug}.css needs another layer in RANKS`)

@@ -23,6 +23,7 @@ import { workspacePackages } from '../workspace-packages.mjs'
 import { readPackageApi } from './package-api.js'
 import {
   checkPublishedStylesheets,
+  publishedRecipes,
   readThemeStylesheets,
 } from './theme-stylesheets.js'
 
@@ -132,12 +133,18 @@ async function readPackageContent(repositoryRoot, pkg) {
     version: String(packageJson.version),
   }
   // Only the package that publishes the component stylesheets records them.
-  const stylesheets = packageJson.exports?.['./base.css']
+  const { recipes, ...stylesheets } = packageJson.exports?.['./base.css']
     ? await readThemeStylesheets(repositoryRoot)
     : { palettes: [], recipes: [], violations: [] }
   const entry = join(directory, SOURCE_ENTRY)
   if (!(await fileExists(entry))) {
-    return { ...stylesheets, identity, entries, composables: [] }
+    return {
+      ...stylesheets,
+      recipes: publishedRecipes(recipes),
+      identity,
+      entries,
+      composables: [],
+    }
   }
 
   const api = readPackageApi({
@@ -156,7 +163,7 @@ async function readPackageContent(repositoryRoot, pkg) {
     entries,
     composables: api.composables,
     palettes: stylesheets.palettes,
-    recipes: stylesheets.recipes,
+    recipes: publishedRecipes(recipes),
     violations: [
       ...api.violations.map(
         (violation) =>

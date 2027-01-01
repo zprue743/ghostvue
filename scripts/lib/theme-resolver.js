@@ -31,9 +31,9 @@ const ownSlug = (name) =>
 /**
  * Finds the recipes of each component, in load order and without `base.css`.
  *
- * A component uses the recipe with its own name, or else the one of its
- * registry family. Whatever a recipe can require counts as needed, also when it
- * depends on a prop or on one part. A resolver cannot see props, and a lazy
+ * A component uses the recipe that is made for it as a part (`themesCssParts`),
+ * the one with its own name, or else the one of its registry family. Whatever a
+ * recipe can require counts as needed, also when it depends on a prop or on one part. A resolver cannot see props, and a lazy
  * route could otherwise load the required recipe after the one that builds on
  * it: popover.css for a breadcrumb with an ellipsis, after a page whose
  * breadcrumb had none.
@@ -48,8 +48,11 @@ export function buildComponentStylesheets({
 }) {
   /** @type {Map<string, string[]>} */
   const stylesheets = new Map()
+  /** @type {Map<string, string>} */
+  const partRecipes = new Map()
   // A recipe comes after the ones it requires, so those are complete here.
-  for (const { specifier, requires } of recipes) {
+  for (const { specifier, requires, components = [] } of recipes) {
+    for (const name of components) partRecipes.set(name, slugOf(specifier))
     const needed = new Set(
       requires.flatMap((required) => {
         const slug = slugOf(required.specifier)
@@ -69,7 +72,9 @@ export function buildComponentStylesheets({
   /** @type {Set<string>} */
   const violations = new Set()
   for (const { name, slug, category } of coverage) {
-    const recipe = [ownSlug(name), slug].find((key) => stylesheets.has(key))
+    const recipe =
+      partRecipes.get(name) ??
+      [ownSlug(name), slug].find((key) => stylesheets.has(key))
     const isThemed = category === 'wrapped' || category === 'shared'
     if (isThemed && !recipe && !withoutRecipe.has(slug)) {
       violations.add(

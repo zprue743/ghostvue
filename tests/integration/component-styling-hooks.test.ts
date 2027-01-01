@@ -678,7 +678,8 @@ async function pressAndMove(
 
 /*
  * Draws a span on an empty timeline and leaves the pointer down, when the
- * draft shows. jsdom has no layout, so an hour is given a height.
+ * draft shows. jsdom has no layout, so an hour is given
+ * a height and a day column a width.
  */
 const drawASpan: readonly ExampleStep[] = [
   async () => {
@@ -688,7 +689,7 @@ const drawASpan: readonly ExampleStep[] = [
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         const probe = this.style.cssText.includes('--ghost-scheduler-hour-size')
-        return new DOMRect(0, 100, 0, probe ? 48 : 0)
+        return new DOMRect(0, 100, 640, probe ? 48 : 0)
       },
     )
     await pressAndMove('[data-part="axis"]', 196, 292)
@@ -720,8 +721,8 @@ const drawALink: readonly ExampleStep[] = [
 
 /*
  * Hooks no registered example can reach: an empty chart, a Gantt whose dates
- * change while its editor is open, a Scheduler agenda with selection and a
- * request still outstanding. Each fixture is consumer code, mounted and walked
+ * change while its editor is open, every view of a Scheduler with
+ * all that it can show. Each fixture is consumer code, mounted and walked
  * like an example, so adding one changes no docs page or screenshot.
  */
 const day = (time: string) => parseZonedDateTime(`2027-06-${time}[UTC]`)
@@ -818,6 +819,68 @@ const sortedTables = () =>
     ),
   )
 
+/*
+ * Two rooms and two days, the second without events. Everything that a view
+ * can show is there, and a reschedule never answers.
+ */
+const scheduleWithEverything = (view: headless.SchedulerView) => () =>
+  h(headless.GhostScheduler, {
+    'aria-label': 'Week',
+    view,
+    timeZone: 'UTC',
+    range: { start: day('07T00:00'), end: day('09T00:00') },
+    now: day('07T08:00'),
+    defaultSelectedEvents: [],
+    resources: [
+      { id: 'a', title: 'Room A' },
+      { id: 'b', title: 'Room B' },
+    ],
+    eventResource: () => 'a',
+    events: ['Review', 'Demo'].map((title) => ({
+      id: title,
+      title,
+      start: day('07T09:00'),
+      end: day('07T10:00'),
+      editable: true,
+    })),
+    resizable: true,
+    allDayEvents: [
+      {
+        id: 'fair',
+        title: 'Fair',
+        start: new CalendarDate(2027, 6, 7),
+        end: new CalendarDate(2027, 6, 7),
+      },
+    ],
+    shadedIntervals: [
+      { label: 'Closed', start: day('07T18:00'), end: day('07T20:00') },
+    ],
+    selectedInterval: { start: day('07T12:00'), end: day('07T13:00') },
+    requestReschedule: () => new Promise<never>(() => undefined),
+  })
+
+const emptySchedule =
+  (view: headless.SchedulerView, days = 1) =>
+  () =>
+    h(headless.GhostScheduler, {
+      'aria-label': 'Nothing booked',
+      view,
+      timeZone: 'UTC',
+      range: {
+        start: day('07T00:00'),
+        end: day('07T00:00').add({ days }),
+      },
+      now: day('07T08:00'),
+      events: [],
+      startCreate: () => undefined,
+    })
+
+const moveTheFirstEvent: readonly ExampleStep[] = [
+  click('[data-part="reschedule-button"]'),
+  commit('[data-scheduler-part="time-field"] input', '11:00 AM'),
+  click('[data-scheduler-part="save"]'),
+]
+
 const fixtures: Readonly<Record<string, Component>> = {
   'fixture/groups': groups,
   // Skipped lines, and lines that differ only in their ending.
@@ -863,6 +926,13 @@ const fixtures: Readonly<Record<string, Component>> = {
       }),
     ]
   }),
+  'fixture/scheduler-timeline': scheduleWithEverything('timeline'),
+  'fixture/scheduler-days': scheduleWithEverything('days'),
+  'fixture/scheduler-agenda': scheduleWithEverything('agenda'),
+  'fixture/scheduler-empty-days': emptySchedule('days'),
+  // An agenda has its empty state only without a valid range.
+  'fixture/scheduler-empty-agenda': emptySchedule('agenda', 0),
+  'fixture/scheduler-empty': emptySchedule('timeline'),
   // jsdom has no layout, so the header says that it is wider than the table.
   'fixture/gantt-wide-table': defineComponent(() => {
     const spies = [
@@ -883,34 +953,6 @@ const fixtures: Readonly<Record<string, Component>> = {
         range: ganttRange,
       })
   }),
-  // A second day with no events, and a reschedule that never answers.
-  'fixture/scheduler-agenda': () =>
-    h(headless.GhostScheduler, {
-      'aria-label': 'Week',
-      view: 'agenda',
-      timeZone: 'UTC',
-      range: { start: day('07T00:00'), end: day('09T00:00') },
-      now: day('07T08:00'),
-      defaultSelectedEvents: [],
-      events: [
-        {
-          id: 'review',
-          title: 'Review',
-          start: day('07T09:00'),
-          end: day('07T10:00'),
-          editable: true,
-        },
-      ],
-      requestReschedule: () => new Promise<never>(() => undefined),
-    }),
-  'fixture/scheduler-empty': () =>
-    h(headless.GhostScheduler, {
-      'aria-label': 'Nothing booked',
-      timeZone: 'UTC',
-      range: { start: day('07T00:00'), end: day('08T00:00') },
-      now: day('07T08:00'),
-      events: [],
-    }),
 }
 
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
@@ -918,11 +960,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="edit-button"]'),
     click('#move-outside'),
   ],
-  'fixture/scheduler-agenda': [
-    click('[data-part="reschedule-button"]'),
-    commit('[data-scheduler-part="time-field"] input', '11:00 AM'),
-    click('[data-scheduler-part="save"]'),
-  ],
+  'fixture/scheduler-timeline': moveTheFirstEvent,
+  'fixture/scheduler-days': moveTheFirstEvent,
+  'fixture/scheduler-agenda': moveTheFirstEvent,
+  'fixture/scheduler-empty-days': drawASpan,
   // Its own loading indicator shows only during a save.
   'button/marked-parts': [click('.sync')],
   // Value labels, then every series hidden.
