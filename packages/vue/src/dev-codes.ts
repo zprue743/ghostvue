@@ -1606,6 +1606,21 @@ export const ghostCodes = {
       'GhostSelectValue shows the value "{value}", because its lazy list has no options before it first opens. Pass getLabel to GhostSelect and return a label for this value, or give GhostSelectValue a default slot with the label.',
     relatedDocs: './components/select.md#lazy',
   },
+  // Reserved range GHOST305–GHOST309: Features of GhostGantt and GhostScheduler
+  GHOST305: {
+    level: 'warn',
+    title: 'Second feature of a kind left out',
+    message:
+      '{component} leaves out the second {feature} in its features, because it uses one of each kind.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST306: {
+    level: 'warn',
+    title: 'Feature is in use by another chart',
+    message:
+      '{component} leaves out the feature that {feature} returned, because another chart uses it. Call {feature} once for each chart.',
+    relatedDocs: './components/gantt.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -1740,6 +1755,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   // Labels before the options exist
   // (docs/components/select-spec.md#lazy-options-amendment).
   { component: 'GhostSelect', first: 'GHOST300', last: 'GHOST304' },
+  // The prop that both charts have
+  // (docs/components/gantt-spec.md#gantt-0-12-features).
+  {
+    component: 'Features of GhostGantt and GhostScheduler',
+    first: 'GHOST305',
+    last: 'GHOST309',
+  },
 ]
 
 /**
