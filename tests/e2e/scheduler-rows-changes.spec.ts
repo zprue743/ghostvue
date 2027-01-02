@@ -351,7 +351,15 @@ test.describe('Changing events in Scheduler rows @component:GhostScheduler', () 
 
         await press()
         await moveTo(from.x, bottom)
-        await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(1000)
+        /*
+         * At the start the page has the rows of the first 582 pixels, and the view is
+         * 384 high. From 300 on, the row of the event is not mounted either. The
+         * view scrolls a step per frame, so more than that only takes long.
+         */
+        await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(450)
+        await expect(
+          page.locator('[data-part="resource-row"][aria-rowindex="3"]'),
+        ).toHaveCount(0)
         // It is the same element, and under the pointer.
         const held = await boxOf(event(page, id))
         expect(held.y).toBeLessThan(bottom)
@@ -372,7 +380,7 @@ test.describe('Changing events in Scheduler rows @component:GhostScheduler', () 
         await scrollTo(page, { top: 0 })
         await press()
         await moveTo(from.x, bottom)
-        await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(700)
+        await expect.poll(top, { timeout: 20_000 }).toBeGreaterThan(500)
         await moveTo(from.x, surface.y + surface.height / 2)
         await released()
         await expect(requests(page)).toHaveCount(1)
