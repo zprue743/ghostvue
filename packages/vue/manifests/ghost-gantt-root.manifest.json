@@ -4,7 +4,7 @@
   "name": "GhostGanttRoot",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "The state of one Gantt chart for the parts inside it. It takes the props and emits the events of GhostGantt, and renders the status element and the Edit dates dialog, which every arrangement needs. Put a GhostGanttView in it, and anything that should reach the chart, such as a toolbar whose component calls useGhostGantt. Its name and other attributes go to the table.",
+  "description": "The state of one Gantt chart for the parts inside it. It takes the props and emits the events of GhostGantt, and renders the status element, which every arrangement needs. Put a GhostGanttView in it, a GhostGanttEditor for the Edit dates dialog, and anything that should reach the chart, such as a toolbar whose component calls useGhostGantt. Its name and other attributes go to the table.",
   "summary": "State of a Gantt chart, around the parts you arrange.",
   "relations": {
     "family": "gantt",
@@ -370,7 +370,7 @@
   },
   "setup": {
     "providers": [],
-    "portal": "conditional"
+    "portal": "never"
   },
   "warnings": [
     "GHOST001",
@@ -393,7 +393,8 @@
     "GHOST312",
     "GHOST313",
     "GHOST314",
-    "GHOST315"
+    "GHOST315",
+    "GHOST316"
   ],
   "styling": {
     "parts": [
@@ -404,34 +405,6 @@
       {
         "name": "status",
         "description": "Visually hidden polite status element after the treegrid that carries every announcement."
-      },
-      {
-        "name": "editor-form",
-        "description": "The form inside the Edit dates dialog."
-      },
-      {
-        "name": "field",
-        "description": "One date field in the editor, with its label, date picker, and field error."
-      },
-      {
-        "name": "field-error",
-        "description": "A structural validation error on an editor field."
-      },
-      {
-        "name": "error",
-        "description": "A visible taskErrors message, in the row's Dates cell and in the editor."
-      },
-      {
-        "name": "editor-notice",
-        "description": "Visible editorRefreshed notice in the editor after an external date change."
-      },
-      {
-        "name": "save",
-        "description": "The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button."
-      },
-      {
-        "name": "cancel",
-        "description": "The editor's Cancel button. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
       }
     ],
     "states": [],
@@ -484,16 +457,6 @@
         "name": "data-gantt-pending",
         "values": [],
         "description": "On the root while requestChange has not answered yet. No other change can start."
-      },
-      {
-        "name": "data-ghost-gantt-editor",
-        "values": [],
-        "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
-      },
-      {
-        "name": "data-ghost-gantt-editor-overlay",
-        "values": [],
-        "description": "Present on the Edit dates dialog overlay."
       }
     ]
   },
@@ -507,7 +470,8 @@
   },
   "examples": [
     "gantt/own-layout",
-    "gantt/own-bars"
+    "gantt/own-bars",
+    "gantt/own-editor"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

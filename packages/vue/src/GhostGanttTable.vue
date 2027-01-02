@@ -296,7 +296,7 @@ if (process.env.NODE_ENV !== 'production') {
               data-tone="neutral"
               data-size="sm"
               :aria-label="text.editDatesButton(entry.task)"
-              @click="gantt.onEditButtonClick(entry.id)"
+              @click="gantt.openEditor(entry.id)"
             >
               <!-- Short visible text so the button does not wrap in a narrow
                  Dates cell; the aria-label carries the task title and

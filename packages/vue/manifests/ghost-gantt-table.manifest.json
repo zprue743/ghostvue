@@ -170,7 +170,7 @@
       },
       {
         "name": "error",
-        "description": "A visible taskErrors message, in the row's Dates cell and in the editor."
+        "description": "A visible taskErrors message in the row's Dates cell."
       },
       {
         "name": "empty",

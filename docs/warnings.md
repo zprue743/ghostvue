@@ -1916,6 +1916,14 @@ requestChange of GhostGantt accepted "{action}", but the tasks have the same val
 
 Related: [./components/gantt.md#changes](./components/gantt.md#changes)
 
+## GHOST316
+
+**Warning:** Nothing edits the dates of GhostGanttRoot by keyboard
+
+GhostGanttRoot has editable tasks, but no GhostGanttEditor, and nothing read `editing`, so dates can only be dragged. Add the editor, or show your own form while `editing` of `useGhostGantt()` has an ID.
+
+Related: [./components/gantt.md#own-editor](./components/gantt.md#own-editor)
+
 <!-- Reserved range GHOST320–GHOST329: Parts of GhostScheduler -->
 
 ## GHOST320

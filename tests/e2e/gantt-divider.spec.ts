@@ -539,6 +539,7 @@ test.describe('examples of the Gantt parts @component:GhostGantt', () => {
   const SPLIT = 'gantt/split-view' satisfies GhostExampleId
   const LAYOUT = 'gantt/own-layout' satisfies GhostExampleId
   const BARS = 'gantt/own-bars' satisfies GhostExampleId
+  const EDITOR = 'gantt/own-editor' satisfies GhostExampleId
 
   test('split-view: the control and the divider set one position, which the page saves @cross-browser', async ({
     page,
@@ -621,5 +622,56 @@ test.describe('examples of the Gantt parts @component:GhostGantt', () => {
     const day = plot.width / 18
     expect(Math.abs(step.x - plot.x - 2 * day)).toBeLessThan(1)
     expect(Math.abs(step.width - 4 * day)).toBeLessThan(1)
+  })
+
+  test("own-editor: Enter opens the page's own dialog, which shows a refusal and gives the focus back @cross-browser", async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, EDITOR)
+    const chart = preview.getByRole('treegrid', { name: 'Bathroom renovation' })
+    const tiling = ganttRow(chart, 'Tiling')
+    const dialog = page.getByRole('dialog', { name: 'Plan Tiling' })
+    const days = dialog.getByLabel('Days of work')
+
+    await tiling.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByLabel('Start')).toBeFocused()
+    await expect(dialog.getByLabel('Start')).toHaveValue('2027-06-09')
+    await expect(days).toHaveValue('7')
+    await expect(page.locator('[data-ghost-gantt-editor]')).toHaveCount(0)
+
+    await days.fill('14')
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'The work has to end before the inspection on June 21.',
+    )
+    await days.fill('10')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    await expect(tiling).toBeFocused()
+    await expect(tiling).toHaveAccessibleName(
+      'Tiling June 9 to June 18, 10 days',
+    )
+
+    await page.keyboard.press('F2')
+    await expect(days).toHaveValue('10')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(tiling).toBeFocused()
+  })
+
+  test('own-editor: the page and its dialog pass axe', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, EDITOR)
+    await expectNoAxeViolations(page)
+    await ganttRow(preview, 'Tiling').focus()
+    await page.keyboard.press('Enter')
+    await page.getByLabel('Days of work').fill('14')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expectNoAxeViolations(page, { include: '[role="dialog"]' })
   })
 })

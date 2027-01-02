@@ -20,7 +20,7 @@ import {
   type GanttTaskError,
   type GanttTaskId,
 } from '@ghostvue/core/gantt'
-import { CalendarDate } from '@internationalized/date'
+import type { CalendarDate } from '@internationalized/date'
 import {
   computed,
   nextTick,
@@ -128,6 +128,8 @@ export interface GanttControllerOptions extends Pick<
   linkHandles: () => boolean | undefined
   /** A person drew a link, and `requestChange` is asked for it. */
   onLinkDrawn: () => void
+  /** Editing was asked for, and nothing shows an editor. */
+  onNoEditor: () => void
   range: () => GanttRange
   /** `isNonWorkingDay` threw. The date counts as worked. */
   onNonWorkingDayError: (error: unknown) => void
@@ -145,21 +147,6 @@ export interface GanttControllerOptions extends Pick<
   startDependency: () => ((link: GanttDependencyDraft) => void) | undefined
   onUpdateExpanded: (expanded: GanttTaskId[]) => void
   onUpdateSelected: (selected: GanttTaskId[]) => void
-  /** SSR-stable ID that marks this chart's editor content. */
-  editorKey: () => string
-}
-
-/** Which date fields the editor shows. */
-export type GanttEditorFieldSet = 'span' | 'milestone'
-
-/** An editor field name, matching `GanttMessages['dateRequired']`. */
-export type GanttEditorField = 'start' | 'finish' | 'date'
-
-export interface GanttEditorState {
-  readonly taskId: GanttTaskId
-  readonly fields: GanttEditorFieldSet
-  /** Authoritative schedule the draft was last reset from. */
-  readonly baseline: GanttSchedule
 }
 
 /** A pointer or touch gesture on one task (spec "State model"). */
@@ -1152,47 +1139,34 @@ export function useGanttController(options: GanttControllerOptions) {
 
   // ---- Edit dates editor ----------------------------------------------------------------
 
-  const editor = shallowRef<GanttEditorState | null>(null)
-  const draftStart = shallowRef<CalendarDate | null>(null)
-  const draftFinish = shallowRef<CalendarDate | null>(null)
-  const draftDate = shallowRef<CalendarDate | null>(null)
-  const fieldErrors = shallowRef<Partial<Record<GanttEditorField, string>>>({})
-  const editorNotice = shallowRef('')
+  /*
+   * Only which task it is, because the editor is a part that an application can
+   * leave out or replace. The draft of the built-in one is in use-gantt-editor.ts.
+   */
+  const editing = shallowRef<GanttTaskId | null>(null)
+
+  /** Whether anything has asked for it, so that there can be an editor. */
+  const reads = { editing: false }
 
   /** Where focus goes when the editor closes; `null` for the empty chart. */
   let editorReturnId: GanttTaskId | null = null
 
-  const editorTask = computed(() => {
-    const state = editor.value
-    return state ? hierarchy.value.byId.get(state.taskId) : undefined
-  })
-
-  const fieldSetFor = (schedule: GanttSchedule): GanttEditorFieldSet =>
-    schedule.kind === 'milestone' ? 'milestone' : 'span'
-
-  function resetDraft(schedule: GanttSchedule): void {
-    draftStart.value = schedule.kind === 'span' ? schedule.start : null
-    draftFinish.value = schedule.kind === 'span' ? schedule.finish : null
-    draftDate.value = schedule.kind === 'milestone' ? schedule.date : null
-    fieldErrors.value = {}
-  }
-
-  function openEditor(id: GanttTaskId): void {
+  function openEditor(id: GanttTaskId): boolean {
     const task = hierarchy.value.byId.get(id)
-    if (!task || !canEditDates(task) || editor.value) return
-    if (gesture.value?.phase === 'active' || !requests.canStart()) return
+    if (!task || !canEditDates(task) || editing.value !== null) return false
+    if (gesture.value?.phase === 'active' || !requests.canStart()) return false
     // A press that never activated (its release was lost outside the
     // window, for example) yields to the keyboard.
     cancelGesture()
-    const schedule = getSchedule(task)
-    activeId.value = id
-    resetDraft(schedule)
-    editorNotice.value = ''
-    editor.value = {
-      taskId: id,
-      fields: fieldSetFor(schedule),
-      baseline: schedule,
-    }
+    if (visibleIndex.value.has(id)) activeId.value = id
+    editing.value = id
+    // Without an editor the chart would wait for one for good.
+    void nextTick(() => {
+      if (reads.editing) return
+      void closeEditor()
+      options.onNoEditor()
+    })
+    return true
   }
 
   /** The row to return to: the task's row, or the collapsed ancestor that hides it. */
@@ -1203,17 +1177,20 @@ export function useGanttController(options: GanttControllerOptions) {
   }
 
   /**
-   * Closes the editor and puts focus on `returnTo` once the dialog is gone.
-   * The returned promise resolves after focus has moved, so a request is
-   * emitted with the chart already in navigation state (D2).
+   * Ends editing and puts focus on `returnTo` once the editor is gone. The
+   * returned promise resolves after focus has moved, so a request is emitted
+   * with the chart already in navigation state (D2).
    */
-  async function closeEditor(returnTo: GanttTaskId | null): Promise<void> {
+  async function endEditing(returnTo: GanttTaskId | null): Promise<void> {
     editorReturnId = returnTo
-    editor.value = null
-    editorNotice.value = ''
-    fieldErrors.value = {}
+    editing.value = null
     await nextTick()
     moveFocusTo(returnTo)
+  }
+
+  async function closeEditor(): Promise<void> {
+    const id = editing.value
+    if (id !== null) await endEditing(returnRowFor(id))
   }
 
   /** Element the dialog restores focus to on close. */
@@ -1221,58 +1198,6 @@ export function useGanttController(options: GanttControllerOptions) {
     return editorReturnId === null
       ? treegridElement.value
       : (rowElements.get(editorReturnId) ?? null)
-  }
-
-  function setDraft(field: GanttEditorField, value: unknown): void {
-    const date = value instanceof CalendarDate ? value : null
-    if (field === 'start') draftStart.value = date
-    else if (field === 'finish') draftFinish.value = date
-    else draftDate.value = date
-    // Field errors stay until the next Save. Clearing them on commit (which
-    // happens on blur) would shift the layout between pressing and releasing
-    // the Save button, so the click would miss it.
-  }
-
-  function validateDraft(
-    state: GanttEditorState,
-  ): GanttScheduledDates | undefined {
-    const text = messages.value
-    const errors: Partial<Record<GanttEditorField, string>> = {}
-    if (state.fields === 'milestone') {
-      const date = draftDate.value
-      if (!date) {
-        fieldErrors.value = { date: text.dateRequired('date') }
-        return undefined
-      }
-      fieldErrors.value = {}
-      return { kind: 'milestone', date }
-    }
-    const start = draftStart.value
-    const finish = draftFinish.value
-    if (!start) errors.start = text.dateRequired('start')
-    if (!finish) errors.finish = text.dateRequired('finish')
-    if (start && finish && finish.compare(start) < 0) {
-      errors.finish = text.finishBeforeStart
-    }
-    fieldErrors.value = errors
-    if (!start || !finish || Object.keys(errors).length > 0) return undefined
-    return { kind: 'span', start, finish }
-  }
-
-  /** Save: validate structurally, close, return focus, then emit if changed. */
-  async function saveEditor(): Promise<void> {
-    const state = editor.value
-    const task = editorTask.value
-    if (!state || !task) return
-    const proposed = validateDraft(state)
-    if (!proposed) return
-    if (!requests.canStart()) {
-      // The application asked for another change while the dialog was open.
-      editorNotice.value = messages.value.pending
-      return
-    }
-    await closeEditor(returnRowFor(state.taskId))
-    emitRequest(task, proposed)
   }
 
   /**
@@ -1290,16 +1215,6 @@ export function useGanttController(options: GanttControllerOptions) {
     const request: GanttEditRequest = { taskId: task.id, intent, proposed }
     outstanding.set(task.id, { snapshot: errorsByTask.value.get(task.id) })
     options.onEditRequest(request)
-  }
-
-  function cancelEditor(): void {
-    const state = editor.value
-    if (!state) return
-    void closeEditor(returnRowFor(state.taskId))
-  }
-
-  function onEditButtonClick(id: GanttTaskId): void {
-    openEditor(id)
   }
 
   // ---- Gestures ---------------------------------------------------------------------------
@@ -1478,7 +1393,7 @@ export function useGanttController(options: GanttControllerOptions) {
     event.button === 0 &&
     event.isPrimary &&
     gesture.value?.phase !== 'active' &&
-    !editor.value &&
+    editing.value === null &&
     !requests.pending.value
 
   /**
@@ -1905,7 +1820,7 @@ export function useGanttController(options: GanttControllerOptions) {
   watch(
     [hierarchy, visibleRows, taskStateSignature],
     ([current, rows], [previous, previousRows]) => {
-      const state = editor.value
+      const edited = editing.value
       const remembered = activeId.value
       const rowHadFocus =
         remembered !== null && focusWithin(rowElements.get(remembered) ?? null)
@@ -1923,21 +1838,17 @@ export function useGanttController(options: GanttControllerOptions) {
         rowHadFocus && !current.byId.has(remembered) ? remembered : null,
       )
 
-      // The open editor: removal, read-only, and external date changes.
-      if (state) {
-        const task = current.byId.get(state.taskId)
+      // The open editor: removal and read-only.
+      if (edited !== null) {
+        const task = current.byId.get(edited)
         if (!task) {
           // The modal editor owned focus: recover and announce (spec "Recovery
           // after removal"), against the pre-update order.
-          const title = previous.byId.get(state.taskId)?.title ?? state.taskId
-          void closeEditor(
-            recoveryTarget(previousOrder, state.taskId, visibleNow),
-          )
+          const title = previous.byId.get(edited)?.title ?? edited
+          void endEditing(recoveryTarget(previousOrder, edited, visibleNow))
           announceOwn(messages.value.noLongerShown(title))
         } else if (!canEditDates(task)) {
-          void closeEditor(returnRowForIn(current, rows, state.taskId))
-        } else {
-          refreshEditor(state, task)
+          void endEditing(returnRowForIn(current, rows, edited))
         }
       }
 
@@ -2027,38 +1938,6 @@ export function useGanttController(options: GanttControllerOptions) {
     return ancestor?.id ?? rows[0]?.id ?? null
   }
 
-  /* D3: an external date change resets the draft and keeps the editor open. */
-  function refreshEditor(state: GanttEditorState, task: GanttTask): void {
-    const schedule = getSchedule(task)
-    if (isSameGanttSchedule(schedule, state.baseline)) return
-    const fields = fieldSetFor(schedule)
-    const doc = activeDocument()
-    const focusedField =
-      doc?.activeElement instanceof HTMLElement
-        ? doc.activeElement.closest<HTMLElement>('[data-gantt-field]')?.dataset[
-            'ganttField'
-          ]
-        : undefined
-    resetDraft(schedule)
-    editor.value = { taskId: state.taskId, fields, baseline: schedule }
-    const notice = messages.value.editorRefreshed(task, format.value)
-    editorNotice.value = notice
-    announceOwn(notice)
-    if (fields !== state.fields && focusedField !== undefined) {
-      // The focused field was replaced: focus the new set's first field.
-      void nextTick(() => {
-        activeDocument()
-          ?.querySelector<HTMLElement>(
-            `[data-gantt-editor="${editorKey.value}"] [data-gantt-field] input`,
-          )
-          ?.focus()
-      })
-    }
-  }
-
-  /** Marks this chart's editor so field lookups never reach another chart's. */
-  const editorKey = computed(options.editorKey)
-
   /** What the chart shows, with a drag as if it was released now. */
   const shown = computed(() =>
     draft.value
@@ -2086,14 +1965,8 @@ export function useGanttController(options: GanttControllerOptions) {
     axis,
     statusMessage,
     tabTargetId,
-    editor,
-    editorTask,
-    editorNotice,
-    editorKey,
-    draftStart,
-    draftFinish,
-    draftDate,
-    fieldErrors,
+    editing,
+    reads,
     isExpanded,
     isSelected,
     selectable,
@@ -2134,7 +2007,6 @@ export function useGanttController(options: GanttControllerOptions) {
     onRowFocus,
     setExpanded,
     onToggleClick,
-    onEditButtonClick,
     onGesturePointerDown,
     hasLinkHandles,
     getLinkEdges,
@@ -2144,12 +2016,14 @@ export function useGanttController(options: GanttControllerOptions) {
     onLinkPointerDown,
     onGestureTouchMove,
     onGestureContextMenu,
-    setDraft,
-    saveEditor,
-    cancelEditor,
+    openEditor,
+    closeEditor,
     editorReturnElement,
+    getSchedule,
+    emitRequest,
     focusTask,
     announce,
+    announceOwn,
     dependencyProblems: dependencyData,
   }
 }

@@ -66,6 +66,8 @@ export interface GanttFeatureHooks {
   readonly createId?: () => string
   /** There is a column to write links in, so that drawing them is not the only way. */
   readonly hasLinkColumn?: () => boolean
+  /** Start or finish can be edited in a cell, so that a layout needs no editor. */
+  readonly editsDates?: () => boolean
 
   // ---- Drawing ---------------------------------------------------------------------
 

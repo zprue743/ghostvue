@@ -292,6 +292,7 @@ build order, not package boundaries.
 `GhostGantt`,
 `GhostGanttBars`,
 `GhostGanttDivider`,
+`GhostGanttEditor`,
 `GhostGanttGrid`,
 `GhostGanttLinks`,
 `GhostGanttRoot`,

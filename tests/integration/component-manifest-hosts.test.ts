@@ -3,7 +3,9 @@ import { join } from 'node:path'
 
 import {
   createApp,
+  defineComponent,
   h,
+  onMounted,
   type Component,
   type FunctionalComponent,
   type VNode,
@@ -98,6 +100,41 @@ const partMounts: Record<string, Component> = {
   'mention empty': openMention(() => h(GhostMentionEmpty)),
   'prompt composer stop button': render(() =>
     h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),
+  ),
+  'gantt editor': render(() =>
+    h(
+      headless.GhostGanttRoot,
+      {
+        'aria-label': 'Plan',
+        tasks: [
+          {
+            id: 'a',
+            title: 'Review',
+            schedule: {
+              kind: 'milestone',
+              date: new headless.CalendarDate(2027, 6, 7),
+            },
+            editable: true,
+          },
+        ],
+        range: {
+          start: new headless.CalendarDate(2027, 6, 1),
+          finish: new headless.CalendarDate(2027, 6, 10),
+        },
+        requestChange: () => ({ status: 'canceled' }),
+      },
+      () => [
+        h(headless.GhostGanttView, () => h(headless.GhostGanttTable)),
+        h(headless.GhostGanttEditor),
+        h(
+          defineComponent(() => {
+            const { openEditor } = headless.useGhostGantt()
+            onMounted(() => openEditor('a'))
+            return () => null
+          }),
+        ),
+      ],
+    ),
   ),
   'scheduler editor': render(() =>
     h(

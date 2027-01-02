@@ -7,6 +7,7 @@ import {
   CalendarDate,
   GhostGanttBars,
   GhostGanttDivider,
+  GhostGanttEditor,
   GhostGanttGrid,
   GhostGanttLinks,
   GhostGanttRoot,
@@ -152,6 +153,7 @@ function onEditRequest({ taskId, proposed }: GanttEditRequest): void {
           <GhostGanttBars />
         </GhostGanttTimeline>
       </GhostGanttView>
+      <GhostGanttEditor />
     </GhostGanttRoot>
     <div ref="portalHost" />
   </div>

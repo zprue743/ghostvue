@@ -13,6 +13,7 @@
     "export { default as GhostGantt } from './GhostGantt.vue'",
     "export { default as GhostGanttBars } from './GhostGanttBars.vue'",
     "export { default as GhostGanttDivider } from './GhostGanttDivider.vue'",
+    "export { default as GhostGanttEditor } from './GhostGanttEditor.vue'",
     "export { default as GhostGanttGrid } from './GhostGanttGrid.vue'",
     "export { default as GhostGanttLinks } from './GhostGanttLinks.vue'",
     "export { default as GhostGanttRoot } from './GhostGanttRoot.vue'",
@@ -130,6 +131,12 @@
       "id": "gantt/own-bars",
       "title": "Replace a part",
       "description": "Each region's rollout is a row of steps that grow with their share of the traffic. The page draws them in place of the bars, and leaves out the divider and the links.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/own-editor",
+      "title": "Your own editor",
+      "description": "The trades quote a start and a number of days, so the page asks for those in a dialog of its own. Enter, F2 and Edit dates open it, and the built-in editor with its calendar is not loaded. Give Tiling 14 days to see a refusal in the dialog.",
       "layer": "themed"
     }
   ]

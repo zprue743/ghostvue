@@ -15,6 +15,7 @@ import {
   GhostGantt,
   GhostGanttBars,
   GhostGanttDivider,
+  GhostGanttEditor,
   GhostGanttGrid,
   GhostGanttLinks,
   GhostGanttRoot,
@@ -96,6 +97,7 @@ const arrange = (
     h(GhostGanttDivider),
     h(GhostGanttTimeline, () => timeline.map((part) => h(part))),
   ]),
+  h(GhostGanttEditor),
 ]
 
 describe('parts of GhostGantt', () => {
@@ -140,6 +142,7 @@ describe('parts of GhostGantt', () => {
     ['GhostGanttGrid', GhostGanttGrid],
     ['GhostGanttLinks', GhostGanttLinks],
     ['GhostGanttBars', GhostGanttBars],
+    ['GhostGanttEditor', GhostGanttEditor],
     [
       'useGhostGantt',
       defineComponent(() => {

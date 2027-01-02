@@ -27,6 +27,19 @@ export interface UseGhostGanttReturn {
   /** IDs of the selected tasks. Empty when rows have no selection state. */
   selected: ComputedRef<readonly GanttTaskId[]>
   /**
+   * ID of the task whose dates are being edited, or `null`. Show an editor of your own
+   * for it if you leave out {@link GhostGanttEditor}.
+   */
+  editing: ComputedRef<GanttTaskId | null>
+  /**
+   * Starts editing the dates of a task, as `Enter` and Edit dates do. `false` if it
+   * can't be edited now: it is read-only or absent, another one is being edited or
+   * dragged, or a request waits for its answer.
+   */
+  openEditor: (id: GanttTaskId) => boolean
+  /** Ends editing and gives the focus back to the row. */
+  closeEditor: () => void
+  /**
    * Sends changes through `requestChange`, as one request, and announces the outcome.
    * Resolves once the chart shows it.
    */
@@ -92,6 +105,15 @@ export function useGhostGantt(): UseGhostGanttReturn {
     shown: gantt.shown,
     pending: computed(() => gantt.requests.pending.value !== null),
     selected: computed(() => gantt.selectedIds.value ?? []),
+    editing: computed(() => {
+      // The application can show its own editor; see GHOST316.
+      gantt.reads.editing = true
+      return gantt.editing.value
+    }),
+    openEditor: gantt.openEditor,
+    closeEditor: () => {
+      void gantt.closeEditor()
+    },
     request: (action, changes) => gantt.requests.request(action, changes),
     focusTask: gantt.focusTask,
     announce: gantt.announce,

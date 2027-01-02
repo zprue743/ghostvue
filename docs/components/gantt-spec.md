@@ -5,6 +5,7 @@ components:
   - GhostGantt
   - GhostGanttBars
   - GhostGanttDivider
+  - GhostGanttEditor
   - GhostGanttGrid
   - GhostGanttLinks
   - GhostGanttRoot
@@ -20,6 +21,7 @@ manifests:
   - packages/vue/manifests/ghost-gantt.manifest.json
   - packages/vue/manifests/ghost-gantt-bars.manifest.json
   - packages/vue/manifests/ghost-gantt-divider.manifest.json
+  - packages/vue/manifests/ghost-gantt-editor.manifest.json
   - packages/vue/manifests/ghost-gantt-grid.manifest.json
   - packages/vue/manifests/ghost-gantt-links.manifest.json
   - packages/vue/manifests/ghost-gantt-root.manifest.json
@@ -3406,6 +3408,7 @@ beside the chart that sets all selected tasks to 50% is one request and one step
     </GhostGanttTimeline>
     <template #panel><slot name="panel" /></template>
   </GhostGanttView>
+  <GhostGanttEditor />
   <GhostGanttTooltip />
 </GhostGanttRoot>
 ```
@@ -3413,6 +3416,7 @@ beside the chart that sets all selected tasks to 50% is one request and one step
 - **`GhostGanttRoot`** holds the state and can contain the application's own buttons anywhere. **`GhostGanttView`** is the [one scroll surface](/plans/planning-timeline#scrolling).
   The name on the root names the treegrid, and the scroll surface around it, which is a `region` and no Tab stop.
 - **Leave out or replace** everything except `GhostGanttRoot`, `GhostGanttView` and `GhostGanttTable`. The table carries the text and the keys, so a layout that shows only the chart uses `:split="0"`, and a layout without it logs a diagnostic.
+- **`GhostGanttEditor`** is the Edit dates dialog, as `GhostSchedulerEditor` is that of the scheduler. A layout without it loads no dialog, date picker or calendar. It shows a form of its own while `editing` has an ID, or its table edits dates in cells. With editable tasks and neither of them, dates have no way by keyboard, and a development warning says so.
 - **Slots** `task`, `cell` and `empty` are on `GhostGanttTable`, `bar` and `bar-end` on `GhostGanttBars`, `tooltip` on `GhostGanttTooltip`. `GhostGantt` passes them on.
 - **Features draw in the parts that are there.** Planning marks `GhostGanttBars` and `GhostGanttLinks`. An application that replaces them draws that itself from `planning.plan`, and places it with `timeline.xOf` and the `top` and `height` of a row.
 - **Own bars that can be dragged** use the slot `bar`: the chart keeps the lane, the edges and the gesture, and the slot fills the bar. A part that replaces `GhostGanttBars` has no gestures of the chart, and sends what it does with `request`.
@@ -3431,6 +3435,12 @@ export interface UseGhostGanttReturn {
   shown: ComputedRef<GanttProject>
   pending: Readonly<Ref<boolean>>
   selected: Readonly<Ref<readonly GanttTaskId[]>>
+  /** ID of the task whose dates are being edited, or `null`. */
+  editing: Readonly<Ref<GanttTaskId | null>>
+  /** As `Enter` and Edit dates do. `false` if the task can't be edited now. */
+  openEditor: (id: GanttTaskId) => boolean
+  /** Ends editing and gives the focus back to the row. */
+  closeEditor: () => void
   /** Plans the changes, calls `requestChange` and announces the outcome. */
   request: (
     action: GanttChangeAction,
@@ -3557,6 +3567,7 @@ Each line is a test that the build must bring.
 | Zoom      | Without `zoom` the width is that of 0.11.0                                                                       | A chart with its own `--ghost-gantt-day-width` opens at 36px | Browser: the variable, each time scale and the print preview, before and after a zoom; `:zoomable="false"`                        |
 | Changes   | Every change is the same after JSON                                                                              | A removed deadline comes back                                | Unit: each kind, through text and back; `ids` for tasks, links and older steps                                                    |
 | Parts     | The arrangement above and `GhostGantt` give the same markup                                                      | An internal injection that a part needs                      | Unit: both rendered, compared; an example with an own layout and one with a replaced part                                         |
+| Parts     | A layout without `GhostGanttEditor` loads none of its code                                                       | The root imports the dialog                                  | An import check, and the size of such a layout                                                                                    |
 | Styles    | Each file works alone after the base                                                                             | The float tail needs the table's file                        | Visual: each feature with only its files                                                                                          |
 | CSV       | The rules of the CSV contract                                                                                    | A title `=1+1` runs in a spreadsheet                         | Unit: exact text                                                                                                                  |
 
@@ -3576,8 +3587,9 @@ Limits, compressed. A build that needs more stops and asks.
 | `useGhostGanttPlanning` with the rules                    | +9 kB  | `useGhostGanttHistory`   | +2.5 kB |
 | `useGhostGanttStructure`                                  | +5 kB  | `GhostGanttWorkload`     | +6 kB   |
 | `planGantt` alone                                         | 5 kB   | `formatGanttCsv` alone   | 2 kB    |
+| The parts of `GhostGantt` without `GhostGanttEditor`      | 31 kB  |                          |         |
 
-`GhostGantt` was 58 kB in the approved text. The zoom needs 4.3 kB, more than estimated, and leaving it out of a chart would be one more thing to choose. About half of the 63 kB is the editor for dates with its calendar, which can become a part that an application leaves out.
+`GhostGantt` was 58 kB in the approved text. The zoom needs 4.3 kB, more than estimated, and leaving it out of a chart would be one more thing to choose. About half of the 63 kB is the editor for dates with its calendar, which a layout can [leave out](#gantt-0-12-parts).
 
 ### Compatibility {#gantt-0-12-compatibility}
 

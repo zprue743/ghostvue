@@ -537,7 +537,7 @@ In tests that run without a layout, such as jsdom, every row is mounted.
 
 ## Arrange the parts yourself {#parts}
 
-`GhostGantt` is made of eight exported parts. Write them yourself to add something of your
+`GhostGantt` is made of nine exported parts. Write them yourself to add something of your
 own, to leave a part out, or to replace one.
 
 <GhostExample id="gantt/own-layout" />
@@ -553,6 +553,7 @@ own, to leave a part out, or to replace one.
       <GhostGanttBars />
     </GhostGanttTimeline>
   </GhostGanttView>
+  <GhostGanttEditor />
 </GhostGanttRoot>
 ```
 
@@ -568,10 +569,14 @@ This is exactly what `GhostGantt` renders.
 | `GhostGanttGrid`     | Days off, lines of weeks or months, and today                    | None                    |
 | `GhostGanttLinks`    | The lines between tasks                                          | None                    |
 | `GhostGanttBars`     | The bars, which can be dragged                                   | `bar`                   |
+| `GhostGanttEditor`   | The [Edit dates](#edit-dates) dialog                             | None                    |
 
 - **Root, view and table are always needed.** The table has the text and the keys of the
   chart. To show only the chart, set `split` to `0`. Without the table, development builds
   log [GHOST310](../warnings.md#ghost310).
+- **Leave out `GhostGanttEditor`** if nobody edits dates, or show
+  [an editor of your own](#own-editor). Its dialog, date pickers and calendar are more than
+  half of the JavaScript of `GhostGantt`: 32 of 61 kB, compressed.
 - **Anything can be in the root,** such as a toolbar above the view. In the timeline, the
   order of the parts decides what is drawn over what.
 - **All parts share one [recipe](#theme-recipe),** and the same
@@ -603,6 +608,44 @@ const { rows, mountedRows, timeline, selected, focusTask, announce } =
   into a [column](#columns) or the `task` slot.
 - **Dragging belongs to `GhostGanttBars`.** To change only what is in a bar, keep that part
   and use its `bar` slot.
+
+### Your own editor {#own-editor}
+
+Leave out `GhostGanttEditor` and show your own form while `editing` has an ID. `Enter`,
+`F2`, the Edit dates button and `openEditor` set it. This page asks for a number of days.
+Give **Tiling** 14 days to see a refusal, then try fewer:
+
+<GhostExample id="gantt/own-editor" />
+
+`useGhostGantt()` has what an editor needs:
+
+```vue
+<!-- WorkEditor.vue, inside GhostGanttRoot -->
+<script setup lang="ts">
+import { setGanttTask } from '@ghostvue/core/gantt'
+import { useGhostGantt, type GanttTask } from '@ghostvue/vue'
+
+const { closeEditor, editing, request } = useGhostGantt()
+
+async function save(task: GanttTask, schedule: GanttTask['schedule']) {
+  const outcome = await request('edit', [setGanttTask(task, { schedule })])
+  if (outcome.status === 'accepted') closeEditor()
+}
+</script>
+```
+
+- **`openEditor(id)`** opens the editor for a task from a control of your own. It returns
+  `false` if the task can't be edited now: it is read-only, another one is being edited or
+  dragged, or a change waits for its answer.
+- **`request`** calls [`requestChange`](#changes), as a drag does, and gives the outcome back.
+  Your form stays open until you call `closeEditor()`, which gives the focus back to the row.
+- **If the task goes away** or becomes read-only, `editing` is `null` again.
+- **Messages.** The chart announces each outcome. A modal dialog keeps screen readers away
+  from the rest of the page, so show a refusal inside it in an element that is announced, as
+  the example does.
+- **Without any editor,** dates could only be dragged, and `Enter` would do nothing.
+  Development builds log [GHOST316](../warnings.md#ghost316) if a task is editable and
+  nothing reads `editing`.
 
 ## Selection {#selection}
 
@@ -995,7 +1038,7 @@ theme, pass `portalTo` an element inside it.
 
 <!-- @generated docs-api:styling/ghost-gantt begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-gantt.manifest.json, packages/vue/manifests/ghost-gantt-bars.manifest.json, packages/vue/manifests/ghost-gantt-divider.manifest.json, packages/vue/manifests/ghost-gantt-grid.manifest.json, packages/vue/manifests/ghost-gantt-links.manifest.json, packages/vue/manifests/ghost-gantt-root.manifest.json, packages/vue/manifests/ghost-gantt-table.manifest.json, packages/vue/manifests/ghost-gantt-timeline.manifest.json, packages/vue/manifests/ghost-gantt-view.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-gantt.manifest.json, packages/vue/manifests/ghost-gantt-bars.manifest.json, packages/vue/manifests/ghost-gantt-divider.manifest.json, packages/vue/manifests/ghost-gantt-editor.manifest.json, packages/vue/manifests/ghost-gantt-grid.manifest.json, packages/vue/manifests/ghost-gantt-links.manifest.json, packages/vue/manifests/ghost-gantt-root.manifest.json, packages/vue/manifests/ghost-gantt-table.manifest.json, packages/vue/manifests/ghost-gantt-timeline.manifest.json, packages/vue/manifests/ghost-gantt-view.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
@@ -1030,6 +1073,15 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttBars`     | `--ghost-gantt-progress`                                                                | Set on the progress part: the filled share of the visible bar, from 0 to 1.                                                                                                                                                                                                                              |
 | `GhostGanttDivider`  | `data-part="divider"`                                                                   | The line between table and timeline, a focusable role="separator". Give it a target of at least 24×24 CSS pixels.                                                                                                                                                                                        |
 | `GhostGanttDivider`  | `data-dragging` (presence)                                                              | Present on the divider during a drag.                                                                                                                                                                                                                                                                    |
+| `GhostGanttEditor`   | `data-part="editor-form"`                                                               | The form inside the Edit dates dialog.                                                                                                                                                                                                                                                                   |
+| `GhostGanttEditor`   | `data-part="field"`                                                                     | One date field in the editor, with its label, date picker, and field error.                                                                                                                                                                                                                              |
+| `GhostGanttEditor`   | `data-part="field-error"`                                                               | A structural validation error on an editor field.                                                                                                                                                                                                                                                        |
+| `GhostGanttEditor`   | `data-part="error"`                                                                     | A visible taskErrors message in the editor.                                                                                                                                                                                                                                                              |
+| `GhostGanttEditor`   | `data-part="editor-notice"`                                                             | Visible editorRefreshed notice in the editor after an external date change.                                                                                                                                                                                                                              |
+| `GhostGanttEditor`   | `data-part="save"`                                                                      | The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button.                                                                                                                                                                                     |
+| `GhostGanttEditor`   | `data-part="cancel"`                                                                    | The editor's Cancel button. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                         |
+| `GhostGanttEditor`   | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                            |
+| `GhostGanttEditor`   | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                                |
 | `GhostGanttGrid`     | `data-part="grid"`                                                                      | In the plot, under everything else: non-working days, lines of units and the today marker. In the day scale it has no per-day elements until someone zooms; draw those lines as a background.                                                                                                            |
 | `GhostGanttGrid`     | `data-part="non-working"`                                                               | While a day is at least 6px wide: one element for each run of days near the view that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events.                                                                                        |
 | `GhostGanttGrid`     | `data-part="unit-line"`                                                                 | One line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale until someone zooms, because a stylesheet can repeat the lines of days.                                                                                                               |
@@ -1047,18 +1099,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttLinks`    | `--ghost-gantt-to-row`                                                                  | Set on connectors: the successor's visible row index. On link-preview: the pointer, as a fraction, where a whole number is the middle of a row.                                                                                                                                                          |
 | `GhostGanttRoot`     | `data-part="root"`                                                                      | Outer element of the whole chart. Consumer class and style land here, and a max-block-size on it limits the height of the view.                                                                                                                                                                          |
 | `GhostGanttRoot`     | `data-part="status"`                                                                    | Visually hidden polite status element after the treegrid that carries every announcement.                                                                                                                                                                                                                |
-| `GhostGanttRoot`     | `data-part="editor-form"`                                                               | The form inside the Edit dates dialog.                                                                                                                                                                                                                                                                   |
-| `GhostGanttRoot`     | `data-part="field"`                                                                     | One date field in the editor, with its label, date picker, and field error.                                                                                                                                                                                                                              |
-| `GhostGanttRoot`     | `data-part="field-error"`                                                               | A structural validation error on an editor field.                                                                                                                                                                                                                                                        |
-| `GhostGanttRoot`     | `data-part="error"`                                                                     | A visible taskErrors message, in the row's Dates cell and in the editor.                                                                                                                                                                                                                                 |
-| `GhostGanttRoot`     | `data-part="editor-notice"`                                                             | Visible editorRefreshed notice in the editor after an external date change.                                                                                                                                                                                                                              |
-| `GhostGanttRoot`     | `data-part="save"`                                                                      | The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button.                                                                                                                                                                                     |
-| `GhostGanttRoot`     | `data-part="cancel"`                                                                    | The editor's Cancel button. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                         |
 | `GhostGanttRoot`     | `data-time-scale`: `day`, `week`, `month`, `quarter`                                    | On the root: the timeScale. A stylesheet picks its day width by it. A zoom does not change it; see data-gantt-unit.                                                                                                                                                                                      |
 | `GhostGanttRoot`     | `data-gantt-split`: `chart`, `table`                                                    | On the root while only one side is in view. Absent with both.                                                                                                                                                                                                                                            |
 | `GhostGanttRoot`     | `data-gantt-pending` (presence)                                                         | On the root while requestChange has not answered yet. No other change can start.                                                                                                                                                                                                                         |
-| `GhostGanttRoot`     | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                            |
-| `GhostGanttRoot`     | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                                |
 | `GhostGanttRoot`     | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column until someone zooms.                                                                                                                                                                                                                                 |
 | `GhostGanttRoot`     | `--ghost-gantt-row-height`                                                              | Set by your stylesheet: the height of one row, used to place connectors.                                                                                                                                                                                                                                 |
 | `GhostGanttRoot`     | `--ghost-gantt-task-width`                                                              | Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own.                                                                                                                |
@@ -1075,7 +1118,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttTable`    | `data-part="edit-button"`                                                               | Native Edit dates button (tabindex="-1") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                           |
 | `GhostGanttTable`    | `data-part="dependencies"`                                                              | The Dependencies cell, which describes the row, and its column header. When columns leaves it out, both come last and are visually hidden.                                                                                                                                                               |
 | `GhostGanttTable`    | `data-part="cell"`                                                                      | A cell of an application column from columns, and its column header, with data-column-id. Holds the cell slot.                                                                                                                                                                                           |
-| `GhostGanttTable`    | `data-part="error"`                                                                     | A visible taskErrors message, in the row's Dates cell and in the editor.                                                                                                                                                                                                                                 |
+| `GhostGanttTable`    | `data-part="error"`                                                                     | A visible taskErrors message in the row's Dates cell.                                                                                                                                                                                                                                                    |
 | `GhostGanttTable`    | `data-part="empty"`                                                                     | The cell holding the empty slot when there are no tasks.                                                                                                                                                                                                                                                 |
 | `GhostGanttTable`    | `data-part="table-scrollbar"`                                                           | Below the table while its columns are wider than its side of the chart: a scrollbar that moves every column but Task. aria-hidden and no Tab stop, because focus brings a cell into view.                                                                                                                |
 | `GhostGanttTable`    | `data-kind`: `span`, `milestone`, `unscheduled`                                         | On rows, lanes, bars, milestones, and baselines: the schedule kind that renders.                                                                                                                                                                                                                         |

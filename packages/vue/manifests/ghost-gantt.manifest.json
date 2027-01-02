@@ -12,6 +12,7 @@
     "members": [
       "GhostGanttBars",
       "GhostGanttDivider",
+      "GhostGanttEditor",
       "GhostGanttGrid",
       "GhostGanttLinks",
       "GhostGanttRoot",
@@ -837,7 +838,8 @@
     "gantt/columns",
     "gantt/long-plan",
     "gantt/own-layout",
-    "gantt/own-bars"
+    "gantt/own-bars",
+    "gantt/own-editor"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

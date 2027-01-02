@@ -14,33 +14,49 @@ import type {
   GhostDatePickerErrorCode,
   GhostDatePickerSlotProps,
 } from './ghost-date-picker'
+import type { GhostHostAttributes } from './ghost-host-attributes'
 import { BUILT_IN_POPUP_OFFSET } from './popup-position'
-import type { GanttEditorField } from './use-gantt-controller'
+import { useGanttEditor, type GanttEditorField } from './use-gantt-editor'
 
-/* The Edit dates dialog of GhostGanttRoot. Not exported. */
-const { gantt, props, baseId, locale } = useGanttContext('GanttDatesEditor')
+/*
+ * The Edit dates dialog of a GhostGanttRoot
+ * (docs/components/gantt-spec.md#gantt-editor). It is open while `editing` has a
+ * task. An application that leaves it out shows its own form instead, or none when
+ * dates are edited in the table. Attributes go to the dialog.
+ */
+defineOptions({ inheritAttrs: false })
+
+defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
+
+const {
+  gantt,
+  props: root,
+  baseId,
+  locale,
+} = useGanttContext('GhostGanttEditor')
 const text = gantt.messages
+gantt.reads.editing = true
 
-const editorOpen = computed(() => gantt.editor.value !== null)
+const { task, state, draft, fieldErrors, notice, setDraft, save } =
+  useGanttEditor(gantt, () => {
+    document
+      .querySelector<HTMLElement>(
+        `[data-gantt-editor="${baseId.value}"] [data-gantt-field] input`,
+      )
+      ?.focus()
+  })
 
-function onEditorOpenChange(open: boolean): void {
-  if (!open) gantt.cancelEditor()
+function onOpenChange(open: boolean): void {
+  if (!open) void gantt.closeEditor()
 }
 
 const fieldId = (field: GanttEditorField) => `${baseId.value}-field-${field}`
 const fieldErrorId = (field: GanttEditorField) =>
   `${baseId.value}-field-${field}-error`
-const editorErrorId = computed(() => `${baseId.value}-editor-error`)
-const editorNoticeId = computed(() => `${baseId.value}-editor-notice`)
+const errorId = computed(() => `${baseId.value}-editor-error`)
+const noticeId = computed(() => `${baseId.value}-editor-notice`)
 
-const editorError = computed(() => {
-  const state = gantt.editor.value
-  return state ? gantt.getError(state.taskId) : undefined
-})
-
-const editorFields = computed<GanttEditorField[]>(() =>
-  gantt.editor.value?.fields === 'milestone' ? ['date'] : ['start', 'finish'],
-)
+const error = computed(() => task.value && gantt.getError(task.value.id))
 
 const fieldLabel = (field: GanttEditorField) =>
   field === 'start'
@@ -49,19 +65,11 @@ const fieldLabel = (field: GanttEditorField) =>
       ? text.value.fieldFinish
       : text.value.fieldDate
 
-const fieldValue = (field: GanttEditorField) =>
-  field === 'start'
-    ? gantt.draftStart.value
-    : field === 'finish'
-      ? gantt.draftFinish.value
-      : gantt.draftDate.value
-
 function fieldDescription(field: GanttEditorField): string | undefined {
   const ids: string[] = []
-  if (gantt.fieldErrors.value[field] !== undefined)
-    ids.push(fieldErrorId(field))
-  if (editorError.value !== undefined) ids.push(editorErrorId.value)
-  if (gantt.editorNotice.value) ids.push(editorNoticeId.value)
+  if (fieldErrors.value[field] !== undefined) ids.push(fieldErrorId(field))
+  if (error.value !== undefined) ids.push(errorId.value)
+  if (notice.value) ids.push(noticeId.value)
   return ids.length > 0 ? ids.join(' ') : undefined
 }
 
@@ -86,7 +94,7 @@ function hasUnparsedText(picker: GhostDatePickerSlotProps): boolean {
   )
 }
 
-async function onEditorSubmit(event: Event): Promise<void> {
+async function submitForm(event: Event): Promise<void> {
   event.preventDefault()
   const form = event.currentTarget
   await nextTick()
@@ -96,55 +104,50 @@ async function onEditorSubmit(event: Event): Promise<void> {
   ) {
     return
   }
-  await gantt.saveEditor()
+  await save()
 }
 </script>
 
 <template>
-  <GhostDialog :open="editorOpen" @update:open="onEditorOpenChange">
+  <GhostDialog :open="state !== undefined" @update:open="onOpenChange">
     <GhostDialogOverlay
-      v-if="editorOpen"
-      :portal-to="props.portalTo"
+      v-if="state"
+      :portal-to="root.portalTo"
       data-ghost-gantt-editor-overlay
     />
     <GhostDialogContent
-      v-if="editorOpen && gantt.editorTask.value"
-      :portal-to="props.portalTo"
+      v-if="state && task"
+      :portal-to="root.portalTo"
+      v-bind="$attrs"
       :data-gantt-editor="baseId"
       data-ghost-gantt-editor
       :return-focus="gantt.editorReturnElement"
     >
-      <GhostDialogTitle>{{
-        text.editDates(gantt.editorTask.value)
-      }}</GhostDialogTitle>
-      <p
-        v-if="gantt.editorNotice.value"
-        :id="editorNoticeId"
-        data-part="editor-notice"
-      >
-        {{ gantt.editorNotice.value }}
+      <GhostDialogTitle>{{ text.editDates(task) }}</GhostDialogTitle>
+      <p v-if="notice" :id="noticeId" data-part="editor-notice">
+        {{ notice }}
       </p>
-      <p v-if="editorError !== undefined" :id="editorErrorId" data-part="error">
-        {{ editorError }}
+      <p v-if="error !== undefined" :id="errorId" data-part="error">
+        {{ error }}
       </p>
       <form
         novalidate
         data-part="editor-form"
-        @submit="void onEditorSubmit($event)"
+        @submit="void submitForm($event)"
       >
         <div
-          v-for="field in editorFields"
+          v-for="field in state.fields"
           :key="field"
           :data-gantt-field="field"
           data-part="field"
         >
           <label :for="fieldId(field)">{{ fieldLabel(field) }}</label>
           <GhostDatePicker
-            :model-value="fieldValue(field)"
+            :model-value="draft[field] ?? null"
             :locale="locale"
-            :today="props.today"
-            :invalid="gantt.fieldErrors.value[field] !== undefined"
-            @update:model-value="gantt.setDraft(field, $event)"
+            :today="root.today"
+            :invalid="fieldErrors[field] !== undefined"
+            @update:model-value="setDraft(field, $event)"
           >
             <template #default="picker">
               <div class="ghost-input-group">
@@ -159,15 +162,15 @@ async function onEditorSubmit(event: Event): Promise<void> {
               </div>
               <GhostDatePickerContent
                 :offset="BUILT_IN_POPUP_OFFSET"
-                :portal-to="props.portalTo"
+                :portal-to="root.portalTo"
               />
             </template>
           </GhostDatePicker>
           <span
-            v-if="gantt.fieldErrors.value[field] !== undefined"
+            v-if="fieldErrors[field] !== undefined"
             :id="fieldErrorId(field)"
             data-part="field-error"
-            >{{ gantt.fieldErrors.value[field] }}</span
+            >{{ fieldErrors[field] }}</span
           >
         </div>
         <button
@@ -175,7 +178,7 @@ async function onEditorSubmit(event: Event): Promise<void> {
           class="ghost-button"
           data-part="cancel"
           data-tone="neutral"
-          @click="gantt.cancelEditor()"
+          @click="void gantt.closeEditor()"
         >
           {{ text.cancel }}
         </button>

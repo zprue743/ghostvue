@@ -2,6 +2,7 @@
 import {
   computed,
   mergeProps,
+  onBeforeUnmount,
   onMounted,
   provide,
   shallowRef,
@@ -9,7 +10,6 @@ import {
   watch,
 } from 'vue'
 
-import GanttDatesEditor from './GanttDatesEditor.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
 import {
@@ -36,8 +36,8 @@ import { useGhostId } from './use-ghost-id'
 
 /*
  * The state of one chart, for the parts inside it
- * (docs/components/gantt-spec.md#gantt-0-12-parts), with the status element and
- * the Edit dates dialog, which every arrangement needs.
+ * (docs/components/gantt-spec.md#gantt-0-12-parts), with the status element, which
+ * every arrangement needs.
  *
  * `class` and `style` go to the root element and listeners to the view, where events
  * from both sides pass. Every other fallthrough attribute goes to the treegrid, and
@@ -83,6 +83,9 @@ const props = withDefaults(
     messages: undefined,
   },
 )
+
+/** Milliseconds for an editor that loads after the chart. */
+const EDITOR_WARNING_DELAY = 1000
 
 const emit = defineEmits<GhostGanttEmits>()
 
@@ -146,7 +149,6 @@ const gantt = useGanttController({
   locale: () => locale.value,
   dir: () => props.dir,
   messages: () => configMessages.value,
-  editorKey: () => baseId.value,
   onEditRequest: (request) => {
     emit('editRequest', request)
   },
@@ -163,6 +165,9 @@ const gantt = useGanttController({
         logGhostCode('GHOST312')
       })
     }
+  },
+  onNoEditor: () => {
+    if (process.env.NODE_ENV !== 'production') warnWithoutEditor()
   },
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
@@ -225,7 +230,36 @@ hooks.value = ganttFeatures.use(props.features, context)
 
 // ---- Development diagnostics ----------------------------------------------------------
 
+/** Dates that can only be dragged have no way by keyboard. */
+function warnWithoutEditor(): void {
+  if (
+    gantt.reads.editing ||
+    hooks.value.some((hook) => hook.editsDates?.()) ||
+    !gantt.hierarchy.value.rows.some(({ task }) => gantt.canEditDates(task))
+  ) {
+    return
+  }
+  warnOnce('editor', () => {
+    logGhostCode('GHOST316')
+  })
+}
+
 if (process.env.NODE_ENV !== 'production') {
+  // An editor and the tasks may load after the chart.
+  let editorCheck: ReturnType<typeof setTimeout> | undefined
+  onMounted(() => {
+    watch(
+      gantt.hierarchy,
+      () => {
+        clearTimeout(editorCheck)
+        editorCheck = setTimeout(warnWithoutEditor, EDITOR_WARNING_DELAY)
+      },
+      { immediate: true },
+    )
+  })
+  onBeforeUnmount(() => {
+    clearTimeout(editorCheck)
+  })
   onMounted(() => {
     if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
       warnOnce('name', () => {
@@ -373,7 +407,6 @@ defineExpose<GanttExposed>({
     <GhostVisuallyHidden role="status" aria-live="polite" data-part="status">
       {{ gantt.statusMessage.value }}
     </GhostVisuallyHidden>
-    <GanttDatesEditor />
     <template v-for="(hook, nth) in hooks" :key="nth">
       <GanttDrawing v-if="hook.root" :draw="hook.root" />
     </template>

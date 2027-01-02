@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { build, loadConfigFromFile } from 'vite'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
   bundleFixture,
@@ -71,6 +71,8 @@ describe('single-component imports tree-shake against built packages', () => {
     const cacheDir = resolve(vuePackageDir, '.cache')
     await mkdir(cacheDir, { recursive: true })
     outDir = await mkdtemp(join(cacheDir, 'bundle-tree-shaking-'))
+    // Vitest sets `test`, with which Vite compiles components for development.
+    vi.stubEnv('NODE_ENV', 'production')
     await build({
       ...loaded.config,
       configFile: false,
@@ -78,6 +80,7 @@ describe('single-component imports tree-shake against built packages', () => {
       logLevel: 'silent',
       build: { ...loaded.config.build, outDir, emptyOutDir: true },
     })
+    vi.unstubAllEnvs()
     builtVueEntry = join(outDir, 'ghostvue.js')
 
     vueComponents = await readComponentNames(repositoryRoot, {
@@ -152,6 +155,47 @@ describe('single-component imports tree-shake against built packages', () => {
     },
     60_000,
   )
+
+  // docs/components/gantt-spec.md#gantt-0-12-size
+  it('a Gantt chart without GhostGanttEditor loads no dialog, date picker or calendar', async () => {
+    const parts = [
+      'GhostGanttRoot',
+      'GhostGanttView',
+      'GhostGanttTable',
+      'GhostGanttDivider',
+      'GhostGanttTimeline',
+      'GhostGanttGrid',
+      'GhostGanttLinks',
+      'GhostGanttBars',
+    ]
+    const bundle = async (names: readonly string[]) => {
+      const result = await bundleFixture({
+        source: `export { ${names.join(', ')} } from '@ghostvue/vue'\n`,
+        aliases: { '@ghostvue/vue': builtVueEntry },
+      })
+      const files = result.bundledModules.map((id) =>
+        basename(id).replace(/(?:\.vue)?\.js$/, ''),
+      )
+      return { bytes: result.gzipBytes, files }
+    }
+    const ofEditor = /Editor|-editor|Dialog|DatePicker|Calendar|floating/
+
+    const without = await bundle(parts)
+    expect(without.files).toEqual(expect.arrayContaining(parts))
+    expect(without.files.filter((file) => ofEditor.test(file))).toEqual([])
+    expect(without.bytes).toBeLessThanOrEqual(31_000)
+
+    // Guards the scan itself.
+    const { files } = await bundle(['GhostGantt'])
+    for (const file of [
+      'GhostGanttEditor',
+      'use-gantt-editor',
+      'GhostDialogContent',
+      'GhostDatePicker',
+      'GhostCalendar',
+    ])
+      expect(files).toContain(file)
+  }, 60_000)
 
   it('the resolver and the inspector load no component, without a bundler', async () => {
     // Guards the scan itself: the main entry does load components.

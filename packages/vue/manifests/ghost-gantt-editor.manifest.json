@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostGanttEditor",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "The Edit dates dialog of a Gantt chart: a modal dialog with the start and finish of a task, or the date of a milestone. It opens with Enter or F2 on a row, with the Edit dates button and with openEditor, and Save sends one request, like a drag. GhostGantt includes it. Leave it out of a layout to show a form of your own with useGhostGantt(), and its dialog, date pickers and calendar are not loaded.",
+  "summary": "Built-in dialog that edits the dates of a task.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostGanttRoot"
+        ],
+        "required": true,
+        "description": "The data, the state and the messages of the chart."
+      }
+    ],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST123"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "editor-form",
+        "description": "The form inside the Edit dates dialog."
+      },
+      {
+        "name": "field",
+        "description": "One date field in the editor, with its label, date picker, and field error."
+      },
+      {
+        "name": "field-error",
+        "description": "A structural validation error on an editor field."
+      },
+      {
+        "name": "error",
+        "description": "A visible taskErrors message in the editor."
+      },
+      {
+        "name": "editor-notice",
+        "description": "Visible editorRefreshed notice in the editor after an external date change."
+      },
+      {
+        "name": "save",
+        "description": "The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button."
+      },
+      {
+        "name": "cancel",
+        "description": "The editor's Cancel button. Carries the ghost-button class with data-tone=\"neutral\", so a theme scope styles it."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-ghost-gantt-editor",
+        "values": [],
+        "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
+      },
+      {
+        "name": "data-ghost-gantt-editor-overlay",
+        "values": [],
+        "description": "Present on the Edit dates dialog overlay."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Tab": "From a field to its calendar button, to the next field, and to Cancel and Save.",
+      "Enter": "In a date field with its calendar closed, commits the date and saves. On a button, activates it.",
+      "Escape": "An open calendar closes first. Otherwise closes the dialog without a request, with focus back on the row."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › Edit dates: Enter and F2 open the editor, Escape and Cancel discard, Save proposes once and the app accepts",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-gantt.spec.ts",
+              "title": "GhostGantt @component:GhostGantt › rejected edit: authoritative dates, visible and announced reason, retry available",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "gantt/own-layout"
+  ],
+  "spec": {
+    "path": "docs/components/gantt-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-04, accepting each of the contract decisions D1–D8 as written; recorded in PR #767: https://github.com/zprue743/ghostvue/pull/767. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with D14–D19 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-31 zprue743 approved the timeline room amendment, as written in PR #1457: https://github.com/zprue743/ghostvue/pull/1457. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with D20–D30 and the shared timeline note, as written in PR #1481: https://github.com/zprue743/ghostvue/pull/1481. Design approval only; not merge approval of any implementation."
+  }
+}

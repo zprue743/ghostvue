@@ -1664,6 +1664,13 @@ export const ghostCodes = {
       'requestChange of GhostGantt accepted "{action}", but the tasks have the same values as before, so the chart went back to them. Update the data before you return the outcome.',
     relatedDocs: './components/gantt.md#changes',
   },
+  GHOST316: {
+    level: 'warn',
+    title: 'Nothing edits the dates of GhostGanttRoot by keyboard',
+    message:
+      'GhostGanttRoot has editable tasks, but no GhostGanttEditor, and nothing read `editing`, so dates can only be dragged. Add the editor, or show your own form while `editing` of `useGhostGantt()` has an ID.',
+    relatedDocs: './components/gantt.md#own-editor',
+  },
   // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
   GHOST320: {
     level: 'warn',

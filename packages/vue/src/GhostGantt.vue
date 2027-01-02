@@ -3,6 +3,7 @@ import { useTemplateRef } from 'vue'
 
 import GhostGanttBars from './GhostGanttBars.vue'
 import GhostGanttDivider from './GhostGanttDivider.vue'
+import GhostGanttEditor from './GhostGanttEditor.vue'
 import GhostGanttGrid from './GhostGanttGrid.vue'
 import GhostGanttLinks from './GhostGanttLinks.vue'
 import GhostGanttRoot from './GhostGanttRoot.vue'
@@ -100,5 +101,6 @@ defineExpose<GanttExposed>({
         </GhostGanttBars>
       </GhostGanttTimeline>
     </GhostGanttView>
+    <GhostGanttEditor />
   </GhostGanttRoot>
 </template>
