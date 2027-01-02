@@ -13,6 +13,7 @@ import {
   type SchedulerOutcome,
   type SchedulerRequest,
   type SchedulerResource,
+  type SchedulerSnapMinutes,
   type SchedulerView,
 } from '@ghostvue/vue'
 
@@ -47,6 +48,7 @@ declare global {
 }
 
 const params = new URLSearchParams(window.location.search)
+const snapMinutes = Number(params.get('snap') ?? 15) as SchedulerSnapMinutes
 const zone = params.get('zone') ?? 'America/Chicago'
 const at = (value: string) => parseZonedDateTime(`${value}[${zone}]`)
 const list = (name: string): unknown => JSON.parse(params.get(name) ?? '[]')
@@ -271,7 +273,7 @@ const attrsOf = ({ room }: Booking) => ({ 'data-room': room })
       :default-selected-events="params.has('select') ? [] : undefined"
       :request-reschedule="requestReschedule"
       :check-reschedule="checkReschedule"
-      :snap-minutes="Number(params.get('snap') ?? 15)"
+      :snap-minutes="snapMinutes"
       :reassignable="!params.has('keep')"
       resizable
     />
