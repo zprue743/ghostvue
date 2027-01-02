@@ -157,7 +157,7 @@ export function useSchedulerRowsFocus(
     if (!target) return
     activate(target)
     // Before the browser does it, which does not know of the headings.
-    if (cell.matches(':focus-visible')) show(target)
+    if (cell.matches(':focus-visible') && !scheduler.dragActive()) show(target)
   }
 
   function onFocusout(event: FocusEvent): void {

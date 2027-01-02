@@ -27,6 +27,13 @@
       "deprecated": false
     },
     {
+      "name": "checkReschedule",
+      "type": "((request: SchedulerRequest, event: TEvent) => string | undefined)",
+      "required": false,
+      "description": "Refuses a change before it is requested: return a sentence for people, such\nas \"Tom is away on Monday.\", or `undefined` to allow it. Called once for\neach new place of a dragged event, which shows the sentence, and on Save in\nthe editor. Synchronous, without side effects. It is not asked about\nthe events that are there, a new event, or `request`.",
+      "deprecated": false
+    },
+    {
       "name": "countsAsOverlap",
       "type": "SchedulerOverlapPredicate<TEvent>",
       "required": false,
@@ -305,7 +312,8 @@
     "GHOST285",
     "GHOST286",
     "GHOST287",
-    "GHOST321"
+    "GHOST321",
+    "GHOST324"
   ],
   "styling": {
     "parts": [

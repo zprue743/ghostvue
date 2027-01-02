@@ -15,7 +15,15 @@ import type {
 } from '../src/ghost-scheduler-rows'
 import GhostScheduler from '../src/GhostScheduler.vue'
 import { useGhostSchedulerRows } from '../src/use-ghost-scheduler-rows'
-import { CHICAGO, event, parts, range, track } from './scheduler-columns'
+import {
+  CHICAGO,
+  event,
+  part,
+  parts,
+  range,
+  settle,
+  track,
+} from './scheduler-columns'
 
 /*
  * What the tests of the view `rows` have in common: two groups, a resource of
@@ -100,6 +108,27 @@ export function mountRows(
       return exposed
     },
   }
+}
+
+/**
+ * As `mountRows`, with a size, so that events can be dragged: jsdom has no
+ * layout. A range of two days has 1,920 pixels, and a row of one lane 44.
+ */
+export async function mountLaidOutRows(options: RowsProps = {}) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: HTMLElement) {
+      const lanes = this.style.getPropertyValue('--ghost-scheduler-lanes')
+      const isProbe = this.hasAttribute('data-virtual-spacer')
+      return new DOMRect(0, 0, 1920, isProbe ? 4 + Number(lanes) * 40 : 0)
+    },
+  )
+  const mounted = mountRows(options)
+  await settle()
+  Object.defineProperties(part('timeline'), {
+    clientHeight: { value: 4000 },
+    clientWidth: { value: 4000 },
+  })
+  return mounted
 }
 
 export const cell = (id: string) => {

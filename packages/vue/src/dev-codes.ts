@@ -1693,6 +1693,13 @@ export const ghostCodes = {
       'The resource "{id}" is shown without a group, because its `parentId` is not the ID of another resource, or leads back to itself. Correct it or leave it out.',
     relatedDocs: './components/scheduler.md#groups',
   },
+  GHOST324: {
+    level: 'warn',
+    title: 'checkReschedule returned an empty text',
+    message:
+      '`checkReschedule` of GhostScheduler returned an empty text, which allows the change. Return a sentence to refuse it, or `undefined` to allow it.',
+    relatedDocs: './components/scheduler.md#check-a-change',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

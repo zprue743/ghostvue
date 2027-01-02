@@ -13,6 +13,7 @@ import {
   type SchedulerOutcome,
   type SchedulerRequest,
   type SchedulerResource,
+  type SchedulerSnapMinutes,
   type SchedulerView,
 } from '@ghostvue/vue'
 
@@ -27,6 +28,9 @@ import {
  * - `shaded`: a JSON list of `[start, end, resource]`.
  * - `allDay`: a JSON list of `[title, first date, last date]`.
  * - `zoom`, `open` (a JSON list), `now`, `create`, `select`, `view`: what their names say.
+ * - `snap`: the minutes of a step. `dir`: the direction of the page.
+ * - `refuse`: the resource or the start date where `checkReschedule` allows nothing.
+ * - `keep`: events keep their resource.
  * - `time`: what the page scrolls to when it mounts.
  * - `styles`: `all`, `base` or `none`; see `scheduler-rows-main.ts`.
  */
@@ -44,6 +48,7 @@ declare global {
 }
 
 const params = new URLSearchParams(window.location.search)
+const snapMinutes = Number(params.get('snap') ?? 15) as SchedulerSnapMinutes
 const zone = params.get('zone') ?? 'America/Chicago'
 const at = (value: string) => parseZonedDateTime(`${value}[${zone}]`)
 const list = (name: string): unknown => JSON.parse(params.get(name) ?? '[]')
@@ -157,6 +162,13 @@ function requestReschedule(request: SchedulerRequest): SchedulerOutcome {
   )
   return { status: 'accepted' }
 }
+const refused = params.get('refuse')
+const checkReschedule = ({ proposed, resource }: SchedulerRequest) =>
+  refused !== null &&
+  (resource?.proposed === refused ||
+    proposed.start.toString().startsWith(refused))
+    ? `${refused} is closed.`
+    : undefined
 const startCreate = params.has('create')
   ? (interval: SchedulerInterval, { resourceId }: SchedulerCreateContext) => {
       requests.value = [
@@ -197,6 +209,7 @@ window.schedulerRows = {
     scheduler.value?.scrollToTime(at(time))
   },
 }
+document.documentElement.dir = params.get('dir') ?? 'ltr'
 const opensAt = params.get('time')
 onMounted(() => {
   if (opensAt) scheduler.value?.scrollToTime(at(opensAt))
@@ -259,7 +272,9 @@ const attrsOf = ({ room }: Booking) => ({ 'data-room': room })
       :start-create="startCreate"
       :default-selected-events="params.has('select') ? [] : undefined"
       :request-reschedule="requestReschedule"
-      reassignable
+      :check-reschedule="checkReschedule"
+      :snap-minutes="snapMinutes"
+      :reassignable="!params.has('keep')"
       resizable
     />
     <p><button type="button">After</button></p>

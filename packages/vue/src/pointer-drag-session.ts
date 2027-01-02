@@ -173,25 +173,17 @@ export function startPointerDragSession(
   }
 
   /* Scrolls the container only; returns whether it moved (false at a limit). */
-  function autoScroll(zone: PointerDragZone): boolean {
-    let moved = false
-    if (trackX) {
-      const step = edgeStep(lastX, zone.left, zone.right)
-      if (step !== 0) {
-        const before = container.scrollLeft
-        container.scrollLeft = before + step
-        moved = container.scrollLeft !== before
-      }
-    }
-    if (trackY) {
-      const step = edgeStep(lastY, zone.top, zone.bottom)
-      if (step !== 0) {
-        const before = container.scrollTop
-        container.scrollTop = before + step
-        moved = container.scrollTop !== before || moved
-      }
-    }
-    return moved
+  function scrollBy(side: 'scrollLeft' | 'scrollTop', step: number): boolean {
+    const before = container[side]
+    if (step !== 0) container[side] = before + step
+    return container[side] !== before
+  }
+
+  function autoScroll({ left, right, top, bottom }: PointerDragZone): boolean {
+    const movedX =
+      trackX && scrollBy('scrollLeft', edgeStep(lastX, left, right))
+    const movedY = trackY && scrollBy('scrollTop', edgeStep(lastY, top, bottom))
+    return movedX || movedY
   }
 
   function tick(): void {
@@ -228,11 +220,11 @@ export function startPointerDragSession(
       const dy = next.clientY - startY
       if (touch) {
         // Swipe before the hold, on either axis: let the browser scroll.
-        if (Math.hypot(dx, dy) >= TOUCH_SLOP) finish({ type: 'cancel' })
+        if (Math.hypot(dx, dy) >= TOUCH_SLOP) cancel()
       } else if ((next.buttons & 1) === 0) {
         // The release was lost (outside the window, for example): a hover
         // with no button held never starts a drag.
-        finish({ type: 'cancel' })
+        cancel()
       } else if (passedThreshold(dx, dy)) {
         activate()
       }
@@ -254,12 +246,12 @@ export function startPointerDragSession(
   }
 
   function onPointerCancel(next: PointerEvent): void {
-    if (next.pointerId === pointerId) finish({ type: 'cancel' })
+    if (next.pointerId === pointerId) cancel()
   }
 
   function onOtherPointerDown(next: PointerEvent): void {
     if (next.pointerType === 'touch' && next.pointerId !== pointerId) {
-      finish({ type: 'cancel' })
+      cancel()
     }
   }
 
@@ -267,7 +259,7 @@ export function startPointerDragSession(
     if (next.key !== 'Escape') return
     // Default-prevented only while active, so an enclosing dialog stays open.
     next.preventDefault()
-    finish({ type: 'cancel' })
+    cancel()
   }
 
   /*
@@ -278,26 +270,12 @@ export function startPointerDragSession(
    */
   function onLostCapture(next: PointerEvent): void {
     if (next.pointerId === pointerId && next.target === container) {
-      finish({ type: 'cancel' })
+      cancel()
     }
   }
 
-  function onBlur(): void {
-    finish({ type: 'cancel' })
-  }
-
   function onVisibilityChange(): void {
-    if (doc.visibilityState === 'hidden') finish({ type: 'cancel' })
-  }
-
-  /*
-   * The container can scroll by other means during a drag (a wheel, a
-   * trackpad, the app). Scroll is part of the point, so the host's preview
-   * follows it and the release reports what was shown. Page and ancestor
-   * scroll are not followed (note section 6, N2).
-   */
-  function onScroll(): void {
-    requestFrame()
+    if (doc.visibilityState === 'hidden') cancel()
   }
 
   /* After activation, neither the page nor the container scrolls under a touch. */
@@ -305,38 +283,45 @@ export function startPointerDragSession(
     if (next.cancelable) next.preventDefault()
   }
 
+  const cancel = (): void => {
+    finish({ type: 'cancel' })
+  }
+
   const capture = { capture: true } as const
-  const blocking = { passive: false } as const
-  const passive = { passive: true } as const
+  /** Takes away every listener that was added. */
+  const removers: (() => void)[] = []
+  function listen<K extends keyof (WindowEventMap & DocumentEventMap)>(
+    target: EventTarget | null,
+    type: K,
+    listener: (event: (WindowEventMap & DocumentEventMap)[K]) => void,
+    how?: AddEventListenerOptions,
+  ): void {
+    const added = listener as EventListener
+    target?.addEventListener(type, added, how)
+    removers.push(() => target?.removeEventListener(type, added, how))
+  }
 
   function addPendingListeners(): void {
-    win?.addEventListener('pointermove', onPointerMove)
-    win?.addEventListener('pointerup', onPointerUp)
-    win?.addEventListener('pointercancel', onPointerCancel)
-    win?.addEventListener('pointerdown', onOtherPointerDown, capture)
+    listen(win, 'pointermove', onPointerMove)
+    listen(win, 'pointerup', onPointerUp)
+    listen(win, 'pointercancel', onPointerCancel)
+    listen(win, 'pointerdown', onOtherPointerDown, capture)
     // Leaving the window or page interrupts a pending press too.
-    win?.addEventListener('blur', onBlur)
-    doc.addEventListener('visibilitychange', onVisibilityChange)
+    listen(win, 'blur', cancel)
+    listen(doc, 'visibilitychange', onVisibilityChange)
   }
 
   function addActiveListeners(): void {
-    win?.addEventListener('keydown', onKeyDown, capture)
-    container.addEventListener('lostpointercapture', onLostCapture)
-    container.addEventListener('scroll', onScroll, passive)
-    if (touch) win?.addEventListener('touchmove', onTouchMove, blocking)
-  }
-
-  function removeListeners(): void {
-    win?.removeEventListener('pointermove', onPointerMove)
-    win?.removeEventListener('pointerup', onPointerUp)
-    win?.removeEventListener('pointercancel', onPointerCancel)
-    win?.removeEventListener('pointerdown', onOtherPointerDown, capture)
-    win?.removeEventListener('keydown', onKeyDown, capture)
-    win?.removeEventListener('blur', onBlur)
-    doc.removeEventListener('visibilitychange', onVisibilityChange)
-    container.removeEventListener('lostpointercapture', onLostCapture)
-    container.removeEventListener('scroll', onScroll)
-    win?.removeEventListener('touchmove', onTouchMove)
+    listen(win, 'keydown', onKeyDown, capture)
+    listen(container, 'lostpointercapture', onLostCapture)
+    /*
+     * The container can scroll by other means during a drag (a wheel, a
+     * trackpad, the app). Scroll is part of the point, so the host's preview
+     * follows it and the release reports what was shown. Page and ancestor
+     * scroll are not followed (note section 6, N2).
+     */
+    listen(container, 'scroll', requestFrame, { passive: true })
+    if (touch) listen(win, 'touchmove', onTouchMove, { passive: false })
   }
 
   // ---- Lifecycle ---------------------------------------------------------------
@@ -349,7 +334,7 @@ export function startPointerDragSession(
     // Disposed inside `canActivate`: its answer is ignored, nothing follows.
     if (ended()) return
     if (!allowed) {
-      finish({ type: 'cancel' })
+      cancel()
       return
     }
     phase = 'active'
@@ -376,7 +361,7 @@ export function startPointerDragSession(
     if (frame !== 0) win?.cancelAnimationFrame(frame)
     frame = 0
     // Listeners first, so releasing capture is not reported as an interruption.
-    removeListeners()
+    for (const remove of removers.splice(0)) remove()
     try {
       if (container.hasPointerCapture(pointerId)) {
         container.releasePointerCapture(pointerId)

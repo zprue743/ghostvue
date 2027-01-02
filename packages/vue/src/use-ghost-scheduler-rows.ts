@@ -72,6 +72,7 @@ export function useGhostSchedulerRows(
   const scheduler = shallowRef<SchedulerContext<SchedulerEvent>>()
   const surface = shallowRef<HTMLElement | null>(null)
   const sizes = shallowRef<RowSizes>({ lane: 0, head: 0, inset: 0 })
+  const arranged = shallowRef<readonly RowModel[]>()
 
   // ---- Time --------------------------------------------------------------------------
 
@@ -104,6 +105,9 @@ export function useGhostSchedulerRows(
     { inset: () => sizes.value.inset },
   )
   const wholeDays = computed(() => axis.zoom.value < WHOLE_DAYS_BELOW)
+  const bounds = computed(() =>
+    wholeDays.value ? dayBounds(timeline.value) : undefined,
+  )
 
   // ---- Groups ------------------------------------------------------------------------
 
@@ -165,18 +169,17 @@ export function useGhostSchedulerRows(
       if (row) row.push(entry)
       else entries.set(id, [entry])
     }
-    const bounds = wholeDays.value ? dayBounds(timeline.value) : undefined
     return new Map(
       tree.value.nodes.map(({ resource: { id } }) => [
         id,
-        placeEvents(entries.get(id) ?? [], rangeMinutes.value, bounds),
+        placeEvents(entries.get(id) ?? [], rangeMinutes.value, bounds.value),
       ]),
     )
   })
   const eventsOf = ({ resource }: ResourceNode) =>
     placed.value.get(resource.id)?.events ?? []
 
-  const models = computed<readonly RowModel[]>(() =>
+  const resting = computed<readonly RowModel[]>(() =>
     openNodes(tree.value, isOpen).map((node, index) => {
       const { id } = node.resource
       const expanded = node.children.length > 0 ? isOpen(id) : undefined
@@ -204,10 +207,15 @@ export function useGhostSchedulerRows(
     }),
   )
 
+  const models = computed(() => arranged.value ?? resting.value)
+
   const state: SchedulerRowsState = {
     timeline,
     axis,
     wholeDays,
+    dayBounds: bounds,
+    resting,
+    arranged,
     models,
     rowById: computed(() => new Map(models.value.map((row) => [row.id, row]))),
     nodeById: computed(() => tree.value.byId),

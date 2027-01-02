@@ -731,12 +731,65 @@ export function dragBounds(
 }
 
 /*
- * Snap targets are looked up around the clamped raw start, not across the
- * whole range (spec "Performance", "Drag cost"). Consecutive targets are at
- * most one step of elapsed time apart, plus the length of a clock change
- * between them, so a margin of three hours always contains the nearest one.
+ * Snap targets are looked up around one instant, not across the whole range
+ * (spec "Performance", "Drag cost"). Consecutive targets are at most one step of
+ * elapsed time apart, plus the length of a clock change between them, so a margin
+ * of three hours always contains the nearest one.
  */
 const SNAP_MARGIN = 10_800_000
+
+/** The snap targets around an instant, from `lowest` to `highest`, both included. */
+function targetsNear(
+  layout: SchedulerLayout<SchedulerEvent>,
+  ms: number,
+  lowest: number,
+  highest: number,
+  snapMinutes: number,
+  timeZone: string,
+): number[] {
+  const from = Math.max(lowest, layout.startMs, ms - SNAP_MARGIN)
+  const to = Math.min(highest, ms + SNAP_MARGIN)
+  if (to < from) return []
+  // `wallClockInstants` reads its changes in order from `from`; only the ones
+  // inside the window belong to it.
+  const changes = layout.clockChanges.filter((change) => {
+    const at = instantMs(change.at)
+    return at > from && at <= to
+  })
+  return wallClockInstants(from, to + 1, snapMinutes, changes, timeZone)
+}
+
+/**
+ * Where a start or an end goes when it is moved by `deltaMs`: the snap target
+ * from `lowest` to `highest` that is nearest to it, or its own place, so that an
+ * event off the grid can go back to where it was. A tie goes to the earlier one.
+ */
+export function snapNear(
+  layout: SchedulerLayout<SchedulerEvent>,
+  own: number,
+  deltaMs: number,
+  lowest: number,
+  highest: number,
+  snapMinutes: number,
+  timeZone: string,
+): number {
+  // Every candidate lies within the limits, so the nearest to the raw instant is
+  // also the nearest to the one clamped to them.
+  const clamped = Math.min(highest, Math.max(lowest, own + deltaMs))
+  let best = own
+  for (const target of targetsNear(
+    layout,
+    clamped,
+    lowest,
+    highest,
+    snapMinutes,
+    timeZone,
+  )) {
+    const closer = Math.abs(best - clamped) - Math.abs(target - clamped)
+    if (closer > 0 || (closer === 0 && target < best)) best = target
+  }
+  return best
+}
 
 /**
  * The preview start of a drag, in epoch milliseconds (spec "Snapping").
@@ -758,41 +811,15 @@ export function snapDragStart(
 ): number | undefined {
   const bounds = dragBounds(layout, startMs, endMs)
   if (!bounds) return undefined
-  const lowest = startMs + bounds.min
-  const highest = startMs + bounds.max
-  const raw = startMs + deltaMs
-  // Every candidate lies within the bounds, so the nearest to the raw start
-  // is also the nearest to the raw start clamped to them.
-  const clamped = Math.min(highest, Math.max(lowest, raw))
-  const from = Math.max(lowest, layout.startMs, clamped - SNAP_MARGIN)
-  const to = Math.min(highest, clamped + SNAP_MARGIN)
-  let best = startMs
-  let bestDistance = Math.abs(startMs - clamped)
-  if (to >= from) {
-    // `wallClockInstants` reads its changes in order from `from`; only the
-    // ones inside the window belong to it.
-    const changes = layout.clockChanges.filter((change) => {
-      const at = instantMs(change.at)
-      return at > from && at <= to
-    })
-    for (const target of wallClockInstants(
-      from,
-      to + 1,
-      snapMinutes,
-      changes,
-      timeZone,
-    )) {
-      const distance = Math.abs(target - clamped)
-      if (
-        distance < bestDistance ||
-        (distance === bestDistance && target < best)
-      ) {
-        best = target
-        bestDistance = distance
-      }
-    }
-  }
-  return best
+  return snapNear(
+    layout,
+    startMs,
+    deltaMs,
+    startMs + bounds.min,
+    startMs + bounds.max,
+    snapMinutes,
+    timeZone,
+  )
 }
 
 /**
@@ -814,19 +841,18 @@ export function drawnSpan(
   const clamp = (value: number) =>
     Math.min(layout.endMs, Math.max(layout.startMs, value))
   // The targets around one instant, in order, with the ends of the range.
-  const near = (value: number) => {
-    const from = Math.max(layout.startMs, value - SNAP_MARGIN)
-    const to = Math.min(layout.endMs, value + SNAP_MARGIN)
-    const changes = layout.clockChanges.filter((change) => {
-      const at = instantMs(change.at)
-      return at > from && at < to
-    })
-    return [
+  const near = (value: number) => [
+    layout.startMs,
+    ...targetsNear(
+      layout,
+      value,
       layout.startMs,
-      ...wallClockInstants(from, to, snapMinutes, changes, timeZone),
       layout.endMs,
-    ]
-  }
+      snapMinutes,
+      timeZone,
+    ),
+    layout.endMs,
+  ]
   const earlier = clamp(Math.min(fromMs, toMs))
   const later = clamp(Math.max(fromMs, toMs))
   let startMs = layout.startMs
@@ -871,38 +897,25 @@ export function snapResizeEnd(
   // The earliest instant a target may have: after the start and, as for the
   // edge itself, after `range.start`, so a clipped event never ends where it
   // can no longer be seen.
-  const lowest = Math.max(startMs, layout.startMs) + 1
-  const highest = layout.endMs
-  const raw = endMs + deltaMs
-  // As for a move, every candidate lies within these bounds.
-  const clamped = Math.min(highest, Math.max(lowest, raw))
-  const from = Math.max(lowest, clamped - SNAP_MARGIN)
-  const to = Math.min(highest, clamped + SNAP_MARGIN)
-  let best = endMs
-  let bestDistance = Math.abs(endMs - clamped)
-  if (to >= from) {
-    const changes = layout.clockChanges.filter((change) => {
-      const at = instantMs(change.at)
-      return at > from && at <= to
-    })
-    for (const target of wallClockInstants(
-      from,
-      to + 1,
-      snapMinutes,
-      changes,
-      timeZone,
-    )) {
-      const distance = Math.abs(target - clamped)
-      if (
-        distance < bestDistance ||
-        (distance === bestDistance && target < best)
-      ) {
-        best = target
-        bestDistance = distance
-      }
-    }
-  }
-  return best
+  return snapNear(
+    layout,
+    endMs,
+    deltaMs,
+    Math.max(startMs, layout.startMs) + 1,
+    layout.endMs,
+    snapMinutes,
+    timeZone,
+  )
+}
+
+/** The same for the start edge: inside the range, and before the end. */
+export function startInRange(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+): boolean {
+  return (
+    layout.validRange && startMs >= layout.startMs && startMs < layout.endMs
+  )
 }
 
 // ---- Requests and outcomes ---------------------------------------------------------------

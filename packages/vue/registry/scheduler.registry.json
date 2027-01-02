@@ -45,7 +45,7 @@
     {
       "id": "scheduler/people",
       "title": "A row for each person",
-      "description": "Three weeks of a clinic with a row for each person and room, in groups that open and close, and time from left to right. Buttons show the hours of a day, a week or all three weeks, and the wheel with Ctrl zooms between them. Overlapping events are stacked in their row.",
+      "description": "Three weeks of a clinic with a row for each person and room, in groups that open and close, and time from left to right. Buttons show the hours of a day, a week or all three weeks, and the wheel with Ctrl zooms between them. Overlapping events are stacked in their row. Drag an event to another time or person, or drag its ends; a visit for nurses can't go to a doctor, and the page says so during the drag.",
       "layer": "themed"
     },
     {
