@@ -78,6 +78,26 @@ component returns paginated metadata.
 See the [asset source loader](https://github.com/zprue743/ghostvue/blob/master/scripts/lib/mcp-asset-sources.js) and
 [`get_examples` implementation](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/src/get-examples.ts).
 
+### When an example change needs a Changeset
+
+Packaged example sources are what `get_examples` gives people to copy. Add a
+[Changeset](./releases.md) when a change gives them different code to copy
+(look, behavior, accessibility or API use), and when you add an example.
+
+- If the pull request already has a Changeset for the component that the example
+  shows, that one is enough.
+- If only examples change, add a patch Changeset for `@ghostvue/mcp` that says
+  what is better in the examples.
+- Comments, formatting and renames inside an example need none.
+- Docs pages and manifests are not examples. This rule does not change what they
+  need.
+
+For example, adding a visible label to the field in an example needs a
+Changeset. Rewording a comment in the same file does not.
+
+CI does not check this: `examples/` is not one of the inputs that
+`scripts/check-pr-changeset.mjs` looks at, so the author and reviewer do.
+
 ## Docs
 
 On a component page, render a usage sample with:

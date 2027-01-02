@@ -9,8 +9,10 @@ rejects it). A change to an engine in `packages/core` names `@ghostvue/core`, an
 also `@ghostvue/vue` when a component behaves differently.
 
 Internal refactors, tests, and documentation that do not affect a package release
-usually need no Changeset. Pre-1.0 versions still require explicit compatibility
-judgment; zero-major status is not permission for surprise breakage.
+usually need no Changeset. Executable examples have
+[their own rule](./examples.md#when-an-example-change-needs-a-changeset).
+Pre-1.0 versions still require explicit compatibility judgment; zero-major
+status is not permission for surprise breakage.
 
 CI (`scripts/check-pr-changeset.mjs` in `.github/workflows/pr-changeset.yml`) enforces that pull
 requests touching publishable package inputs (`packages/{core,vue,themes,nuxt,eslint-plugin,mcp}/src/**`,
