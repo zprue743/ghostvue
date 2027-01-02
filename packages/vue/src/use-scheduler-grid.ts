@@ -79,8 +79,16 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
   scheduler: SchedulerController<TEvent>,
   options: SchedulerGridOptions,
 ) {
-  const { props, timeZone, schedule, layout, resources, activeId, isEditable } =
-    scheduler
+  const {
+    props,
+    timeZone,
+    schedule,
+    layout,
+    resources,
+    resourceOf,
+    activeId,
+    isEditable,
+  } = scheduler
   const { surface, head } = options
 
   const shown = scheduler.addView({
@@ -102,9 +110,26 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
 
   /** The shared axis of the day columns; not set in a timeline. */
   const days = computed(() => options.days?.(layout.value, timeZone.value))
-  /** The columns of a timeline; `days` has its own. */
-  const resourceColumns = computed(() =>
-    options.days ? undefined : resources.value,
+  /**
+   * The columns of a timeline; `days` has its own. A resource that takes no
+   * events has one only while an event of it is in the range.
+   */
+  const resourceColumns = computed(() => {
+    if (options.days) return undefined
+    const used = new Set(
+      schedule.value.layout.entries.map(({ event }) => resourceOf(event)),
+    )
+    return resources.value?.filter(
+      (resource) => resource.acceptsEvents !== false || used.has(resource),
+    )
+  })
+  /** The resources by ID and order, and what they take, but not by title. */
+  const resourceIds = computed(() =>
+    JSON.stringify(
+      (resourceColumns.value ?? resources.value)?.map(
+        ({ id, acceptsEvents }) => [id, acceptsEvents],
+      ),
+    ),
   )
   /*
    * Each day column is laid out on its own, so an event takes a lane only
@@ -137,6 +162,7 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
   const drag = useSchedulerDrag(scheduler, {
     days,
     resourceColumns,
+    resourceIds,
     surface,
     head,
     focusRow,
@@ -146,7 +172,7 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
     layout,
     days,
     resources: resourceColumns,
-    resourceIds: scheduler.resourceIds,
+    resourceIds,
     timeZone,
     surface,
     head,
@@ -202,7 +228,7 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
 
   /** The resource that an event shows: the proposed one while it is dragged. */
   const shownResource = ({ id, event }: SchedulerEntry<TEvent>) =>
-    drag.previewOf(id)?.resource ?? scheduler.resourceOf(event)
+    drag.previewOf(id)?.resource ?? resourceOf(event)
 
   /*
    * The blocks of an event, at its preview while it is dragged. The first one

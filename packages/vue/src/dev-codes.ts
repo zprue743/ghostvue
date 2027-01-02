@@ -1644,6 +1644,20 @@ export const ghostCodes = {
       'Reschedule did nothing, because GhostSchedulerRoot has no GhostSchedulerEditor and nothing read `editing`. Add the editor, or show your own form while `editing` of `useGhostScheduler()` has an ID.',
     relatedDocs: './components/scheduler.md#own-editor',
   },
+  GHOST322: {
+    level: 'warn',
+    title: 'The rows of GhostScheduler need a feature and resources',
+    message:
+      '{component} {effect}, because the view `rows` needs `useGhostSchedulerRows()` in `features` from the first render on, and `resources` with `eventResource`.',
+    relatedDocs: './components/scheduler.md#rows',
+  },
+  GHOST323: {
+    level: 'warn',
+    title: 'A GhostScheduler resource has an unusable parentId',
+    message:
+      'The resource "{id}" is shown without a group, because its `parentId` is not the ID of another resource, or leads back to itself. Correct it or leave it out.',
+    relatedDocs: './components/scheduler.md#groups',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

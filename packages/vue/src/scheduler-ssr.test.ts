@@ -23,7 +23,9 @@ import GhostSchedulerDays from './GhostSchedulerDays.vue'
 import GhostSchedulerEditor from './GhostSchedulerEditor.vue'
 import GhostSchedulerRoot from './GhostSchedulerRoot.vue'
 import GhostSchedulerTimeline from './GhostSchedulerTimeline.vue'
+import GhostSchedulerRows from './GhostSchedulerRows.vue'
 import type { SchedulerAllDayEvent, SchedulerView } from './ghost-scheduler'
+import { useGhostSchedulerRows } from './use-ghost-scheduler-rows'
 
 const chicago = (local: string, offset: string) =>
   parseZonedDateTime(`${local}${offset}[America/Chicago]`)
@@ -166,6 +168,8 @@ const tabindexes = (html: string) =>
   [...html.matchAll(/role="row"[^>]*tabindex="(-?\d)"/g)].map(
     (match) => match[1],
   )
+
+const tabStops = (html: string) => html.match(/tabindex="0"/g)?.length
 
 describe('GhostScheduler SSR', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
@@ -351,6 +355,54 @@ describe('GhostScheduler SSR', () => {
       )
     },
   )
+
+  it('renders a row for each resource, identical in every runtime time zone', async () => {
+    const renderRows = (ready: boolean) => {
+      const props = {
+        ...propsOf('spring'),
+        'aria-label': 'Telescopes',
+        resources: [
+          { id: 'hill', title: 'Hill', acceptsEvents: false },
+          { id: 'north', title: 'North telescope', parentId: 'hill' },
+          { id: 'south', title: 'South telescope' },
+          // More than the server writes.
+          ...Array.from({ length: 30 }, (_, index) => ({
+            id: `more-${String(index)}`,
+            title: `Telescope ${String(index)}`,
+          })),
+        ],
+        eventResource: () => 'north',
+      }
+      return renderToString(
+        createSSRApp(
+          defineComponent({
+            setup() {
+              const features = [useGhostSchedulerRows()]
+              return () =>
+                ready
+                  ? h(GhostScheduler, { ...props, features, view: 'rows' })
+                  : h(GhostSchedulerRoot, { ...props, features }, () =>
+                      h(GhostSchedulerRows),
+                    )
+            },
+          }),
+        ),
+      )
+    }
+    for (const ready of [true, false]) {
+      setHostTimeZone('America/Los_Angeles')
+      const losAngeles = await renderRows(ready)
+      expect(losAngeles).toContain('role="treegrid"')
+      expect(losAngeles).toContain('aria-rowcount="33"')
+      expect(losAngeles.match(/data-part="resource-row"/g)).toHaveLength(20)
+      expect(losAngeles).toMatch(/--ghost-scheduler-range-minutes:\s*1380/)
+      expect(tabStops(losAngeles)).toBe(1)
+      setHostTimeZone('Pacific/Kiritimati')
+      expect(await renderRows(ready)).toBe(losAngeles)
+      setHostTimeZone('Pacific/Pago_Pago')
+      expect(await renderRows(ready)).toBe(losAngeles)
+    }
+  })
 
   it('renders nothing for an editor alone, and no error', async () => {
     const html = await renderToString(

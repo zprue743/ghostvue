@@ -1,7 +1,15 @@
 import type { SchedulerEvent } from '@ghostvue/core/scheduler'
-import { inject, provide, type ComputedRef, type InjectionKey } from 'vue'
+import {
+  inject,
+  provide,
+  toRaw,
+  type Component,
+  type ComputedRef,
+  type InjectionKey,
+} from 'vue'
 
 import { defineChartFeatures } from './chart-features'
+import type { SchedulerFeature } from './ghost-scheduler'
 import type { SchedulerController } from './use-scheduler-controller'
 
 /*
@@ -56,3 +64,19 @@ export const schedulerFeatures = defineChartFeatures<
   SchedulerContext<SchedulerEvent>,
   SchedulerFeatureHooks
 >('GhostScheduler')
+
+/**
+ * Where `useGhostSchedulerRows` keeps its view for GhostScheduler, which then
+ * contains nothing of it.
+ */
+export const rowsViewKey: unique symbol = Symbol('ghost-scheduler-rows-view')
+
+export const findRowsView = (
+  features: readonly SchedulerFeature[],
+): Component | undefined =>
+  features
+    .map(
+      (feature) =>
+        (toRaw(feature) as { readonly [rowsViewKey]?: Component })[rowsViewKey],
+    )
+    .find(Boolean)

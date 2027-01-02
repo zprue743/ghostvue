@@ -148,7 +148,7 @@
       },
       {
         "name": "axis",
-        "description": "aria-hidden layer for hour labels, day starts, clock-change markers, the shaded intervals, the selected interval, the now marker and, with day columns, the clock times that a day does not have. Give it the timeline's height."
+        "description": "aria-hidden layer behind the rows. It has the hour labels, the day starts, the clock-change markers, the shaded intervals, the selected interval, the now marker and, with day columns, the clock times that a day does not have. Give it the timeline's height."
       },
       {
         "name": "hour",
@@ -180,7 +180,7 @@
       },
       {
         "name": "row",
-        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day or resource columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
+        "description": "A timeline event row (role=\"row\"), the roving focus target. Positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day or resource columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
       },
       {
         "name": "continuation",
@@ -188,7 +188,7 @@
       },
       {
         "name": "event",
-        "description": "The visual event block inside a timeline row or a continuation."
+        "description": "The visual event block inside a timeline row, a continuation or an event-cell."
       },
       {
         "name": "end-edge",
@@ -196,7 +196,7 @@
       },
       {
         "name": "title",
-        "description": "The event slot content: the row header in the timeline, the first line of an agenda item. In an all-day event, the allDayEvent slot content."
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item, and in rows the line in the bar. In an all-day event, the allDayEvent slot content. In a resource-heading, the resource slot content. In the open panel of rows, event.title."
       },
       {
         "name": "time",

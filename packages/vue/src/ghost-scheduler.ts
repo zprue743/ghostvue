@@ -40,6 +40,16 @@ export interface SchedulerResource {
   readonly id: SchedulerResourceId
   /** Plain text, such as "Room A". */
   readonly title: string
+  /**
+   * The group that it is in: the ID of another resource. Read only with
+   * `useGhostSchedulerRows`.
+   */
+  readonly parentId?: SchedulerResourceId | null
+  /**
+   * `false` for a heading such as "Rooms". Nothing can be put there.
+   * @default true
+   */
+  readonly acceptsEvents?: boolean
 }
 
 /** The type of `selectedInterval`. */
@@ -74,15 +84,15 @@ export interface SchedulerAllDayEvent {
 
 /** Where a span was drawn. */
 export interface SchedulerCreateContext {
-  /** Set when it was drawn in a resource column. */
+  /** Set when it was drawn in a resource column, or begun in a row. */
   readonly resourceId?: SchedulerResourceId
 }
 
 /**
- * Attributes for an event's root element: the timeline row and the agenda
- * item. Only `class` and `data-*` names are accepted, and the scheduler's
- * own `data-*` names are protected: a protected name is dropped, with a
- * warning in development.
+ * Attributes for an event's root element: the timeline row, the agenda item,
+ * and the cell in `rows`. Only `class` and `data-*` names are accepted, and the
+ * scheduler's own `data-*` names are protected: a protected name is dropped,
+ * with a warning in development.
  */
 export interface SchedulerEventAttrs {
   readonly class?:
@@ -93,10 +103,11 @@ export interface SchedulerEventAttrs {
 
 /**
  * Which view renders. App-owned; the scheduler never changes it. `timeline` is
- * one column of elapsed time, `days` has a column for each local date, and
- * `agenda` lists the events of each date.
+ * one column of elapsed time, `days` has a column for each local date, `agenda`
+ * lists the events of each date, and `rows` has a row for each resource, with
+ * time from left to right. `rows` needs `useGhostSchedulerRows` in `features`.
  */
-export type SchedulerView = 'timeline' | 'days' | 'agenda'
+export type SchedulerView = 'timeline' | 'days' | 'agenda' | 'rows'
 
 /** Selection behavior when `selectedEvents` is bound. */
 export type SchedulerSelectionMode = 'single' | 'multiple'
@@ -464,8 +475,8 @@ export interface SchedulerExposed {
   openReschedule: (id: SchedulerEventId) => boolean
   /**
    * Scrolls the scheduler, and nothing around it, so that the instant is at
-   * the top: its position in the timeline, or its day in the agenda. Focus
-   * does not move. `false` when the instant is outside `range`, or while an
+   * the top: its position in the timeline, or its day in the agenda. In `rows`
+   * it is at the inline start. Focus does not move. `false` when the instant is outside `range`, or while an
    * event is dragged. `true` otherwise, also when there is nothing to scroll.
    */
   scrollToTime: (instant: ZonedDateTime) => boolean
@@ -502,8 +513,8 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
   events: readonly TEvent[]
   /**
    * Events with dates and no times, such as a holiday or a conference. They
-   * are banners over the day columns, a list above the timeline, and in the
-   * agenda the first items of each of their dates. Display only: they have no
+   * are banners over the day columns and the rows, a list above the timeline,
+   * and in the agenda the first items of each of their dates. Display only: they have no
    * Reschedule, selection or overlaps. Sorted by start, then array order.
    * @default []
    */
@@ -519,9 +530,9 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
    */
   range: SchedulerInterval
   /**
-   * The rooms, people or machines that events belong to, in column order. In
-   * `timeline` each one is a column over the same time axis. In the other
-   * views it is text on the event. Events of different resources never
+   * The rooms, people or machines that events belong to, in the order of the
+   * columns or rows. In `timeline` each one is a column over the same time
+   * axis, in `rows` a row. In the other views it is text on the event. Events of different resources never
    * overlap. Needs `eventResource`; without it, `resources` is ignored.
    * @default undefined
    */
@@ -548,8 +559,8 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
    * Narrows which events overlap. Called for each pair of shown events whose
    * times intersect; return `false` when the pair does not count, for example
    * because one of them is tentative. With `resources` it is called only for
-   * events of one resource. Drives the timeline
-   * lanes and every overlap text and announcement. Define it once: a new
+   * events of one resource. Drives the timeline lanes and every overlap text
+   * and announcement. In `rows`, events that share time never share a lane. Define it once: a new
    * function on every render recomputes the layout every time. Without it,
    * every intersecting pair overlaps.
    * @default undefined
@@ -557,8 +568,8 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
   countsAsOverlap?: SchedulerOverlapPredicate<TEvent> | undefined
   /**
    * Adds a `class` and `data-*` attributes to each shown event's root
-   * element, the row or the agenda item, and to the `continuation` parts of a
-   * row in day columns, for application CSS. Called
+   * element, the row, the agenda item or the cell in `rows`, and to the
+   * `continuation` parts of a row in day columns, for application CSS. Called
    * during render, on the server too, so it must be pure. Any other name, and
    * the scheduler's own `data-*` names, are dropped.
    * @default undefined
@@ -596,7 +607,8 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
    * nothing and keeps nothing: the application takes over from there, for
    * example by opening its own form. Drawing needs a pointer, so the
    * application must also have a control, such as a New appointment button,
-   * that opens the same form.
+   * that opens the same form. In `rows`, `Insert` and `Ctrl` or `Cmd` with
+   * `Enter` also call it, with the resource of the row.
    * @default undefined
    */
   startCreate?:
@@ -682,7 +694,8 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
   /** Overrides for labels, descriptions and announcements. */
   messages?: Partial<SchedulerMessages> | undefined
   /**
-   * What the application adds, each from a composable that it calls. Read once.
+   * What the application adds, each from a composable that it calls, such as
+   * `useGhostSchedulerRows`. Read once.
    * @default []
    */
   features?: readonly SchedulerFeature[]
@@ -693,7 +706,9 @@ export interface GhostSchedulerProps<
   TEvent extends SchedulerEvent,
 > extends GhostSchedulerRootProps<TEvent> {
   /**
-   * Which view renders. App-owned; the scheduler never changes it.
+   * Which view renders. App-owned; the scheduler never changes it. `rows`
+   * needs `useGhostSchedulerRows` in `features`, and `resources`. Without them
+   * the agenda is shown.
    * @default 'timeline'
    */
   view?: SchedulerView
@@ -725,17 +740,21 @@ interface SchedulerViewSlots<TEvent extends SchedulerEvent> {
   /**
    * Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>`
    * (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`,
-   * `pending`, `rescheduleError`). Default: `event.title`. In the timeline it must not
-   * contain focusable content, because the row is the focus unit; in the
-   * agenda it may hold the app's own links and buttons.
+   * `pending`, `rescheduleError`). Default: `event.title`. In the timeline and
+   * in `rows` it must not contain focusable content, because the event itself
+   * has the focus; in the agenda it may hold the app's own links and buttons.
    */
   event?: (props: SchedulerEventSlotProps<TEvent>) => unknown
   /**
    * The title of an all-day event, in every view. Default: `event.title`. It
-   * may hold the app's own links and buttons. The dates follow it.
+   * may hold the app's own links and buttons, except in `rows`, which shows it
+   * in a banner and repeats it for assistive technology. The dates follow it.
    */
   allDayEvent?: (props: SchedulerAllDayEventSlotProps) => unknown
-  /** Content when the range is invalid or no events intersect it. */
+  /**
+   * Content when the range is invalid or no events intersect it. In `rows`,
+   * which also shows rows without events: when there is no row.
+   */
   empty?: () => unknown
 }
 
@@ -744,9 +763,10 @@ export interface GhostSchedulerTimelineSlots<
   TEvent extends SchedulerEvent = SchedulerEvent,
 > extends SchedulerViewSlots<TEvent> {
   /**
-   * The heading of a column, when the timeline has one for each resource.
-   * Default: `resource.title`. Text, without controls: it is hidden from
-   * assistive technology, which gets the title with each event.
+   * The heading of a row, or of a column when the timeline has one for each
+   * resource. Default: `resource.title`. It must render text, and no controls.
+   * A column's is hidden from assistive technology, which gets the title with
+   * each event.
    */
   resource?: (props: SchedulerResourceSlotProps) => unknown
 }

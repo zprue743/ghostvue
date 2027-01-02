@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { h, type Component, type VNode } from 'vue'
+import { defineComponent, h, type Component, type VNode } from 'vue'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -29,6 +29,7 @@ import {
   GhostQueryBuilder,
   GhostScheduler,
   parseZonedDateTime,
+  useGhostSchedulerRows,
   type BoardExposed,
 } from '../../packages/vue/src/index'
 import {
@@ -330,6 +331,8 @@ describe('stylesheets of @ghostvue/themes', () => {
       'query-builder',
       'scatter-chart',
       'scheduler',
+      // `scheduler-rows.css`
+      'scheduler',
       'sparkline',
     ])
 
@@ -521,6 +524,24 @@ const mounts: Record<string, Component> = {
       },
       requestReschedule: () => ({ status: 'accepted' as const }),
     }),
+  // The example arranges the parts itself, and this has them in one component.
+  'scheduler with a row for each person': defineComponent(() => {
+    const rows = useGhostSchedulerRows()
+    return () =>
+      h(GhostScheduler, {
+        'aria-label': 'Week',
+        view: 'rows',
+        features: [rows],
+        resources: [{ id: 'mara', title: 'Mara' }],
+        eventResource: () => 'mara',
+        events: [],
+        timeZone: 'America/Chicago',
+        range: {
+          start: chicago('2027-06-07T00:00-05:00'),
+          end: chicago('2027-06-08T00:00-05:00'),
+        },
+      })
+  }),
   'tooltip content': () =>
     h(GhostTooltip, { defaultOpen: true }, () => h(GhostTooltipContent)),
   'tour step': () =>

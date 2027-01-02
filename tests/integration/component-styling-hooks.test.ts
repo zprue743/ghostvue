@@ -17,6 +17,7 @@ import {
 
 import * as themed from '../../packages/themes/src/index'
 import { DataTableHeaderContent } from '../../packages/vue/src/data-table-render'
+import { TimeMarks } from '../../packages/vue/src/scheduler-rows-state'
 import {
   DiffBelowRow,
   DiffBelowSides,
@@ -113,14 +114,16 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
 }
 
 /*
- * Internal SFCs (shared menu bases, overlay shells) and the function
- * components of the diff and of the data table headers render parts on behalf of the exported component that uses them,
- * so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
+ * Internal SFCs (shared menu bases, overlay shells) and the function components
+ * of the diff, of the data table headers and of the Scheduler's rows render parts
+ * on behalf of the exported component that uses them, so the creator chain walks
+ * through them. Any other non-exported component is consumer code and ends the chain.
  */
 const libraryTypes = new Set<unknown>([
   DiffBelowRow,
   DiffBelowSides,
   DataTableHeaderContent,
+  TimeMarks,
   ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
       eager: true,
@@ -859,6 +862,69 @@ const scheduleWithEverything = (view: headless.SchedulerView) => () =>
     requestReschedule: () => new Promise<never>(() => undefined),
   })
 
+/* One group is closed, and the clocks go forward on Sunday, March 14. */
+const scheduleWithRows = defineComponent(() => {
+  const timeZone = 'America/Chicago'
+  const at = (time: string) =>
+    headless.parseZonedDateTime(`2027-03-${time}[${timeZone}]`)
+  const resources = [
+    { id: 'rooms', title: 'Rooms' },
+    { id: 'a', title: 'Room A', parentId: 'rooms' },
+    { id: 'people', title: 'People' },
+    { id: 'mei', title: 'Mei', parentId: 'people' },
+  ]
+  const rows = headless.useGhostSchedulerRows({ defaultExpanded: ['people'] })
+  const events = ['a', 'people', 'people', 'mei'].map((who, index) => ({
+    id: String(index),
+    title: who,
+    start: at('13T09:00'),
+    // Beyond the range.
+    end: at(index === 3 ? '16T10:00' : '13T10:00'),
+    editable: index > 0,
+  }))
+  return () =>
+    h(headless.GhostScheduler, {
+      'aria-label': 'Rooms and people',
+      view: 'rows',
+      features: [rows],
+      timeZone,
+      range: { start: at('13T00:00'), end: at('15T00:00') },
+      now: at('13T08:00'),
+      defaultSelectedEvents: ['1'],
+      resources,
+      eventResource: ({ title }: headless.SchedulerEvent) => title,
+      events,
+      allDayEvents: [
+        {
+          id: 'fair',
+          title: 'Fair',
+          start: new CalendarDate(2027, 3, 13),
+          end: new CalendarDate(2027, 3, 13),
+        },
+      ],
+      shadedIntervals: [
+        { label: 'Closed', start: at('13T18:00'), end: at('13T20:00') },
+      ],
+      selectedInterval: { start: at('13T12:00'), end: at('13T13:00') },
+      requestReschedule: () => new Promise<never>(() => undefined),
+    })
+})
+
+const scheduleWithoutRows = defineComponent(() => {
+  const rows = headless.useGhostSchedulerRows()
+  return () =>
+    h(headless.GhostScheduler, {
+      'aria-label': 'Nobody',
+      view: 'rows',
+      features: [rows],
+      timeZone: 'UTC',
+      range: { start: day('07T00:00'), end: day('08T00:00') },
+      resources: [],
+      eventResource: () => '',
+      events: [],
+    })
+})
+
 const emptySchedule =
   (view: headless.SchedulerView, days = 1) =>
   () =>
@@ -929,9 +995,11 @@ const fixtures: Readonly<Record<string, Component>> = {
   'fixture/scheduler-timeline': scheduleWithEverything('timeline'),
   'fixture/scheduler-days': scheduleWithEverything('days'),
   'fixture/scheduler-agenda': scheduleWithEverything('agenda'),
+  'fixture/scheduler-rows': scheduleWithRows,
   'fixture/scheduler-empty-days': emptySchedule('days'),
   // An agenda has its empty state only without a valid range.
   'fixture/scheduler-empty-agenda': emptySchedule('agenda', 0),
+  'fixture/scheduler-empty-rows': scheduleWithoutRows,
   'fixture/scheduler-empty': emptySchedule('timeline'),
   // jsdom has no layout, so the header says that it is wider than the table.
   'fixture/gantt-wide-table': defineComponent(() => {
@@ -963,6 +1031,7 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
   'fixture/scheduler-timeline': moveTheFirstEvent,
   'fixture/scheduler-days': moveTheFirstEvent,
   'fixture/scheduler-agenda': moveTheFirstEvent,
+  'fixture/scheduler-rows': moveTheFirstEvent,
   'fixture/scheduler-empty-days': drawASpan,
   // Its own loading indicator shows only during a save.
   'button/marked-parts': [click('.sync')],

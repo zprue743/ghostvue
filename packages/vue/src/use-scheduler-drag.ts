@@ -122,6 +122,8 @@ export interface SchedulerDragOptions {
   /** The columns of a timeline, if it has any. */
   resourceColumns: ComputedRef<readonly SchedulerResource[] | undefined>
   surface: Readonly<Ref<HTMLElement | null>>
+  /** What the columns are; see `SchedulerDragState`. */
+  resourceIds: ComputedRef<string>
   /** The headings over the columns. */
   head: Readonly<Ref<HTMLElement | null>>
   focusRow: (id: SchedulerEventId) => void
@@ -135,9 +137,7 @@ export function useSchedulerDrag<TEvent extends SchedulerEvent>(
     props,
     messages,
     timeZone,
-    schedule,
     layout,
-    resourceIds,
     resourceOf,
     resourceById,
     isEditable,
@@ -148,7 +148,7 @@ export function useSchedulerDrag<TEvent extends SchedulerEvent>(
     announce,
     dragActive,
   } = scheduler
-  const { days, resourceColumns } = options
+  const { days, resourceColumns, resourceIds } = options
 
   /** At most one drag, pending or active (spec "State model"). */
   const drag = shallowRef<SchedulerDragState | null>(null)
@@ -237,11 +237,13 @@ export function useSchedulerDrag<TEvent extends SchedulerEvent>(
     event: TEvent,
   ): SchedulerResource | undefined {
     const own = resourceOf(event)
-    return state.gesture === 'move' && isReassignable(event)
-      ? (resourceColumns.value?.[
-          schedule.value.columnOf(event) + travel.columns
-        ] ?? own)
-      : own
+    const columns = resourceColumns.value ?? []
+    const target =
+      own &&
+      state.gesture === 'move' &&
+      isReassignable(event) &&
+      columns[columns.indexOf(own) + travel.columns]
+    return target && target.acceptsEvents !== false ? target : own
   }
 
   function updatePreview(): void {

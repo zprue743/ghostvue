@@ -163,9 +163,12 @@ describe('getting started import table', () => {
         `packages/vue/manifests/ghost-${slug}.manifest.json`,
       )
       if (!existsSync(manifestPath)) continue
-      const { name } = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      const { name, spec } = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
         name: string
+        spec: { path: string }
       }
+      // `GhostSchedulerRows` has no page of its own either.
+      if (!spec.path.endsWith(`/${slug}-spec.md`)) continue
       components.push(name)
       const row = page
         .split('\n')

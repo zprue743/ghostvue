@@ -1894,6 +1894,22 @@ Reschedule did nothing, because GhostSchedulerRoot has no GhostSchedulerEditor a
 
 Related: [./components/scheduler.md#own-editor](./components/scheduler.md#own-editor)
 
+## GHOST322
+
+**Warning:** The rows of GhostScheduler need a feature and resources
+
+{component} {effect}, because the view `rows` needs `useGhostSchedulerRows()` in `features` from the first render on, and `resources` with `eventResource`.
+
+Related: [./components/scheduler.md#rows](./components/scheduler.md#rows)
+
+## GHOST323
+
+**Warning:** A GhostScheduler resource has an unusable parentId
+
+The resource "{id}" is shown without a group, because its `parentId` is not the ID of another resource, or leads back to itself. Correct it or leave it out.
+
+Related: [./components/scheduler.md#groups](./components/scheduler.md#groups)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

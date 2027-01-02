@@ -10,7 +10,7 @@ export type GhostColorMode = 'light' | 'dark'
 type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
 
 /**
- * `@axe-core/playwright` with two documented false positives removed.
+ * `@axe-core/playwright` with three documented false positives removed.
  *
  * axe-core 4.14 turned on `label-content-name-mismatch` (WCAG 2.5.3). An APG
  * tree item contains its nested `role="group"`, so while the group is visible
@@ -20,6 +20,12 @@ type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
  * closed. Only those nodes are dropped: the node must be a `treeitem`, labelled
  * by a descendant, whose text outside nested groups equals that label. Every
  * other label-in-name mismatch still fails.
+ *
+ * The same rule reads the open details panel of an event in the Scheduler's rows
+ * as part of the label of that event, because the panel is inside its cell. The
+ * name has what the bar shows, and the panel with its buttons is not a label.
+ * Only a `gridcell` with an open panel is dropped, and only when its name
+ * contains its visible text without the panel.
  *
  * `label-title-only` (a best practice, not WCAG) reports a control that has an
  * `aria-describedby` and no label that axe finds on screen. In a wide query
@@ -66,7 +72,9 @@ type AxeNode = AxeResults['violations'][number]['nodes'][number]
 const falsePositives: Partial<
   Record<string, (page: Page, node: AxeNode) => Promise<boolean>>
 > = {
-  'label-content-name-mismatch': isTreeItemLabelledByOwnTrigger,
+  'label-content-name-mismatch': async (page, node) =>
+    (await isTreeItemLabelledByOwnTrigger(page, node)) ||
+    isEventWithOpenDetails(page, node),
   'label-title-only': isQueryValueUnderColumnHead,
 }
 
@@ -100,6 +108,27 @@ async function isQueryValueUnderColumnHead(
       item = item.previousElementSibling
     }
     return false
+  })
+}
+
+async function isEventWithOpenDetails(
+  page: Page,
+  node: AxeNode,
+): Promise<boolean> {
+  const [selector, ...rest] = node.target
+  if (typeof selector !== 'string' || rest.length > 0) return false
+  return page.locator(selector).evaluate((element) => {
+    const panel = '[data-part="event-details"][data-state="open"]'
+    if (!element.matches(`[role="gridcell"]:has(${panel})`)) return false
+    const toWords = (text: string) =>
+      text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    const bar = element.cloneNode(true) as Element
+    bar.querySelector(panel)?.remove()
+    const name = (element.getAttribute('aria-labelledby') ?? '')
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+    return ` ${toWords(name)} `.includes(` ${toWords(bar.textContent)} `)
   })
 }
 

@@ -161,7 +161,7 @@
       },
       {
         "name": "title",
-        "description": "The event slot content: the row header in the timeline, the first line of an agenda item. In an all-day event, the allDayEvent slot content."
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item, and in rows the line in the bar. In an all-day event, the allDayEvent slot content. In a resource-heading, the resource slot content. In the open panel of rows, event.title."
       },
       {
         "name": "time",

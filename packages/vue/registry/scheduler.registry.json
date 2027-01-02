@@ -15,10 +15,13 @@
     "export { default as GhostSchedulerTimeline } from './GhostSchedulerTimeline.vue'",
     "export { default as GhostSchedulerDays } from './GhostSchedulerDays.vue'",
     "export { default as GhostSchedulerAgenda } from './GhostSchedulerAgenda.vue'",
+    "export { default as GhostSchedulerRows } from './GhostSchedulerRows.vue'",
     "export { default as GhostSchedulerEditor } from './GhostSchedulerEditor.vue'",
     "export { useGhostScheduler } from './use-ghost-scheduler'",
+    "export { useGhostSchedulerRows } from './use-ghost-scheduler-rows'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
-    "export type {\n  GhostSchedulerAgendaSlots,\n  GhostSchedulerDaysSlots,\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerRootProps,\n  GhostSchedulerRootSlots,\n  GhostSchedulerSlots,\n  GhostSchedulerTimelineSlots,\n  SchedulerAllDayEvent,\n  SchedulerAllDayEventSlotProps,\n  SchedulerChange,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFeature,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerResourceSlotProps,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n  UseGhostSchedulerReturn,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerAgendaSlots,\n  GhostSchedulerDaysSlots,\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerRootProps,\n  GhostSchedulerRootSlots,\n  GhostSchedulerSlots,\n  GhostSchedulerTimelineSlots,\n  SchedulerAllDayEvent,\n  SchedulerAllDayEventSlotProps,\n  SchedulerChange,\n  SchedulerClockChange,\n  SchedulerCreateContext,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFeature,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerResource,\n  SchedulerResourceId,\n  SchedulerResourceSlotProps,\n  SchedulerSelectedInterval,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n  UseGhostSchedulerReturn,\n} from './ghost-scheduler'",
+    "export type {\n  GhostSchedulerRowsMessages,\n  GhostSchedulerRowsSlots,\n  SchedulerRow,\n  SchedulerVisible,\n  UseGhostSchedulerRowsOptions,\n  UseGhostSchedulerRowsReturn,\n} from './ghost-scheduler-rows'"
   ],
   "examples": [
     {
@@ -37,6 +40,12 @@
       "id": "scheduler/rooms",
       "title": "Rooms side by side",
       "description": "One column for each room over one time axis. Drag a booking to another room, or choose the room in the editor; the page saves the new room with the times, and refuses a room that is taken or being cleaned.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/people",
+      "title": "A row for each person",
+      "description": "Three weeks of a clinic with a row for each person and room, in groups that open and close, and time from left to right. Buttons show the hours of a day, a week or all three weeks, and the wheel with Ctrl zooms between them. Overlapping events are stacked in their row.",
       "layer": "themed"
     },
     {

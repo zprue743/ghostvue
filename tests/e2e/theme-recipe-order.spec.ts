@@ -38,6 +38,7 @@ const pages: Record<string, string> = {
   scheduler: '/scheduler-recipe.html',
   'scheduler-agenda': '/examples.html?id=scheduler/month-overview',
   'scheduler-base': '/scheduler-recipe.html',
+  'scheduler-rows': '/scheduler-rows.html?large=20',
   'scheduler-timeline': '/scheduler-recipe.html',
   sparkline: '/chart-recipe.html?chart=sparkline',
 }
