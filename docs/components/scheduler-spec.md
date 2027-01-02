@@ -4512,7 +4512,7 @@ For every view, in the recipe:
 | ----------------------------------- | --------------------------------------------------------------------------- | ------- |
 | `scheduler.css`                     | `GhostScheduler` with the three views of today. The path of today (4,540 B) | 5,500 B |
 | `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 1,600 B |
-| `scheduler-base.css`                | For own layouts: events, details panel, editor, zone text                   | 2,900 B |
+| `scheduler-base.css`                | For own layouts: events, details panel, editor, zone text                   | 3,200 B |
 | `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events              | 2,000 B |
 | `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                                      | 600 B   |
 

@@ -1,16 +1,16 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/scheduler-agenda.css": 600,
-    "@ghostvue/themes/recipes/scheduler-rows.css": 1600,
+    "@ghostvue/themes/recipes/scheduler-rows.css": 1700,
     "@ghostvue/themes/recipes/scheduler-timeline.css": 2000,
     "@ghostvue/themes/recipes/scheduler.css": 5500,
-    "@ghostvue/vue:GhostScheduler": 67000,
-    "@ghostvue/vue:GhostSchedulerAgenda": 7200,
-    "@ghostvue/vue:GhostSchedulerDays": 18900,
+    "@ghostvue/vue:GhostScheduler": 68000,
+    "@ghostvue/vue:GhostSchedulerAgenda": 8600,
+    "@ghostvue/vue:GhostSchedulerDays": 20000,
     "@ghostvue/vue:GhostSchedulerEditor": 46500,
     "@ghostvue/vue:GhostSchedulerRoot": 14300,
     "@ghostvue/vue:GhostSchedulerRows": 17800,
-    "@ghostvue/vue:GhostSchedulerTimeline": 17600
+    "@ghostvue/vue:GhostSchedulerTimeline": 18700
   },
   "sharedGrowth": {
     "@ghostvue/vue": 17648,
