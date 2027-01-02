@@ -26,7 +26,8 @@
  * Select the neutral outline look through the button recipe's input
  * properties (Save stays the solid primary), lays out the editor form and the
  * Date row, and gives two alerts a tone through the inline alert recipe's
- * input properties. The recipes never animate.
+ * input properties. What moves is in `chart-motion.ts` of `@ghostvue/vue`, which
+ * takes its times from here.
  */
 @layer ghostvue-theme {
   :where(
@@ -36,6 +37,7 @@
     /* Widest a short event's details panel grows. */
     --_ghost-scheduler-panel-size: 18rem;
     --_ghost-scheduler-marker: var(--ghost-focus-ring-width);
+    --_ghost-scheduler-border: var(--ghost-border-hairline-width);
     /* A time that is chosen or drawn, which lets what is behind it show. */
     --_ghost-scheduler-band: color-mix(
       in oklab,
@@ -143,7 +145,7 @@
       );
 
       background-color: var(--_ghost-scheduler-event-fill);
-      border: var(--ghost-border-hairline-width) solid
+      border: var(--_ghost-scheduler-border) solid
         color-mix(
           in oklab,
           var(--_ghost-scheduler-event-edge) 70%,
@@ -215,14 +217,11 @@
       white-space: nowrap;
     }
 
-    & :where([data-part='event']) > :where([data-part='event-details']) {
-      align-items: center;
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
-    }
-
-    & :where([data-part='event-details']) > :where([data-part='time']) {
+    &
+      :where(
+        [data-part='event'] > [data-part='event-details'],
+        [data-part='event-details'] > [data-part='time']
+      ) {
       align-items: center;
       display: flex;
       flex-wrap: wrap;
@@ -319,9 +318,6 @@
     /* Not color alone: a selected block has a thicker border. */
     & :where([data-selected]) > :where([data-part='event']) {
       --_ghost-scheduler-border: var(--_ghost-scheduler-marker);
-
-      border-width: var(--_ghost-scheduler-marker);
-      border-inline-start-width: calc(var(--_ghost-scheduler-marker) * 2);
     }
 
     & :where([data-pending]) > :where([data-part='event']) {
@@ -667,7 +663,7 @@
           );
           /* Under the title. Text may end in the padding, a button above it. */
           --_ghost-scheduler-room: calc(
-            100cqb - 1lh - 2 * var(--_ghost-scheduler-border, 1px) -
+            100cqb - 1lh - 2 * var(--_ghost-scheduler-border) -
               var(--ghost-space-inset-2xs)
           );
           --_ghost-scheduler-text: calc(
@@ -752,55 +748,53 @@
     }
 
     /*
-     * Too short for a line of this text size, such as 15 minutes: the title gets
-     * smaller and goes over the borders, and focus shows it as a label above the
-     * block. Below that nobody can read it, so it is visually hidden.
+     * Too short for a line of this text size, such as 15 minutes: the title is a
+     * label above the block with focus, and on paper, which has none. Without, it
+     * gets smaller and goes over the borders. Below that nobody can read it, so it
+     * is visually hidden.
      */
     @container ghost-scheduler-event (height < 1.25rem) {
-      & :where([data-part='event']) {
+      & :where([data-event-id] > [data-part='event']) {
         align-content: center;
         align-items: center;
         overflow: visible;
       }
 
       & :where([data-part='event']) > :where([data-part='title']) {
-        font-size: min(var(--ghost-type-size-xs), 100cqb);
-        line-height: 100cqb;
-        margin-block: -1rem;
-      }
-
-      &
-        :where([data-part='row']:focus-within)
-        > :where([data-part='event'])
-        > :where([data-part='title']) {
         background-color: var(--ghost-elevation-2-bg);
-        block-size: auto;
         border: var(--ghost-border-hairline-width) solid
           var(--ghost-border-default);
         border-radius: var(--ghost-radius-sm);
         box-shadow: var(--ghost-elevation-2-shadow);
-        clip-path: none;
-        font-size: var(--ghost-type-size-sm);
         inline-size: max-content;
         inset-block-end: 100%;
         inset-inline-start: 0;
         line-height: 1rem;
-        margin: 0;
         max-inline-size: 100%;
         padding: 0 var(--ghost-space-inset-xs);
         position: absolute;
       }
-    }
 
-    @container ghost-scheduler-event (height < 0.5rem) {
-      &
-        :where([data-part='row']:not(:focus-within))
-        > :where([data-part='event'])
-        > :where([data-part='title']) {
-        block-size: 1px;
-        clip-path: inset(50%);
-        inline-size: 1px;
-        position: absolute;
+      @media screen {
+        &
+          :where([data-part='row']:not(:focus-within) > [data-part='event'])
+          > :where([data-part='title']) {
+          background: none;
+          border: 0;
+          box-shadow: none;
+          font-size: min(var(--ghost-type-size-xs), 100cqb);
+          line-height: 100cqb;
+          margin-block: -1rem;
+          padding: 0;
+          position: static;
+
+          @container ghost-scheduler-event (height < 0.5rem) {
+            block-size: 1px;
+            clip-path: inset(50%);
+            inline-size: 1px;
+            position: absolute;
+          }
+        }
       }
     }
 
@@ -814,18 +808,10 @@
 
     /*
      * Forced colors drop fills and shadows, so blocks, the band and the
-     * marker lines are drawn with borders in system colors, and each keeps
-     * its own line style or width.
+     * marker lines are drawn with borders, and each keeps its own line style or
+     * width. The browser gives a border without a system color that of text.
      */
     @media (forced-colors: active) {
-      &
-        :where(
-          [data-event-id] > [data-part='event'],
-          [data-part='item'][data-event-id]
-        ) {
-        border-color: CanvasText;
-      }
-
       & :where([data-state='previewing']) > :where([data-part='event']) {
         border-width: calc(var(--_ghost-scheduler-marker) + 1px);
       }
@@ -848,8 +834,7 @@
     /*
      * Print: paper does not scroll, so the timeline and agenda print every
      * hour and day, fills print without the reader turning on background
-     * graphics, the per-event buttons are hidden, and a block too short for
-     * its title prints the title above it. The theme print
+     * graphics, and the per-event buttons are hidden. The theme print
      * defaults already pick the light palette, drop shadows and hide the
      * editor. The agenda flows in normal layout; long ranges print best
      * there.
@@ -870,36 +855,6 @@
         :where([data-part='time'], [data-part='item'])
         > :where([data-part='reschedule-button'], [data-part='select-button']) {
         display: none;
-      }
-
-      /*
-       * Paper has no focus, so a block too short for its title always
-       * prints the title as the label above it; the axis gives its time.
-       */
-      @container ghost-scheduler-event (height < 1.25rem) {
-        &
-          :where([data-part='row'][data-event-id])
-          > :where([data-part='event']) {
-          overflow: visible;
-        }
-
-        & :where([data-part='event']) > :where([data-part='title']) {
-          background-color: var(--ghost-elevation-2-bg);
-          block-size: auto;
-          border: var(--ghost-border-hairline-width) solid
-            var(--ghost-border-default);
-          border-radius: var(--ghost-radius-sm);
-          clip-path: none;
-          font-size: var(--ghost-type-size-sm);
-          inline-size: max-content;
-          inset-block-end: 100%;
-          inset-inline-start: 0;
-          line-height: 1rem;
-          margin: 0;
-          max-inline-size: 100%;
-          padding: 0 var(--ghost-space-inset-xs);
-          position: absolute;
-        }
       }
 
       /* A focus ring left over from the screen does not print. */

@@ -290,14 +290,7 @@ test.describe('Scheduler look @component:GhostScheduler', () => {
       expect(outer.width, density).toBeCloseTo(113, 0)
       expect(inner.x, density).toBeGreaterThan(outer.x)
       expect(inner.right, density).toBeLessThan(outer.right)
-      expect(
-        await button.evaluate((element) => {
-          const range = document.createRange()
-          range.selectNodeContents(element)
-          return range.getClientRects().length
-        }),
-        density,
-      ).toBe(1)
+      expect((await linesOf(button)).broken, density).toEqual([])
     }
   })
 
