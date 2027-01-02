@@ -32,7 +32,6 @@ import { createGanttId } from './gantt-change-model'
 import type { GanttFeatureHooks } from './gantt-features'
 import {
   buildDependencyLines,
-  canDragAtScale,
   countWorkingDays,
   createGanttDateFormatter,
   drawnDates,
@@ -52,7 +51,6 @@ import {
   recoveryTarget,
   resolveGanttMessages,
   snapDayOffset,
-  timelineLabels,
   visibleGanttRows,
   type GanttBarLayout,
   type GanttConnectorLayout,
@@ -68,7 +66,6 @@ import type {
   GanttRowWindow,
   GanttSelectionMode,
   GanttTaskSlotProps,
-  GanttTimeScale,
   GhostGanttProps,
 } from './ghost-gantt'
 import {
@@ -82,6 +79,7 @@ import { isImeComposing } from './is-ime-composing'
 import { resolveTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 import { useGanttRequests } from './use-gantt-requests'
+import { useGanttZoom, type GanttZoomOptions } from './use-gantt-zoom'
 import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
 
 /*
@@ -106,7 +104,16 @@ import type { ConnectableGanttRowWindow } from './use-ghost-gantt-row-window'
  * update. An update never moves focus into the chart from elsewhere.
  */
 
-export interface GanttControllerOptions {
+export interface GanttControllerOptions extends Pick<
+  GanttZoomOptions,
+  | 'timeScale'
+  | 'zoom'
+  | 'defaultZoom'
+  | 'minZoom'
+  | 'maxZoom'
+  | 'zoomable'
+  | 'onUpdateZoom'
+> {
   /** The data of the application. */
   project: () => GanttProject
   requestChange: () => GhostGanttProps['requestChange']
@@ -115,7 +122,6 @@ export interface GanttControllerOptions {
   /** A person drew a link, and `requestChange` is asked for it. */
   onLinkDrawn: () => void
   range: () => GanttRange
-  timeScale: () => GanttTimeScale
   /** `isNonWorkingDay` threw. The date counts as worked. */
   onNonWorkingDayError: (error: unknown) => void
   expanded: () => readonly GanttTaskId[] | undefined
@@ -451,15 +457,6 @@ export function useGanttController(options: GanttControllerOptions) {
     ),
   )
   const hasTimeline = computed(() => isValidGanttRange(range.value))
-  /** The two rows of the timeline's header. */
-  const units = computed(() =>
-    timelineLabels(
-      range.value,
-      options.timeScale(),
-      options.locale(),
-      messages.value.quarter,
-    ),
-  )
 
   /* The last entry per task wins, so `[...others, entry]` updates replace. */
   const errorsByTask = computed(() => {
@@ -553,12 +550,18 @@ export function useGanttController(options: GanttControllerOptions) {
       )
     )
   })
-  /** Shaded runs. A day is too narrow for them in the other scales. */
-  const shadedDays = computed(() =>
-    nonWorkingDays.value && canDragAtScale(options.timeScale())
-      ? nonWorkingRuns(range.value, nonWorkingDays.value)
-      : [],
+  const shadedRuns = computed(
+    () =>
+      nonWorkingDays.value && nonWorkingRuns(range.value, nonWorkingDays.value),
   )
+  /** Shaded runs that are near the visible days. Narrow days have none. */
+  const shadedDays = computed(() => {
+    const { from, to } = axis.drawn.value
+    const runs = axis.canDrag.value ? shadedRuns.value : undefined
+    return (runs ?? []).filter(
+      ({ offset, days }) => offset < to && offset + days > from,
+    )
+  })
 
   function detailsText(task: GanttTask): string {
     const schedule = drawnSchedule(task)
@@ -627,9 +630,7 @@ export function useGanttController(options: GanttControllerOptions) {
     Boolean(task.editable) &&
     !options.features().some((hooks) => hooks.isFixed?.(task))
 
-  /* A day is only a few pixels wide in the other scales (D10). */
-  const canDrag = (task: GanttTask) =>
-    canEditDates(task) && canDragAtScale(options.timeScale())
+  const canDrag = (task: GanttTask) => canEditDates(task) && axis.canDrag.value
 
   /* Targets follow the authoritative dates, so a preview never adds one. */
   const getGestureTargets = (task: GanttTask): GanttGestureTargets =>
@@ -736,6 +737,32 @@ export function useGanttController(options: GanttControllerOptions) {
   const plotRef: ElementRef = (value) => {
     plotElement.value = toElement(value)
   }
+
+  const axis = useGanttZoom({
+    ...options,
+    range: () => range.value,
+    messages: () => messages.value,
+    view: () => viewElement.value,
+    table: () => treegridElement.value,
+    plot: () => plotElement.value,
+    getInset() {
+      const table = treegridElement.value
+      return table && isSticky(table) ? table.getBoundingClientRect().width : 0
+    },
+    /* The start of the remembered row's bar. */
+    getPlace(days) {
+      const id = activeId.value
+      const task =
+        id !== null && visibleIndex.value.has(id)
+          ? hierarchy.value.byId.get(id)
+          : undefined
+      const bar = task && layoutBar(getSchedule(task), days)
+      if (bar?.kind === 'milestone') return bar.offset + 0.5
+      return bar?.clippedStart ? undefined : bar?.offset
+    },
+    getBars: () =>
+      hierarchy.value.rows.flatMap(({ task }) => getBar(task) ?? []),
+  })
 
   /*
    * Vue calls the newest ref callback with `null` on unmount. A keyed move can
@@ -1689,111 +1716,27 @@ export function useGanttController(options: GanttControllerOptions) {
   const getLinkTarget = (id: GanttTaskId) =>
     linkTarget.value?.taskId === id ? linkTarget.value.edge : undefined
 
-  // ---- Time scale ---------------------------------------------------------------------------
-
-  /* Where a day of a range is drawn, from the view's left edge. */
-  function measureTimeline(range: GanttRange) {
-    const container = viewElement.value
-    const plot = plotElement.value
-    const days = rangeDays(range)
-    if (!container || !plot || days === 0) return undefined
-    const box = plot.getBoundingClientRect()
-    const dayWidth = box.width / days
-    if (!(dayWidth > 0)) return undefined
-    const rtl = readDirection() === 'rtl'
-    const from = container.getBoundingClientRect().left
-    const start = (rtl ? box.right : box.left) - from
-    const step = rtl ? -dayWidth : dayWidth
-    const zone = measureTimelineZone(
-      container,
-      treegridElement.value,
-      rtl ? 'rtl' : 'ltr',
-    )
-    return {
-      container,
-      xOf: (day: number) => start + day * step,
-      dayAt: (x: number) => (x - start) / step,
-      /* The visible part of the timeline, beside the table. */
-      left: Math.max(zone.left, box.left) - from,
-      right: Math.min(zone.right, box.right) - from,
-    }
-  }
-
-  /*
-   * Keeps the place in time when the scale changes (spec "Time scale"): the
-   * start of the remembered row's bar when it is in view, else the date in
-   * the middle of the visible timeline. Measured before the update renders and
-   * applied right after, so nothing is painted in between. The range before the
-   * update is a copy, because an application often changes both at once.
-   */
+  // Drawing a link or first dates ends when the days it is drawn over change.
   watch(
-    () => ({ scale: options.timeScale(), range: { ...range.value } }),
-    (current, { scale, range: before }) => {
-      const state = gesture.value
-      // Drawing a link or first dates ends when the days it is drawn over change.
+    () => ({ ...range.value }),
+    ({ start, finish }, before) => {
       if (
-        (state?.kind === 'link' || state?.drawnFrom) &&
-        (current.range.start.compare(before.start) !== 0 ||
-          current.range.finish.compare(before.finish) !== 0)
+        (gesture.value?.kind === 'link' || gesture.value?.drawnFrom) &&
+        (start.compare(before.start) !== 0 ||
+          finish.compare(before.finish) !== 0)
       ) {
         cancelGesture()
       }
-      if (current.scale === scale) return
-      // The drag measured the old day width when it began.
-      cancelGesture()
-      const place = measureTimeline(before)
-      if (!place) return
-      const task =
-        activeId.value !== null && visibleIndex.value.has(activeId.value)
-          ? hierarchy.value.byId.get(activeId.value)
-          : undefined
-      const bar = task && layoutBar(getSchedule(task), before)
-      let day =
-        bar?.kind === 'milestone'
-          ? bar.offset + 0.5
-          : bar?.clippedStart
-            ? undefined
-            : bar?.offset
-      if (
-        day === undefined ||
-        place.xOf(day) < place.left ||
-        place.xOf(day) > place.right
-      ) {
-        day = place.dayAt((place.left + place.right) / 2)
-      }
-      const x = place.xOf(day)
-      const shown = day - current.range.start.compare(before.start)
-      void nextTick(() => {
-        const after = measureTimeline(current.range)
-        // Relative and instant: the same sign in both directions, and no
-        // consumer `scroll-behavior` animates it.
-        if (!after || typeof after.container.scrollBy !== 'function') return
-        after.container.scrollBy({
-          left: after.xOf(shown) - x,
-          behavior: 'instant',
-        })
-        finishBarTransitions(after.container)
-      })
     },
   )
-
-  /*
-   * Bars may animate a date change, but at a new scale every bar has a new
-   * place, and one that slides there leaves the place the scroll just kept.
-   */
-  function finishBarTransitions(container: HTMLElement): void {
-    if (typeof container.getAnimations !== 'function') return
-    for (const animation of container.getAnimations({ subtree: true })) {
-      // Duck typed: the chart can be in a frame with its own constructors.
-      const effect = animation.effect as KeyframeEffect | null
-      if (
-        'transitionProperty' in animation &&
-        effect?.target?.parentElement?.matches('[data-part="lane"]')
-      ) {
-        animation.finish()
-      }
-    }
-  }
+  // A drag measured the width of a day when it began.
+  watch(
+    [axis.timeline.zoom, options.timeScale],
+    () => {
+      cancelGesture()
+    },
+    { flush: 'sync' },
+  )
 
   /*
    * Bound on every editable bar so touch input over it is not treated as
@@ -2129,7 +2072,7 @@ export function useGanttController(options: GanttControllerOptions) {
     numbers,
     mountedConnectors,
     hasTimeline,
-    units,
+    axis,
     statusMessage,
     tabTargetId,
     editor,

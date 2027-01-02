@@ -3,11 +3,13 @@ import { computed } from 'vue'
 
 import { position, PRESS_THROUGH, useGanttContext } from './gantt-context'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { useGanttPrint } from './use-gantt-print'
 
-/* Days off, the lines of longer units, and today. CSS draws the lines of days. */
+/* Days off, the lines of units, and today. */
 defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 const { gantt, props } = useGanttContext('GhostGanttGrid')
+useGanttPrint(gantt.axis)
 
 const todayOffset = computed(() => {
   const today = props.today
@@ -21,9 +23,14 @@ const todayOffset = computed(() => {
   return today.compare(gantt.range.value.start)
 })
 
-/* A day has its line from CSS. Longer units differ in length. */
+/*
+ * In the day scale CSS draws the lines. Longer units differ in length, and after a
+ * zoom a pattern of CSS would drift, because browsers round the width of a tile.
+ */
 const unitLines = computed(() =>
-  props.timeScale === 'day' ? [] : gantt.units.value.lower,
+  props.timeScale === 'day' && gantt.axis.width.value === undefined
+    ? []
+    : gantt.axis.header.value.lower,
 )
 </script>
 

@@ -19,7 +19,7 @@
     "export { default as GhostGanttTable } from './GhostGanttTable.vue'",
     "export { default as GhostGanttTimeline } from './GhostGanttTimeline.vue'",
     "export { default as GhostGanttView } from './GhostGanttView.vue'",
-    "export type {\n  GanttAssignment,\n  GanttCalendar,\n  GanttCellSlotProps,\n  GanttChange,\n  GanttChangeAction,\n  GanttChangeRequest,\n  GanttColumn,\n  GanttConstraints,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttFeature,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttOutcome,\n  GanttOutcomeContext,\n  GanttPlan,\n  GanttPosition,\n  GanttProject,\n  GanttRange,\n  GanttResource,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTaskValues,\n  GanttTimeScale,\n  GanttTimelinePositions,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
+    "export type {\n  GanttAssignment,\n  GanttCalendar,\n  GanttCellSlotProps,\n  GanttChange,\n  GanttChangeAction,\n  GanttChangeRequest,\n  GanttColumn,\n  GanttConstraints,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttFeature,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttOutcome,\n  GanttOutcomeContext,\n  GanttPlan,\n  GanttPosition,\n  GanttProject,\n  GanttRange,\n  GanttResource,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTaskValues,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
     "export { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'",
     "export {\n  useGhostGantt,\n  type UseGhostGanttReturn,\n} from './use-ghost-gantt'"
   ],
@@ -64,6 +64,12 @@
       "id": "gantt/time-scale",
       "title": "Time scales",
       "description": "A year of work with a control for days, weeks, months and quarters. The focused task keeps its place on screen when the scale changes. Bars can be dragged by days and weeks; Edit dates works at every scale.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/zoom",
+      "title": "Zoom",
+      "description": "Two years of work with buttons to zoom in and out, to show all tasks and to go to today. Ctrl or Command with the wheel, two fingers, and Alt with plus, minus or 0 do the same without them. The date under the pointer stays in place, and the header goes from years to days.",
       "layer": "themed"
     },
     {

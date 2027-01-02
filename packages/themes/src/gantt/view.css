@@ -32,10 +32,6 @@
     }
 
     & > :where([data-part='view']) {
-      --_ghost-gantt-day: var(
-        --ghost-gantt-day-width,
-        var(--_ghost-gantt-day-default)
-      );
       /* Two lines of text. */
       --_ghost-gantt-header: calc(2.25rem + 2 * var(--ghost-space-inset-xs));
       --_ghost-gantt-row: var(

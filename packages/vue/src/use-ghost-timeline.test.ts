@@ -12,6 +12,7 @@ import type { UseGhostTimelineOptions } from './ghost-timeline'
 import {
   useGhostTimeline,
   useTimelineAxis,
+  type ChartTimeline,
   type TimelineAxis,
   type TimelineSurface,
 } from './use-ghost-timeline'
@@ -30,7 +31,7 @@ function mountAxis<TDate = CalendarDate>(
   surface?: TimelineSurface,
 ) {
   const scroller = shallowRef<HTMLElement | null>(null)
-  let axis!: TimelineAxis<TDate>
+  let axis!: ChartTimeline<TDate>
   const wrapper = mount(
     defineComponent(() => {
       const all: UseGhostTimelineOptions<TDate> = {
@@ -40,8 +41,8 @@ function mountAxis<TDate = CalendarDate>(
       }
       // Only a test with a surface uses what a chart gets.
       axis = (
-        surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
-      ) as TimelineAxis<TDate>
+        surface ? useTimelineAxis(all, surface).timeline : useGhostTimeline(all)
+      ) as ChartTimeline<TDate>
       return () =>
         h('div', {
           ref: (element) => {
@@ -54,6 +55,11 @@ function mountAxis<TDate = CalendarDate>(
     { attachTo: document.body },
   )
   return { wrapper, axis, element: wrapper.element as HTMLElement }
+}
+
+// jsdom has no `scrollTo` for elements.
+Element.prototype.scrollTo = function (options?: ScrollToOptions | number) {
+  if (typeof options === 'object') this.scrollLeft = options.left ?? 0
 }
 
 afterEach(() => {
@@ -282,5 +288,46 @@ describe('useTimelineAxis', () => {
     )
     await nextTick()
     expect(axis.headers.value.bottom[0]?.unit).toBe('day')
+  })
+
+  it('measures the range from its own element, with free space at both ends', async () => {
+    let axis!: TimelineAxis<CalendarDate>
+    const scroller = document.createElement('div')
+    const plot = scroller.appendChild(document.createElement('div'))
+    document.body.append(scroller)
+    vi.spyOn(scroller, 'clientWidth', 'get').mockReturnValue(WIDTH)
+    // CSS makes a day 10 pixels wide, after 50 pixels of free space.
+    vi.spyOn(plot, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(50 - scroller.scrollLeft, 0, 3650, 100),
+    )
+    let ownZoom: number | undefined = 10
+    const wrapper = mount(
+      defineComponent(() => {
+        axis = useTimelineAxis(
+          { timeline: year, scroller, defaultZoom: 36 },
+          {
+            scrollAt: (edge) => edge - plot.getBoundingClientRect().left,
+            readZoom: () => ownZoom,
+          },
+        )
+        return () => null
+      }),
+    )
+    await nextTick()
+    const { timeline, look, measured, move } = axis
+    expect(measured.value).toEqual({ from: -5, span: 70 })
+    expect(timeline.zoom.value).toBe(10)
+    // The free space is not a part of the range.
+    expect(timeline.visible.value).toEqual({ from: 0, to: 65 })
+    expect(timeline.dateAtPoint(50).toString()).toBe('2027-01-01')
+    expect(look()).toMatchObject({ scroll: -50, space: 50, width: WIDTH })
+
+    ownZoom = undefined
+    move(0.1, { position: 30, x: 350 }, false)
+    // Past the limits too, and never past the free space.
+    expect(timeline.zoom.value).toBe(0.1)
+    await nextTick()
+    expect(scroller.scrollLeft).toBe(0)
+    wrapper.unmount()
   })
 })

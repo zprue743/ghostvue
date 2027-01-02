@@ -6,7 +6,7 @@ import {
   type GhostExampleHost,
   waitForExamplePreview,
 } from '../support/examples'
-import { ganttBar, ganttRoot, ganttView } from '../support/gantt'
+import { ganttBar, ganttRoot, ganttSettled, ganttView } from '../support/gantt'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -58,7 +58,10 @@ async function openRoadmap(
 const row = (chart: Locator, title: string) =>
   chart.getByRole('row', { name: new RegExp(`^${title}`) })
 
-/* Switches without the mouse or focus, so the chart's focus stays put. */
+/*
+ * Switches without the mouse or focus, so the chart's focus stays put. The chart
+ * glides to its new width, and the old labels fade out.
+ */
 async function setScale(preview: Locator, chart: Locator, to: GanttTimeScale) {
   const name = SCALES.find(({ scale }) => scale === to)?.name ?? ''
   await preview
@@ -67,6 +70,7 @@ async function setScale(preview: Locator, chart: Locator, to: GanttTimeScale) {
       element.click()
     })
   await expect(ganttRoot(chart)).toHaveAttribute('data-time-scale', to)
+  await ganttSettled(chart)
 }
 
 /* The bar's start goes just past the table, so a press lands on it. */

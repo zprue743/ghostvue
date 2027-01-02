@@ -255,8 +255,8 @@ Edit dates stays the keyboard path and the precise one on touch screens.
 
 ## Change the time scale {#time-scale}
 
-`timeScale` sets what the header counts: `day` (the default), `week`, `month` or
-`quarter`. Your page renders the control and owns the value.
+`timeScale` sets what the header counts until someone [zooms](#zoom): `day` (the default),
+`week`, `month` or `quarter`. Your page renders the control and owns the value.
 
 <GhostExample id="gantt/time-scale" />
 
@@ -265,14 +265,45 @@ Edit dates stays the keyboard path and the precise one on touch screens.
 - **The view stays in place.** When the scale changes, the bar of the row that
   last had focus keeps its place on screen. If it is out of view, the date in the
   middle stays in the middle. Focus, selection and an open editor don't change.
-- **Dragging works in `day` and `week`.** In `month` and `quarter` a day is too
-  narrow to hit, so bars and empty rows have no drag targets and Edit dates is the way to change
-  dates. Changing the scale during a drag cancels it without a request.
+- **Dragging needs days of at least 6px,** which the recipe has in `day` and `week`. In
+  `month` and `quarter` a day is too narrow to hit, so bars and empty rows have no drag
+  targets and Edit dates is the way to change dates. Changing the scale during a drag
+  cancels it without a request.
 - **Day width.** The [theme recipe](#theme-recipe) has a width for each scale. If
   you set `--ghost-gantt-day-width` yourself, your value applies at every scale, so
   set one for each, for example with `[data-time-scale='month']`.
 - **Labels.** Weeks start on the first day of the week in `locale`. Replace
   `messages.quarter` to change "Q2".
+
+## Zoom {#zoom}
+
+<GhostExample id="gantt/zoom" />
+
+Every chart zooms, from years down to single days. Hold `Ctrl` or `Cmd` and turn the wheel,
+pinch on a trackpad or a touch screen, or press `Alt` with `+`, `-` or `0` in the chart. The
+date under the pointer stays where it is.
+
+- **Show buttons too.** Not everyone can pinch, or hold a key and turn a wheel. Call
+  `zoomIn()`, `zoomOut()`, `zoomToFit()` and `scrollToDate(date)` on a
+  [template ref](#template-ref), as above.
+- **Zoom is the width of a day in pixels.** The [units of the header](../timeline.md#units)
+  follow from it. `minZoom` and `maxZoom` are the limits, 0.2 and 120 by default.
+- **Keep it yourself** with `v-model:zoom`, or set only the first one with `defaultZoom`.
+  Without them nothing changes until someone zooms: the width comes from your CSS or the
+  [recipe](#theme-recipe), and the units from `timeScale`. `update:zoom` has the final value
+  as soon as a movement starts.
+- **A change of `timeScale` ends the zoom** and goes back to the width that CSS has for the
+  new scale. With `v-model:zoom`, set it to `undefined` in the same step.
+- **Dragging** starts at 6px a day. Further out, bars and empty rows have no drag targets.
+- **Movement.** Keys, buttons and your own changes glide with the spring of the theme. The
+  wheel and two fingers follow the hand. Under reduced motion nothing glides.
+- **More than one year?** The Dates column does not name the year. Add it with
+  `messages.dates`, as the example does.
+- **Turn it off** with `:zoomable="false"`, for example in a small chart of two weeks. On a
+  phone, two fingers on the chart then zoom the page again. The functions still work.
+
+Only the header cells near the visible days are in the page, so ten years cost no more than a
+month. Rows do cost something: from a few hundred on, add a [row window](#long-charts).
 
 ## Undo and redo {#undo}
 
@@ -562,6 +593,9 @@ const { rows, mountedRows, timeline, selected, focusTask, announce } =
   page, as on a server, every position is 0.
 - **`timeline.dateAtPoint(clientX)`** is the day at a point of the screen, and the first or
   last day beside the timeline.
+- **`timeline` has the zoom too,** and the days in view: it is what
+  [`useGhostTimeline`](../timeline.md#result) returns. `xOf` changes in each frame of a zoom,
+  so for more than a few dozen drawings use [shares of the range](#positions) instead.
 - **Say it in the table too.** The timeline is hidden from screen readers. Put what you draw
   into a [column](#columns) or the `task` slot.
 - **Dragging belongs to `GhostGanttBars`.** To change only what is in a bar, keep that part
@@ -663,6 +697,8 @@ cells are not focused separately.
 | `ArrowLeft`             | Collapse an expanded parent, or move from a child to its parent.                                 |
 | `Enter` / `F2`          | Open Edit dates on an editable row.                                                              |
 | `Space`                 | Select or toggle the row when [selection](#selection) is on.                                     |
+| `Alt` + `+` / `-`       | [Zoom](#zoom) in or out, with the date in the middle in place. Also on the divider.              |
+| `Alt` + `0`             | Zoom until all tasks fit.                                                                        |
 | `Escape`                | Cancel a drag, or close Edit dates without saving. Otherwise not handled, so a dialog may close. |
 
 In right-to-left layouts `ArrowRight` and `ArrowLeft` swap. Pass `dir`, or let
@@ -764,7 +800,7 @@ In 0.9.0 and earlier, import it after
   (`data-ghost-density`).
 - **Geometry.** Set `--ghost-gantt-day-width` and `--ghost-gantt-row-height` on
   the chart or any ancestor to change the size; the recipe only reads them,
-  with a default by density and [time scale](#time-scale). Rows have a fixed height with room for
+  with a default by density and [time scale](#time-scale). After a [zoom](#zoom) the width of a day is that of the zoom. Rows have a fixed height with room for
   two lines of text. Longer titles, dates, dependencies and error messages end
   with an ellipsis, and screen readers still read all of them. Raise the row
   height to show more lines. In the `task` slot, put a long title in
@@ -885,6 +921,8 @@ Link handles are empty elements after the bar, with its offset and days. Place t
 the bar and its edges, also at 24×24 pixels, and show them on hover and focus, or always
 where the pointer is coarse.
 
+#### Positions {#positions}
+
 Positions are integer day offsets in custom properties, never pixels:
 
 - Bars, baselines, non-working runs and header labels: `--ghost-gantt-offset`
@@ -900,8 +938,36 @@ Positions are integer day offsets in custom properties, never pixels:
   `--ghost-gantt-to-day`, and `--ghost-gantt-to-row`. The `link-preview` line has the
   same four, with fractions for the end that follows the pointer.
 
-Multiply them by your own `--ghost-gantt-day-width` and
-`--ghost-gantt-row-height`.
+The header and the plot are as wide as all days together. What is in them is placed by its
+share of the range, so that a [zoom](#zoom) changes two elements and not every bar:
+
+```css
+.plan [data-part='timeline'] > * {
+  inline-size: calc(
+    var(--ghost-gantt-range-days) * var(--ghost-gantt-day-width)
+  );
+}
+.plan [data-part='bar'] {
+  inline-size: calc(
+    var(--ghost-gantt-days) / var(--ghost-gantt-range-days) * 100%
+  );
+  inset-inline-start: calc(
+    var(--ghost-gantt-offset) / var(--ghost-gantt-range-days) * 100%
+  );
+}
+```
+
+You can also multiply the offsets by `--ghost-gantt-day-width`. After a zoom the chart sets
+it on the timeline, unless it has the [recipe](#theme-recipe), which uses shares. Multiply
+rows by your own `--ghost-gantt-row-height`.
+
+- **Other units.** A zoom changes what the header counts, and not `data-time-scale`. Use
+  `data-gantt-unit` on the timeline for rules about the labels or lines.
+- **Lines of days.** In the day scale a stylesheet draws them as a repeated background. After
+  a zoom the chart renders a `unit-line` for each, because a repeated background drifts when
+  a day has a fraction of a pixel.
+- **Labels of months and years.** The text is in a `data-gantt-label` inside its cell. Make
+  it sticky, and it stays beside the table until its cell ends.
 
 The recipe also reads two row window properties, in print only. Set them on
 the chart or an ancestor to print a slice of the display rows under the
@@ -931,7 +997,7 @@ Select on these attributes instead of element structure. They are stable public 
 | Component            | Hook                                                                                    | Description                                                                                                                                                                                                                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostGanttBars`     | `data-part="bars"`                                                                      | In the plot: a lane for each mounted row, in the order of the rows.                                                                                                                                                                                                                                      |
-| `GhostGanttBars`     | `data-part="lane"`                                                                      | The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, in the day and week scales.                                                            |
+| `GhostGanttBars`     | `data-part="lane"`                                                                      | The timeline of one row. It has the height of its row, the same data-* states, and the class and data-* attributes from taskAttrs. In the lane of an editable task without dates, dragging draws the first dates, while a day is at least 6px wide.                                                      |
 | `GhostGanttBars`     | `data-part="baseline"`                                                                  | In the lane, before the bar: the task's baseline dates, with data-kind, positioned like a bar or milestone. Takes no pointer events.                                                                                                                                                                     |
 | `GhostGanttBars`     | `data-part="bar"`                                                                       | A span's bar, positioned by --ghost-gantt-offset and --ghost-gantt-days. Holds the bar slot. On an editable task, pressing the body moves the task.                                                                                                                                                      |
 | `GhostGanttBars`     | `data-part="progress"`                                                                  | Inside a span's bar, under the bar slot: the finished share, as --ghost-gantt-progress of the bar's inline size. Absent without progress and at 0. Takes no pointer events.                                                                                                                              |
@@ -959,9 +1025,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttBars`     | `--ghost-gantt-progress`                                                                | Set on the progress part: the filled share of the visible bar, from 0 to 1.                                                                                                                                                                                                                              |
 | `GhostGanttDivider`  | `data-part="divider"`                                                                   | The line between table and timeline, a focusable role="separator". Give it a target of at least 24×24 CSS pixels.                                                                                                                                                                                        |
 | `GhostGanttDivider`  | `data-dragging` (presence)                                                              | Present on the divider during a drag.                                                                                                                                                                                                                                                                    |
-| `GhostGanttGrid`     | `data-part="grid"`                                                                      | In the plot, under everything else: non-working days, lines of units and the today marker. It has no per-day elements; draw the lines of days as a background.                                                                                                                                           |
-| `GhostGanttGrid`     | `data-part="non-working"`                                                               | In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events.                                                                                                            |
-| `GhostGanttGrid`     | `data-part="unit-line"`                                                                 | In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat.                                                                                                          |
+| `GhostGanttGrid`     | `data-part="grid"`                                                                      | In the plot, under everything else: non-working days, lines of units and the today marker. In the day scale it has no per-day elements until someone zooms; draw those lines as a background.                                                                                                            |
+| `GhostGanttGrid`     | `data-part="non-working"`                                                               | While a day is at least 6px wide: one element for each run of days near the view that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events.                                                                                        |
+| `GhostGanttGrid`     | `data-part="unit-line"`                                                                 | One line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale until someone zooms, because a stylesheet can repeat the lines of days.                                                                                                               |
 | `GhostGanttGrid`     | `data-part="today"`                                                                     | The today marker, positioned by --ghost-gantt-offset.                                                                                                                                                                                                                                                    |
 | `GhostGanttGrid`     | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                       |
 | `GhostGanttGrid`     | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                     |
@@ -983,12 +1049,12 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttRoot`     | `data-part="editor-notice"`                                                             | Visible editorRefreshed notice in the editor after an external date change.                                                                                                                                                                                                                              |
 | `GhostGanttRoot`     | `data-part="save"`                                                                      | The editor's Save (submit) button. Carries the ghost-button class, so a theme scope styles it as the default button.                                                                                                                                                                                     |
 | `GhostGanttRoot`     | `data-part="cancel"`                                                                    | The editor's Cancel button. Carries the ghost-button class with data-tone="neutral", so a theme scope styles it.                                                                                                                                                                                         |
-| `GhostGanttRoot`     | `data-time-scale`: `day`, `week`, `month`, `quarter`                                    | On the root: the timeScale. A stylesheet picks its day width by it.                                                                                                                                                                                                                                      |
+| `GhostGanttRoot`     | `data-time-scale`: `day`, `week`, `month`, `quarter`                                    | On the root: the timeScale. A stylesheet picks its day width by it. A zoom does not change it; see data-gantt-unit.                                                                                                                                                                                      |
 | `GhostGanttRoot`     | `data-gantt-split`: `chart`, `table`                                                    | On the root while only one side is in view. Absent with both.                                                                                                                                                                                                                                            |
 | `GhostGanttRoot`     | `data-gantt-pending` (presence)                                                         | On the root while requestChange has not answered yet. No other change can start.                                                                                                                                                                                                                         |
 | `GhostGanttRoot`     | `data-ghost-gantt-editor` (presence)                                                    | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                                                                                            |
 | `GhostGanttRoot`     | `data-ghost-gantt-editor-overlay` (presence)                                            | Present on the Edit dates dialog overlay.                                                                                                                                                                                                                                                                |
-| `GhostGanttRoot`     | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column.                                                                                                                                                                                                                                                     |
+| `GhostGanttRoot`     | `--ghost-gantt-day-width`                                                               | Set by your stylesheet: the width of one day column until someone zooms.                                                                                                                                                                                                                                 |
 | `GhostGanttRoot`     | `--ghost-gantt-row-height`                                                              | Set by your stylesheet: the height of one row, used to place connectors.                                                                                                                                                                                                                                 |
 | `GhostGanttRoot`     | `--ghost-gantt-task-width`                                                              | Set by your stylesheet: the width of the Task column, as a CSS length. Read by the Gantt recipe; 10rem when unset, or 8rem in a narrow chart, which also caps your width at half its own.                                                                                                                |
 | `GhostGanttRoot`     | `--ghost-gantt-column-width`                                                            | Set by your stylesheet: the width of each application column, as a CSS length. Read by the Gantt recipe; 8rem when unset.                                                                                                                                                                                |
@@ -1026,12 +1092,17 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGanttTimeline` | `data-part="timeline"`                                                                  | The aria-hidden side with the days: its header, and the plot. It is not rendered when only the table is in view.                                                                                                                                                                                         |
 | `GhostGanttTimeline` | `data-part="header"`                                                                    | The column header row of the table, and the aria-hidden header of the timeline with the labels of months and days.                                                                                                                                                                                       |
 | `GhostGanttTimeline` | `data-part="plot"`                                                                      | In the timeline, below its header and as wide as the days of range. What is drawn on the days is in it, one part over the other.                                                                                                                                                                         |
+| `GhostGanttTimeline` | `data-gantt-unit`: `day`, `week`, `month`, `quarter`, `year`                            | On the timeline: what the lower labels count. It follows a zoom, which data-time-scale does not.                                                                                                                                                                                                         |
+| `GhostGanttTimeline` | `data-gantt-drag` (presence)                                                            | Present on the timeline while a day is wide enough to drag bars, at least 6px.                                                                                                                                                                                                                           |
 | `GhostGanttTimeline` | `data-gantt-link-handles` (presence)                                                    | Present on the timeline while it has handles for links. A stylesheet can leave room for the handles at both ends of the days.                                                                                                                                                                            |
-| `GhostGanttTimeline` | `data-gantt-month` (presence)                                                           | Present on the upper labels in the timeline header: months, or years in the month and quarter scales.                                                                                                                                                                                                    |
-| `GhostGanttTimeline` | `data-gantt-day` (presence)                                                             | Present on the lower labels in the timeline header: days, or the start of each week, months or quarters.                                                                                                                                                                                                 |
+| `GhostGanttTimeline` | `data-gantt-month` (presence)                                                           | Present on the upper labels in the timeline header: months, or years while the lower labels are months or quarters.                                                                                                                                                                                      |
+| `GhostGanttTimeline` | `data-gantt-day` (presence)                                                             | Present on the lower labels in the timeline header: days, or the start of each week, months, quarters or years. Only those near the visible days are in the page.                                                                                                                                        |
+| `GhostGanttTimeline` | `data-gantt-label` (presence)                                                           | Present on the text in a header label, so that a stylesheet can keep it in view while its month or year goes by.                                                                                                                                                                                         |
+| `GhostGanttTimeline` | `data-gantt-fade`: `month`, `day`                                                       | On a copy of the upper or the lower labels for the moment in which a zoom changes their unit. It goes when its animations end, or at once without any.                                                                                                                                                   |
 | `GhostGanttTimeline` | `--ghost-gantt-rows`                                                                    | Set on the timeline: the number of visible rows.                                                                                                                                                                                                                                                         |
 | `GhostGanttTimeline` | `--ghost-gantt-offset`                                                                  | Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start.                                                                                                                                                       |
 | `GhostGanttTimeline` | `--ghost-gantt-days`                                                                    | Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns.                                                                                                                                                                                                     |
+| `GhostGanttTimeline` | `--ghost-gantt-day-width`                                                               | Set on the timeline after a zoom, for stylesheets that multiply by it. Not with the Gantt recipe, which places by shares of the range.                                                                                                                                                                   |
 | `GhostGanttView`     | `data-part="view"`                                                                      | The one scroll surface, for the table and the timeline together: a region with the chart's name, and no Tab stop. Event listeners land here.                                                                                                                                                             |
 | `GhostGanttView`     | `data-part="body"`                                                                      | In the view, as wide as the table and the whole timeline. Both are beside each other in it.                                                                                                                                                                                                              |
 | `GhostGanttView`     | `--ghost-gantt-range-days`                                                              | Set on the view: the number of day columns in range.                                                                                                                                                                                                                                                     |
@@ -1059,6 +1130,7 @@ and so do the target and direction of its overlays.
 | `defaultExpanded` | `'all' \| readonly string[]`                                                   | `"all"`                | Initial expanded parents when `expanded` is omitted.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `defaultSelected` | `readonly string[]`                                                            | —                      | Turns selection on without `selected` and sets the first selection. An empty array starts with none. Read once; no effect while `selected` is bound.                                                                                                                                                                                                                                                                                            |
 | `defaultSplit`    | `number`                                                                       | —                      | First width of the table when `split` is omitted. Without it, the table is as wide as its columns, up to 60 percent, and in a narrow chart as wide as the Task column.                                                                                                                                                                                                                                                                          |
+| `defaultZoom`     | `number`                                                                       | —                      | First width of a day in pixels when `zoom` is omitted.                                                                                                                                                                                                                                                                                                                                                                                          |
 | `dependencies`    | `readonly GanttDependency[]`                                                   | `"[]"`                 | Links between tasks, rendered as supplied, including overlapping and dangling dependencies. A link whose `type` is unknown is left out.                                                                                                                                                                                                                                                                                                         |
 | `dir`             | `GanttDirection` `'ltr' \| 'rtl'`                                              | —                      | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                                                                                                                                                                                                                                                                                                           |
 | `expanded`        | `readonly string[]`                                                            | —                      | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -1066,7 +1138,9 @@ and so do the target and direction of its overlays.
 | `isNonWorkingDay` | `((date: CalendarDate) => boolean)`                                            | —                      | Whether a date is not worked. The chart shades these days in the `day` and `week` scales and counts the others in each span's details; dragging and **Edit dates** still accept every date. Pure and synchronous, with the same answers on the server and in the browser. Define it once: a new function on each render is asked again each time.                                                                                               |
 | `linkHandles`     | `boolean`                                                                      | —                      | Handles beside each bar and milestone, from which people draw a link to another task. Without a value they are there with `startDependency`, and with `requestChange` when the table has a column to write links in. With `true` and no such column, also offer a form that adds a link, for people who cannot drag.                                                                                                                            |
 | `locale`          | `string`                                                                       | —                      | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                                                                                                                                                                                                                                                         |
+| `maxZoom`         | `number`                                                                       | `120`                  | The largest width of a day that a zoom can reach.                                                                                                                                                                                                                                                                                                                                                                                               |
 | `messages`        | `Partial<GanttMessages>`                                                       | —                      | Overrides for labels, descriptions, and announcements.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `minZoom`         | `number`                                                                       | `0.2`                  | The smallest width of a day that a zoom can reach.                                                                                                                                                                                                                                                                                                                                                                                              |
 | `portalTo`        | `GhostPortalTarget`                                                            | —                      | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                                                                                                                |
 | `range`           | `GanttRange`                                                                   | Required               | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                                                                                                                                                                                                                                                            |
 | `requestChange`   | `((request: GanttChangeRequest) => GanttOutcome \| PromiseLike<GanttOutcome>)` | —                      | Gets every change that a person makes, and answers whether it counts. Dates from a drag or from **Edit dates**, links, and the changes of each feature come through it, one action at a time. Update your data before you accept, and return `accepted`, `rejected` with a sentence, or `canceled`. Until a promise settles, the chart shows the change as pending. With it, `edit-request` is not emitted and `startDependency` is not called. |
@@ -1081,6 +1155,8 @@ and so do the target and direction of its overlays.
 | `tasks`           | `readonly GanttTask[]`                                                         | Required               | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                                                                                                                                                                                                                                                                                                                      |
 | `timeScale`       | `GanttTimeScale` `'day' \| 'month' \| 'quarter' \| 'week'`                     | `"day"`                | What the timeline header counts. Bars can be dragged in `day` and `week`; in `month` and `quarter` a day is too narrow, and Edit dates is the path. The application renders the control that changes it.                                                                                                                                                                                                                                        |
 | `today`           | `CalendarDate`                                                                 | —                      | Optional today marker. Never computed with `new Date()`.                                                                                                                                                                                                                                                                                                                                                                                        |
+| `zoom`            | `number`                                                                       | —                      | Controlled width of a day in pixels (`v-model:zoom`). The units of the header follow from it. Without it `timeScale` decides until somebody zooms.                                                                                                                                                                                                                                                                                              |
+| `zoomable`        | `boolean`                                                                      | `true`                 | `false` leaves the wheel, two fingers and the `Alt` keys to the browser. `zoom` and the exposed methods still work.                                                                                                                                                                                                                                                                                                                             |
 
 | Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1103,6 +1179,9 @@ and so do the target and direction of its overlays.
 | `focusTask(id)`            | Focuses a visible row and makes it the `Tab` stop. Returns `false` for a hidden or missing task.       |
 | `announce(text)`           | Sends a polite message through the chart's status element, for changes your app made to other tasks.   |
 | `request(action, changes)` | Sends changes of your own controls through `requestChange`, as one request. Resolves with the outcome. |
+| `zoomIn()` / `zoomOut()`   | Makes a day wider or narrower by half, with the date in the middle in place.                           |
+| `zoomToFit()`              | Shows all tasks, or the whole `range` when that is shorter.                                            |
+| `scrollToDate(date)`       | Brings a date to the middle of the timeline, without a zoom.                                           |
 
 The [schedule-to-board round trip](./board.md#schedule-round-trip) on the
 board page uses `focusTask(id)` to return focus to the task a planner left
@@ -1113,6 +1192,6 @@ views](./board.md#several-views) adds a chart and the browser's Back.
 
 - Scheduling: rescheduling, dependency enforcement, critical paths, and
   parent roll-ups. Linked tasks that overlap are drawn as supplied.
-- Timed work, durations and snapping in working days, and an hour or year scale.
+- Timed work, durations and snapping in working days, and an hour scale.
 - A themed `GhostGantt` component in `@ghostvue/themes`. Themed apps use the
   opt-in [recipe stylesheet](#theme-recipe) on the headless chart instead.

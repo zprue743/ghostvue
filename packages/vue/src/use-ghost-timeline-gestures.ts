@@ -63,9 +63,9 @@ export function useTimelineGestures(
       const add = (factor: number, to: number, from?: number) => {
         if (!step) {
           frame = requestAnimationFrame(() => {
-            const { factor, from, to } = step ?? { factor: 1, from: 0, to: 0 }
+            const last = step
             step = undefined
-            follow(factor, from, to)
+            if (last) follow(last.factor, last.from, last.to)
           })
         }
         step = {
@@ -79,9 +79,9 @@ export function useTimelineGestures(
         if (!event.ctrlKey && !event.metaKey) return
         event.preventDefault()
         const delta = event.deltaY * (event.deltaMode ? WHEEL_LINE : 1)
-        const size = Math.min(MAX_WHEEL_STEP, Math.abs(delta))
+        const size = Math.max(-MAX_WHEEL_STEP, Math.min(MAX_WHEEL_STEP, delta))
         // For a pinch, browsers send 100 times the logarithm of its scale.
-        add(Math.exp((-Math.sign(delta) * size) / 100), event.clientX)
+        add(Math.exp(-size / 100), event.clientX)
       }
 
       let fingers: ReturnType<typeof readFingers>
