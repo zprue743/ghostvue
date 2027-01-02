@@ -120,6 +120,18 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     }
   })
 
+  it('leaves what is around a row alone when a row is mounted', () => {
+    // Either rule makes Chromium style all rows again for each new one.
+    const slow = rules
+      .map(({ prelude }) => prelude)
+      .filter((prelude) =>
+        /data-part='(?:view|body|treegrid|timeline|plot|bars|row|lane)'\](?::has\(| [+~] \[data-part='(?:row|lane)')/.test(
+          prelude,
+        ),
+      )
+    expect(slow).toEqual([])
+  })
+
   it('reads the geometry variables with a fallback and never declares them', () => {
     const declarations = rules.flatMap((rule) => rule.declarations)
     for (const name of [
@@ -276,7 +288,7 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
       // The rows of the table, and everything in the timeline at once.
       for (const part of ['row', 'plot']) {
         const rule = print.find((block) =>
-          block.prelude.endsWith(`> [data-part='${part}'])`),
+          block.prelude.endsWith(` [data-part='${part}'])`),
         )
         expect(rule?.declarations, part).toEqual([
           'inset-block-start: var(--_ghost-gantt-window-shift)',

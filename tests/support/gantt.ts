@@ -23,12 +23,12 @@ export const ganttRow = (treegrid: Locator, title: string): Locator =>
     has: treegrid.page().getByRole('rowheader', { name: title, exact: true }),
   })
 
-/** The lane beside a row, by the place among its siblings that both share. */
+/** The lane beside a row: there are as many lanes before it as rows before the row. */
 export function ganttLane(treegrid: Locator, title: string): Locator {
-  const row = `ancestor::*[@data-part="view"][1]//*[@data-part="row"][.//*[@role="rowheader"][normalize-space(.)="${title}"]]`
+  const view = 'ancestor::*[@data-part="view"][1]'
+  const row = `${view}//*[@data-part="row"][.//*[@role="rowheader"][normalize-space(.)="${title}"]]`
   return ganttView(treegrid).locator(
-    // The header comes before the rows.
-    `xpath=.//*[@data-part="lane"][count(preceding-sibling::*) + 1 = count(${row}/preceding-sibling::*)]`,
+    `xpath=.//*[@data-part="lane"][count(preceding::*[@data-part="lane"]) = count(${row}/preceding::*[@data-part="row"])]`,
   )
 }
 

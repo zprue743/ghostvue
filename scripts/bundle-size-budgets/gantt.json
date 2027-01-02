@@ -2,17 +2,17 @@
   "limits": {
     "@ghostvue/themes/recipes/gantt.css": 5900,
     "@ghostvue/vue:GhostGantt": 61000,
-    "@ghostvue/vue:GhostGanttBars": 1600,
+    "@ghostvue/vue:GhostGanttBars": 1800,
     "@ghostvue/vue:GhostGanttDivider": 1600,
     "@ghostvue/vue:GhostGanttGrid": 800,
     "@ghostvue/vue:GhostGanttLinks": 750,
     "@ghostvue/vue:GhostGanttRoot": 55400,
-    "@ghostvue/vue:GhostGanttTable": 3500,
+    "@ghostvue/vue:GhostGanttTable": 3900,
     "@ghostvue/vue:GhostGanttTimeline": 1400,
     "@ghostvue/vue:GhostGanttView": 800
   },
   "sharedGrowth": {
-    "@ghostvue/vue": 12112,
+    "@ghostvue/vue": 12966,
     "@ghostvue/vue/resolver": 42
   }
 }

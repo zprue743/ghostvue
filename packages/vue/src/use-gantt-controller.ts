@@ -21,7 +21,14 @@ import {
   type GanttTaskId,
 } from '@ghostvue/core/gantt'
 import { CalendarDate } from '@internationalized/date'
-import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onScopeDispose,
+  shallowRef,
+  watch,
+  type ComputedRef,
+} from 'vue'
 
 import {
   countFullyVisibleDataGridRows,
@@ -169,15 +176,17 @@ export interface GanttGestureState {
   readonly drawnFrom?: CalendarDate
 }
 
-/** What the chart renders in the place of one or more rows. */
+/** A row to render, or with a row window also what is around it. */
 export interface GanttMountedRow {
   readonly key: string
-  /** Not set for the space of rows that are not mounted. */
+  /** Not set for wrappers. */
   readonly entry?: GanttRowEntry | undefined
-  /** Position among the rows that are not collapsed. */
+  /** Position among the rows that are not collapsed. -1 for wrappers. */
   readonly index: number
-  /** Height of the space in pixels. */
+  /** Height in pixels of a wrapper without mounted rows. */
   readonly size?: number
+  /** What is in a wrapper. */
+  readonly rows?: readonly GanttMountedRow[]
 }
 
 /** The row under the pointer that a drawn link would end at. */
@@ -232,6 +241,21 @@ function clipsContent(element: Element): boolean {
 function innerVerticalRange(element: Element): DataGridVerticalRange {
   const top = element.getBoundingClientRect().top + element.clientTop
   return { top, bottom: top + element.clientHeight }
+}
+
+/**
+ * Works out a value of a row once for all that read it. A row that is mounted then
+ * changes nothing for the others.
+ */
+export function perRow<T>(
+  get: (entry: GanttRowEntry) => T,
+): (entry: GanttRowEntry) => T {
+  const values = new WeakMap<GanttRowEntry, ComputedRef<T>>()
+  return (entry) => {
+    const value = values.get(entry) ?? computed(() => get(entry))
+    values.set(entry, value)
+    return value.value
+  }
 }
 
 function scrollNearest(element: HTMLElement | null | undefined): void {
@@ -588,17 +612,8 @@ export function useGanttController(options: GanttControllerOptions) {
       .join(' ')
   }
 
-  /* One pass for each change: a row's text is read by its cell and its ID list. */
-  const detailsByTask = computed(
-    () =>
-      new Map(
-        mountedRows.value.flatMap(({ entry }) =>
-          entry ? [[entry.id, detailsText(entry.task)]] : [],
-        ),
-      ),
-  )
   /** The details text, or `''` for a task that has none. */
-  const getDetailsText = (id: GanttTaskId) => detailsByTask.value.get(id) ?? ''
+  const getDetailsText = perRow(({ task }) => detailsText(task))
 
   /** Filled share of a task's visible bar, `0` without progress. */
   function getProgressFill(task: GanttTask, bar: { days: number }): number {
@@ -896,6 +911,8 @@ export function useGanttController(options: GanttControllerOptions) {
   const rowWindow = options.rowWindow() as ConnectableGanttRowWindow | undefined
   const rowIds = computed(() => visibleRows.value.map(({ id }) => id))
   const virtual = rowWindow?.connect({
+    isUsed: () => options.rowWindow() !== undefined,
+    entries: () => visibleRows.value,
     rows: () => rowIds.value,
     // A row that is dragged stays, also when the focus goes on from it.
     active: () => gesture.value?.taskId ?? tabTargetId.value ?? undefined,
@@ -910,22 +927,15 @@ export function useGanttController(options: GanttControllerOptions) {
   const usedWindow = computed(() => options.rowWindow() && virtual)
   const lateWindow = () => options.rowWindow() !== undefined && !virtual
 
-  /** Rows to render in order, and with a window the space of the others. */
-  const mountedRows = computed((): readonly GanttMountedRow[] => {
-    const entries = visibleRows.value
-    return (
-      usedWindow.value?.rows.value.map((row) =>
-        row.type === 'space'
-          ? { key: `space:${row.key}`, index: -1, size: row.size }
-          : {
-              key: `task:${row.key}`,
-              index: row.index,
-              entry: entries[row.index],
-            },
-      ) ??
-      entries.map((entry, index) => ({ key: `task:${entry.id}`, index, entry }))
-    )
-  })
+  const mountedRows = computed(
+    (): readonly GanttMountedRow[] =>
+      virtual?.mounted.value ??
+      visibleRows.value.map((entry, index) => ({
+        key: entry.id,
+        index,
+        entry,
+      })),
+  )
 
   /** Connectors whose line crosses a mounted row. */
   const mountedConnectors = computed(() => {
@@ -1034,7 +1044,7 @@ export function useGanttController(options: GanttControllerOptions) {
         visible.top = box.bottom
       }
     }
-    const rows = mountedRows.value.filter(({ entry }) => entry)
+    const rows = mountedRows.value
     const count = countFullyVisibleDataGridRows(
       rows.length,
       (index) => {
@@ -2066,6 +2076,7 @@ export function useGanttController(options: GanttControllerOptions) {
     hierarchy,
     visibleRows,
     mountedRows,
+    rowPlaces: computed(() => virtual?.places.value ?? mountedRows.value),
     usedWindow,
     lateWindow,
     hierarchyIndex,

@@ -5,13 +5,13 @@
     .ghost-themed-scope [data-ghost-gantt]
   ) {
     /* As high as its row, and as wide as the days of the range. */
-    & :where([data-part='bars'] > [data-part='lane']) {
+    & :where([data-part='lane']) {
       block-size: var(--_ghost-gantt-row);
       position: relative;
     }
 
     /* Its fill goes on to both ends of the timeline, under grid and links. */
-    & :where([data-part='bars'] > [data-part='lane'])::before {
+    & :where([data-part='lane'])::before {
       background-color: var(--_ghost-gantt-fill, transparent);
       border-block-end: var(--_ghost-gantt-line);
       content: '';

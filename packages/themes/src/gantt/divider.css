@@ -90,8 +90,7 @@
     /* Nothing to divide. While it has the focus it stays, or that would be lost. */
     &
       :where(
-        [data-part='treegrid']:has([data-part='empty'])
-          + [data-part='divider']:not(:focus)
+        [data-part='treegrid'][data-empty] + [data-part='divider']:not(:focus)
       ) {
       display: none;
     }

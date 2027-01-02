@@ -426,6 +426,14 @@ describe('GhostGantt rendering', () => {
     ).toBe('May 28 to June 2, 6 days')
   })
 
+  it('has data-empty on the treegrid only while there are no tasks', async () => {
+    const { tasks } = mountGantt()
+    expect(treegrid()?.hasAttribute('data-empty')).toBe(false)
+    tasks.value = []
+    await nextTick()
+    expect(treegrid()?.getAttribute('data-empty')).toBe('')
+  })
+
   it('makes the empty chart the Tab stop, described by the empty slot', () => {
     mountGantt({ tasks: [], empty: true })
     const grid = treegrid()
@@ -3316,6 +3324,56 @@ describe('GhostGantt row window', () => {
     ))
       expect(spacer.style.blockSize).toBe('0px')
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('puts rows and lanes in elements that assistive technology does not see', async () => {
+    mountGantt({
+      tasks: plan(40),
+      attrs: { rowWindow: useGhostGanttRowWindow() },
+    })
+    await nextTick()
+    for (const [holder, part] of [
+      ['treegrid', 'row'],
+      ['bars', 'lane'],
+    ] as const) {
+      const element = document.querySelector(`[data-part="${holder}"]`)
+      const items = element?.querySelectorAll(`[data-part="${part}"]`)
+      expect(items).toHaveLength(40)
+      const blocks = new Set<Element | null | undefined>()
+      for (const item of items ?? []) {
+        const wrapper = item.parentElement
+        expect(wrapper?.children).toHaveLength(1)
+        expect(wrapper?.attributes).toHaveLength(0)
+        blocks.add(wrapper?.parentElement)
+      }
+      expect(blocks.size).toBe(3)
+      for (const block of blocks) {
+        expect(block?.attributes).toHaveLength(0)
+        expect(block?.parentElement).toBe(element)
+      }
+    }
+  })
+
+  it('keeps the elements of the rows that stay when others are added before them', async () => {
+    const { tasks } = mountGantt({
+      tasks: plan(40),
+      attrs: { rowWindow: useGhostGanttRowWindow() },
+    })
+    await nextTick()
+    const element = row('Task 20')
+    const lanes = () => document.querySelectorAll('[data-part="lane"]')
+    const lane = lanes()[19]
+    tasks.value = [
+      ...plan(18),
+      { id: 'new', title: 'New task', schedule: span(1, 3) },
+      ...plan(40).slice(18),
+    ]
+    await nextTick()
+    expect(rows()).toHaveLength(41)
+    expect(row('New task').getAttribute('aria-rowindex')).toBe('20')
+    expect(row('Task 20')).toBe(element)
+    expect(element.getAttribute('aria-rowindex')).toBe('22')
+    expect(lanes()[20]).toBe(lane)
   })
 
   it('counts only the rows that are not collapsed', async () => {

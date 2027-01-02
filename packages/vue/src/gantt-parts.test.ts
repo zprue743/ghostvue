@@ -22,6 +22,7 @@ import {
   GhostGanttTimeline,
   GhostGanttView,
   useGhostGantt,
+  useGhostGanttRowWindow,
   type GanttTask,
   type UseGhostGanttReturn,
 } from './index'
@@ -289,6 +290,27 @@ describe('parts of GhostGantt', () => {
           [90, 30],
         ],
       )
+    })
+
+    it('of rows in a chart with a row window', async () => {
+      let chart: UseGhostGanttReturn | undefined
+      const Own = defineComponent(() => {
+        chart = useGhostGantt()
+        return () => null
+      })
+      const rowWindow = useGhostGanttRowWindow()
+      wrapper = mount(
+        () =>
+          h(GhostGanttRoot, { ...project, rowWindow }, () =>
+            arrange(undefined, [Own]),
+          ),
+        { attachTo: document.body },
+      )
+      await nextTick()
+      expect(chart?.mountedRows.value.at(-1)).toMatchObject({
+        top: 90,
+        height: 30,
+      })
     })
   })
 })

@@ -266,6 +266,50 @@ test('connectors cross rows whose tasks are not mounted, and meet their bars', a
   )
 })
 
+/*
+ * A row that comes or goes beside another one makes Chromium work out the styles of
+ * the whole chart again. Counting them is no help here: the chart is a size
+ * container, and a trace does not count what such a container restyles.
+ */
+test('rows and lanes come and go in elements that stay in the page @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openChart(page, playgroundUrl)
+  const wrappers = await page
+    .locator(view)
+    .evaluateHandle((element) => [
+      ...element.querySelectorAll(
+        '[data-part="treegrid"] > *, [data-part="bars"] > *',
+      ),
+    ])
+  const height = (await row(page, 'item-1').boundingBox())?.height ?? 0
+  for (const at of [1, 30, 4000]) {
+    await scrollTo(page, height * at)
+    await expect(row(page, `item-${String(at + 5)}`)).toBeInViewport()
+    const { same, beside } = await page
+      .locator(view)
+      .evaluate((element, before) => {
+        const now = element.querySelectorAll(
+          '[data-part="treegrid"] > *, [data-part="bars"] > *',
+        )
+        const items = element.querySelectorAll(
+          '[data-part="row"], [data-part="lane"]',
+        )
+        return {
+          same:
+            now.length === before.length &&
+            before.every((wrapper, index) => wrapper === now[index]),
+          beside: [...items].filter(
+            (item) => item.parentElement?.childElementCount !== 1,
+          ).length,
+        }
+      }, wrappers)
+    expect(same).toBe(true)
+    expect(beside).toBe(0)
+  }
+})
+
 test('focusTask reaches every row that is not collapsed @cross-browser', async ({
   page,
   playgroundUrl,

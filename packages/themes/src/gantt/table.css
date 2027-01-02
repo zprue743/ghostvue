@@ -38,7 +38,7 @@
       outline-offset: calc(var(--ghost-focus-ring-width) * -1);
     }
 
-    & :where([data-part='treegrid'] > [role='row']) {
+    & :where([data-part='treegrid'] [role='row'][data-part]) {
       /* What the cells, and the button that covers one, are filled with. */
       --_ghost-gantt-fill: var(--ghost-surface-bg);
 
@@ -65,7 +65,7 @@
     }
 
     /* All but Task move when the table scrolls sideways on its own. */
-    & :where([data-part='treegrid'] > [role='row'] > *) {
+    & :where([data-part='treegrid'] [role='row'][data-part] > *) {
       align-content: center;
       background-color: var(--_ghost-gantt-fill);
       box-sizing: border-box;
@@ -365,10 +365,7 @@
     }
 
     /* The text of an empty chart is as wide as the view, over both sides. */
-    &
-      :where(
-        [data-part='treegrid']:has(> [data-part='row'] > [data-part='empty'])
-      ) {
+    & :where([data-part='treegrid'][data-empty]) {
       overflow: visible;
 
       & > :where([data-part='header']) {
@@ -506,7 +503,7 @@
         position: relative;
       }
 
-      & :where([data-part='treegrid'] > [data-part='row']) {
+      & :where([data-part='treegrid'] [data-part='row']) {
         inset-block-start: var(--_ghost-gantt-window-shift);
       }
 

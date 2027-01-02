@@ -1,5 +1,4 @@
 import {
-  computed,
   inject,
   type ComputedRef,
   type FunctionalComponent,
@@ -13,8 +12,8 @@ import type { GanttRowEntry } from '@ghostvue/core/gantt'
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
 import type { GanttFeatureHooks } from './gantt-features'
-import type { GanttTaskId, GhostGanttProps } from './ghost-gantt'
-import type { GanttController } from './use-gantt-controller'
+import type { GhostGanttProps } from './ghost-gantt'
+import { perRow, type GanttController } from './use-gantt-controller'
 import type { GanttSplit } from './use-gantt-split'
 
 /** The props of the root with the defaults that it fills in. */
@@ -46,9 +45,7 @@ export interface GanttContext {
   /** Development only: reports once for each chart. */
   readonly warnOnce: (key: string, report: () => void) => void
   /** What a row and its lane have in common, by task. */
-  readonly rowAttrs: ComputedRef<
-    ReadonlyMap<GanttTaskId, Readonly<Record<string, unknown>>>
-  >
+  readonly rowAttrs: (entry: GanttRowEntry) => Readonly<Record<string, unknown>>
 }
 
 export const ganttContextKey: InjectionKey<GanttContext> = Symbol('ghost-gantt')
@@ -118,40 +115,20 @@ export function useGanttRowAttrs(
           },
     )
 
-  return computed(
-    () =>
-      new Map(
-        gantt.mountedRows.value.flatMap(({ entry }) =>
-          entry
-            ? [
-                [
-                  entry.id,
-                  {
-                    ...fromApp(entry),
-                    ...Object.assign(
-                      {},
-                      ...hooks.value.map((hook) => hook.rowAttrs?.(entry)),
-                    ),
-                    'data-level': entry.level,
-                    'data-kind':
-                      gantt.getBar(entry.task)?.kind ??
-                      entry.task.schedule.kind,
-                    'data-gantt-parent': flag(entry.hasChildren),
-                    'data-expanded': flag(gantt.isExpanded(entry)),
-                    'data-selected': flag(gantt.isSelected(entry.id)),
-                    'data-editable': flag(gantt.canEditDates(entry.task)),
-                    'data-gantt-pending': flag(
-                      gantt.requests.pendingIds.value.has(entry.id),
-                    ),
-                    'data-invalid': flag(
-                      gantt.getError(entry.id) !== undefined,
-                    ),
-                    'data-link-target': gantt.getLinkTarget(entry.id),
-                  },
-                ] as const,
-              ]
-            : [],
-        ),
-      ),
-  )
+  return perRow((entry) => ({
+    ...fromApp(entry),
+    ...(Object.assign(
+      {},
+      ...hooks.value.map((hook) => hook.rowAttrs?.(entry)),
+    ) as object),
+    'data-level': entry.level,
+    'data-kind': gantt.getBar(entry.task)?.kind ?? entry.task.schedule.kind,
+    'data-gantt-parent': flag(entry.hasChildren),
+    'data-expanded': flag(gantt.isExpanded(entry)),
+    'data-selected': flag(gantt.isSelected(entry.id)),
+    'data-editable': flag(gantt.canEditDates(entry.task)),
+    'data-gantt-pending': flag(gantt.requests.pendingIds.value.has(entry.id)),
+    'data-invalid': flag(gantt.getError(entry.id) !== undefined),
+    'data-link-target': gantt.getLinkTarget(entry.id),
+  }))
 }

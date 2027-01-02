@@ -212,7 +212,7 @@
       {
         "name": "data-virtual-spacer",
         "values": [],
-        "description": "With rowWindow: on the hidden blocks between the rows and between the lanes, which stand in for those that are not mounted. Do not size or space them."
+        "description": "With rowWindow: on the hidden elements in the place of rows and lanes that are not mounted. Mounted ones are in plain elements without attributes, so select them without `>`. Do not size or space any of these."
       }
     ]
   },

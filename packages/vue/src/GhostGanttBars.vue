@@ -6,6 +6,7 @@ import {
   PRESS_THROUGH,
   useGanttContext,
 } from './gantt-context'
+import { GanttRows } from './gantt-rows'
 import type { GanttTask, GhostGanttBarsSlots } from './ghost-gantt'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { GESTURE_STYLE } from './use-gantt-controller'
@@ -39,13 +40,10 @@ function gestureListeners(task: GanttTask): Record<string, unknown> {
 
 <template>
   <div data-part="bars">
-    <template
-      v-for="{ key, entry, size } in gantt.mountedRows.value"
-      :key="key"
-    >
+    <GanttRows v-slot="{ entry }">
       <div
         v-if="entry"
-        v-bind="rowAttrs.get(entry.id)"
+        v-bind="rowAttrs(entry)"
         :ref="gantt.laneRef(entry.id)"
         data-part="lane"
         :style="
@@ -169,7 +167,6 @@ function gestureListeners(task: GanttTask): Record<string, unknown> {
           </template>
         </template>
       </div>
-      <div v-else data-virtual-spacer :style="{ blockSize: `${size}px` }" />
-    </template>
+    </GanttRows>
   </div>
 </template>

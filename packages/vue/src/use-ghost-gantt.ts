@@ -50,9 +50,10 @@ export function useGhostGantt(): UseGhostGanttReturn {
   /* Read from the page, because CSS owns it. */
   const rowHeight = shallowRef(0)
   function measure(): void {
-    const row = gantt.treegridElement.value?.querySelector<HTMLElement>(
-      ':scope > [data-part="row"]',
-    )
+    const row =
+      gantt.treegridElement.value?.querySelector<HTMLElement>(
+        '[data-part="row"]',
+      )
     if (row) rowHeight.value = row.getBoundingClientRect().height
   }
   watch(
