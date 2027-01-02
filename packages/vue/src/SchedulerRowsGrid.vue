@@ -5,8 +5,16 @@ import type {
   SchedulerResourceId,
 } from '@ghostvue/core/scheduler'
 import type { ZonedDateTime } from '@internationalized/date'
-import { computed, useTemplateRef, type CSSProperties, type Slot } from 'vue'
+import {
+  computed,
+  nextTick,
+  useTemplateRef,
+  watch,
+  type CSSProperties,
+  type Slot,
+} from 'vue'
 
+import { leaveBehind, readMotion } from './chart-motion'
 import { useSchedulerContext } from './scheduler-context'
 import { clipToRange, instantMs } from './scheduler-model'
 import { dayBounds, inLanes, type LaneBand } from './scheduler-rows'
@@ -94,7 +102,7 @@ const shown = scheduler.addView({
   },
 })
 state.focusResource = focus.focusResource
-const view = useSchedulerView(scheduler, surface)
+const view = useSchedulerView(scheduler, surface, () => models.value)
 const { shaded, allDay } = view
 
 // ---- Places on the axis ------------------------------------------------------------------
@@ -162,6 +170,7 @@ const ticks = computed(() => {
   const toCells = (row: typeof top, isTop: boolean) =>
     row.map((tick) => ({
       key: String(tick.from),
+      unit: tick.unit,
       label: labelOf.value(tick, isTop, zoom),
       style: position(
         toMinutes(tick.from),
@@ -173,6 +182,20 @@ const ticks = computed(() => {
     bottom: toCells(joinHours(bottom, zoom), false),
   }
 })
+
+/* Units of time take each other's place at some zoom. */
+watch(
+  () => [ticks.value.top, ticks.value.bottom].map((row) => row[0]?.unit).join(),
+  () => {
+    const { value: dates } = header
+    const motion = surface.value && readMotion(surface.value)
+    if (!dates || !motion) return
+    const leave = leaveBehind([dates], motion.fade, true)
+    void nextTick(() => {
+      leave(content.value)
+    })
+  },
+)
 
 /* What is behind the rows. */
 const marks = computed<TimeMark[]>(() => {

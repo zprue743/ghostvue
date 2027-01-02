@@ -4,6 +4,9 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * The example of a month (docs/components/scheduler-spec.md, "Answered with
  * examples"): a calendar whose days show titles, and have them in their names

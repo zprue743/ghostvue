@@ -3,6 +3,9 @@ import type { Locator, Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * GhostScheduler with a row for each resource, in a browser
  * (docs/components/scheduler-spec.md#scheduler-0-12-rows). The page is
@@ -481,6 +484,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await open(page, playgroundUrl, { time: '2027-06-07T08:00' })
     /** From the headings to the start of an event. */
     const distance = async (id: string) => {
@@ -505,6 +509,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await open(page, playgroundUrl)
     const width = () =>
       grid(page)

@@ -8,6 +8,9 @@ import {
   expectQuietButtonDefers,
 } from '../support/recipe-buttons'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * Evidence for the opt-in scheduler recipe
  * (docs/components/scheduler-spec.md#scheduler-recipe-evidence). The fixture

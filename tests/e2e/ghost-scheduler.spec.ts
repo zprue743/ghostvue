@@ -8,6 +8,9 @@ import {
   playgroundTest as test,
 } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * GhostScheduler keyboard, focus, editor and announcement evidence
  * (docs/components/scheduler-spec.md, "Test plan", browser tests for the

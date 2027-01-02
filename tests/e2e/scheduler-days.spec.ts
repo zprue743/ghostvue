@@ -3,6 +3,9 @@ import type { Locator, Page } from '@playwright/test'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * Day columns of GhostScheduler in a browser
  * (docs/components/scheduler-spec.md#scheduler-additions-0-10-guardrails).

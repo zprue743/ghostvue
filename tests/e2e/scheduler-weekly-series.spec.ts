@@ -4,6 +4,9 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * The example for recurring appointments (docs/components/scheduler-spec.md,
  * "Answered with examples"), with the `canceled` outcome in a browser (trace 5

@@ -4,6 +4,9 @@ import { expectNoAxeViolations } from '../support/axe'
 import { waitForExamplePreview } from '../support/examples'
 import { expect, playgroundTest as test } from '../support/playground'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * The parts of GhostScheduler in a browser
  * (docs/components/scheduler-spec.md#scheduler-0-12-parts): an editor of the

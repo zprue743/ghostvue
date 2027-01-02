@@ -98,6 +98,17 @@
       box-sizing: border-box;
       max-block-size: 24rem;
       overflow-y: auto;
+
+      /* `chart-motion.ts` reads this: an item, then a row and what fades. */
+      @media screen and (prefers-reduced-motion: no-preference) {
+        animation: none var(--ghost-motion-duration-moderate)
+          var(--ghost-motion-easing-standard);
+        animation-duration:
+          var(--ghost-motion-duration-moderate),
+          var(--ghost-motion-fade-duration);
+        transition: none var(--ghost-motion-spring-snappy-duration)
+          var(--ghost-motion-spring-snappy);
+      }
     }
 
     &

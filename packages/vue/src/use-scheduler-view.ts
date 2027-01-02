@@ -26,6 +26,7 @@ import type {
 } from './ghost-scheduler'
 import { clipToRange } from './scheduler-model'
 import type { SchedulerContext } from './scheduler-context'
+import { useSchedulerMotion } from './use-scheduler-motion'
 
 /*
  * What the grid and the agenda of GhostScheduler have in common: the shaded
@@ -58,10 +59,14 @@ export interface SchedulerAllDayItem {
 export function useSchedulerView<TEvent extends SchedulerEvent>(
   context: SchedulerContext<TEvent>,
   surface: Readonly<Ref<HTMLElement | null>>,
+  /** In order, when the view has rows. */
+  rows?: () => readonly { readonly id: unknown }[],
 ) {
   const { props, messages, format, layout, isEditable, idOf, warnOnce } =
     context
   const attrs = useAttrs()
+
+  useSchedulerMotion(context, surface, rows)
 
   /* SSR-stable IDs from the event's position in `events`; no random values. */
   const idFor = (entry: SchedulerEntry<TEvent>, part: string) =>
