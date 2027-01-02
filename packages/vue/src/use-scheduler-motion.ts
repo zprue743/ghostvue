@@ -93,21 +93,20 @@ export function useSchedulerMotion<TEvent extends SchedulerEvent>(
           shifts.get(element.parentElement?.closest(MOVING)) ?? NOWHERE
         // A row that the view had not mounted comes with the one before it.
         let shift = isEvent ? around : last
-        if (old) {
+        // Under the pointer it stays, also while its row moves.
+        const isHeld = element.dataset['state'] === 'previewing'
+        if (isHeld) shift = NOWHERE
+        else if (old) {
           const [left, top] = startOf(old)
           shift = [isTimeKept ? 0 : left - box.left, top - box.top]
         }
         if (!isEvent) shifts.set(element, (last = shift))
-        if (
-          element.dataset['state'] === 'previewing' ||
-          !(isSeen(box) || (old && isSeen(old)))
-        )
-          continue
+        if (!isSeen(box) && !(old && isSeen(old))) continue
         const x = Math.round(shift[0] - around[0])
         const y = Math.round(shift[1] - around[1])
         // An item of the agenda is as high as its text.
         const sides =
-          old && isEvent && !isTimeKept && element.localName !== 'li'
+          old && isEvent && !isHeld && !isTimeKept && element.localName !== 'li'
             ? (['width', 'height'] as const).filter(
                 (side) => Math.abs(old[side] - box[side]) > 1,
               )
@@ -124,7 +123,11 @@ export function useSchedulerMotion<TEvent extends SchedulerEvent>(
                 ]),
               ),
             },
-            isEvent ? motion.item : motion.row,
+            {
+              // Its timing has to be that of the row.
+              ...(isEvent && !isHeld ? motion.item : motion.row),
+              composite: isHeld ? 'add' : 'replace',
+            },
           ),
         )
       }

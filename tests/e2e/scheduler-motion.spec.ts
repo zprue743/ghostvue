@@ -360,6 +360,45 @@ test.describe('Scheduler motion @component:GhostScheduler', () => {
     expect(await left).toBe('time-header')
   })
 
+  test('lanes make room under a drag, and the dragged event stays under the pointer', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    const [left = 0, top = 0, width = 0, height = 0] = await placeOf(
+      page,
+      'Tour',
+    )
+    const [, classTop = 0] = await placeOf(page, 'Class')
+    const roomB = await rowTop(page, 'Room B')
+    const x = left + width / 2
+    const y = top + height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 20, y, { steps: 2 })
+    // To the time and the row of Class, which gets another lane there.
+    await page.evaluate(() => {
+      const pause = () => {
+        for (const animation of document.getAnimations()) animation.pause()
+        requestAnimationFrame(pause)
+      }
+      pause()
+    })
+    const held = { x: x - 120, y: classTop + height / 2 }
+    await page.mouse.move(held.x, held.y)
+    await expect.poll(() => isMoving(page)).toBe(true)
+    await seek(page, 0)
+    expect(Math.abs((await rowTop(page, 'Room B')) - roomB)).toBeLessThan(2)
+    for (const share of [0, 0.5, 1]) {
+      await seek(page, share)
+      const [, now = NaN] = await placeOf(page, 'Tour')
+      expect(Math.abs(now + height / 2 - held.y), String(share)).toBeLessThan(2)
+    }
+    expect(await rowTop(page, 'Room B')).toBeGreaterThan(roomB + 20)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+  })
+
   test('a drop that is refused glides back from under the pointer', async ({
     page,
     playgroundUrl,
