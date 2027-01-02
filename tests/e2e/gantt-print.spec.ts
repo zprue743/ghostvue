@@ -68,6 +68,15 @@ function printedPages(page: Page): Locator {
   return page.locator('body > .gantt-print-pages > .gantt-print-page')
 }
 
+/** A bar is a share of the plot, which a browser rounds to 1/60 or 1/64 of a pixel. */
+async function expectWidth(bar: Locator, pixels: number): Promise<void> {
+  await expect
+    .poll(() =>
+      bar.evaluate((element) => parseFloat(getComputedStyle(element).width)),
+    )
+    .toBeCloseTo(pixels, 1)
+}
+
 function row(chart: Locator, title: string): Locator {
   return chart.locator('[data-part="row"]').filter({
     has: chart.page().getByRole('rowheader', { name: title, exact: true }),
@@ -426,13 +435,13 @@ test.describe('Gantt print @component:GhostGantt', () => {
       if (sheetOne) {
         await expect(buildBar).toHaveAttribute('data-clipped-finish', '')
         await expect(buildBar).not.toHaveAttribute('data-clipped-start', '')
-        await expect(buildBar).toHaveCSS('width', '48px')
+        await expectWidth(buildBar, 48)
         await expect(ganttBar(chart, 'Review')).toHaveCount(0)
         await expect(ganttBar(chart, 'Design')).toHaveCount(1)
       } else {
         await expect(buildBar).toHaveAttribute('data-clipped-start', '')
         await expect(buildBar).not.toHaveAttribute('data-clipped-finish', '')
-        await expect(buildBar).toHaveCSS('width', '66px')
+        await expectWidth(buildBar, 66)
         await expect(ganttBar(chart, 'Design')).toHaveCount(0)
         await expect(ganttBar(chart, 'Review')).toHaveCount(1)
       }
