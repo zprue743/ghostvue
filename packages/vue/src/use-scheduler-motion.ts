@@ -1,7 +1,7 @@
 import type { SchedulerEvent } from '@ghostvue/core/scheduler'
 import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 
-import { leaveBehind, readMotion } from './chart-motion'
+import { fadeIn, leaveBehind, readMotion } from './chart-motion'
 import type { SchedulerContext } from './scheduler-context'
 
 /*
@@ -136,16 +136,15 @@ export function useSchedulerMotion<TEvent extends SchedulerEvent>(
     const motion = readMotion(view)
     const parent = view.parentElement
     if (!motion || !parent) return
-    const leave = leaveBehind(
+    const findParts = () =>
       ([...parent.children] as HTMLElement[]).filter(
-        (element) =>
-          element === view ||
-          /^(?:head|all-day-list)$/.test(element.dataset['part'] ?? ''),
-      ),
-      motion.fade,
-      isCopied,
-    )
+        ({ dataset, inert }) =>
+          !inert &&
+          /^(?:timeline|agenda|head|all-day-list)$/.test(dataset['part'] ?? ''),
+      )
+    const leave = leaveBehind(findParts(), motion.fade, isCopied)
     return () => {
+      fadeIn(findParts(), motion.fade)
       leave(parent)
     }
   }

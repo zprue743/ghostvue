@@ -14,7 +14,7 @@ import {
   type Slot,
 } from 'vue'
 
-import { leaveBehind, readMotion } from './chart-motion'
+import { fadeIn, leaveBehind, readMotion } from './chart-motion'
 import { useSchedulerContext } from './scheduler-context'
 import { clipToRange, instantMs } from './scheduler-model'
 import { dayBounds, inLanes, type LaneBand } from './scheduler-rows'
@@ -192,6 +192,7 @@ watch(
     if (!dates || !motion) return
     const leave = leaveBehind([dates], motion.fade, true)
     void nextTick(() => {
+      fadeIn([dates], motion.fade)
       leave(content.value)
     })
   },

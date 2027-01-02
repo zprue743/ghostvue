@@ -14,7 +14,8 @@ export interface ChartMotion {
   readonly fade: number
 }
 
-const toMs = (seconds = '') => parseFloat(seconds) * 1000 || 0
+/** What CSS says in seconds, and 0 for what it does not say, as in jsdom. */
+export const toMs = (seconds = '') => parseFloat(seconds) * 1000 || 0
 
 /**
  * How the recipe wants a chart to move. It writes it down as the transition and the
@@ -35,40 +36,62 @@ export function readMotion(element: HTMLElement): ChartMotion | undefined {
     : undefined
 }
 
+/** Fades in what is new. Without a duration it is there at once. */
+export function fadeIn(elements: Iterable<Element>, duration: number): void {
+  if (duration)
+    for (const element of elements)
+      element.animate([{ opacity: 0 }, {}], duration)
+}
+
 /**
  * Takes note of where elements are on the screen. Once they are out of the page, the
- * function that comes back draws them there again and fades them out. With `isCopied`
- * it does that with copies, for elements that stay and get another content.
+ * function that comes back draws them there again, under what is new, and fades them
+ * out. With `isCopied` it does that with copies, for elements that stay and get another
+ * content. `keep` names a custom property that their parent gets another value for.
+ * Without a duration it does nothing.
  */
 export function leaveBehind(
   elements: readonly HTMLElement[],
   duration: number,
   isCopied = false,
+  keep = '--_',
 ): (parent: Element | null | undefined) => void {
-  const old = elements.map((element) => ({
-    element: isCopied ? (element.cloneNode(true) as HTMLElement) : element,
-    box: element.getBoundingClientRect(),
-    top: element.scrollTop,
-    left: element.scrollLeft,
-  }))
+  const old = elements.map((element) => {
+    const style = getComputedStyle(element)
+    const box = element.getBoundingClientRect()
+    return {
+      element: isCopied ? (element.cloneNode(true) as HTMLElement) : element,
+      box,
+      top: element.scrollTop,
+      left: element.scrollLeft,
+      // One that still fades in goes on from there.
+      opacity: style.opacity,
+      css: `;${keep}:${style.getPropertyValue(keep)};position:absolute;inset:0 auto auto 0;margin:0;box-sizing:border-box;width:${String(box.width)}px;height:${String(box.height)}px;max-height:none`,
+    }
+  })
   return (parent) => {
-    for (const { element, box, top, left } of old) {
-      if (!parent?.isConnected || element.isConnected) continue
+    if (!duration || !parent?.isConnected) return
+    const gone = old.filter(({ element }) => !element.isConnected)
+    for (const { element, css } of gone) {
       for (const named of [element, ...element.querySelectorAll('[id]')])
         named.removeAttribute('id')
+      // Also hides it from assistive technology.
       element.inert = true
-      element.setAttribute('aria-hidden', 'true')
       element.setAttribute('data-ghost-leaving', '')
-      element.style.cssText += `;position:absolute;inset:0 auto auto 0;margin:0;box-sizing:border-box;width:${String(box.width)}px;height:${String(box.height)}px;max-height:none`
-      parent.append(element)
-      const now = element.getBoundingClientRect()
-      element.style.translate = `${String(box.left - now.left)}px ${String(box.top - now.top)}px`
-      element.scrollTo(left, top)
+      element.style.cssText += css
+      parent.prepend(element)
+    }
+    // They all have the same one, so the page is laid out once.
+    const origin = gone[0]?.element.getBoundingClientRect()
+    for (const { element, box, top, left, opacity } of gone) {
+      if (origin)
+        element.style.translate = `${String(box.x - origin.x)}px ${String(box.y - origin.y)}px`
+      if (top || left) element.scrollTo(left, top)
       const remove = () => {
         element.remove()
       }
       element
-        .animate({ opacity: [1, 0] }, duration)
+        .animate([{ opacity }, { opacity: 0 }], duration)
         .finished.then(remove, remove)
     }
   }

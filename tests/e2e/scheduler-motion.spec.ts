@@ -219,7 +219,6 @@ test.describe('Scheduler motion @component:GhostScheduler', () => {
     const leaving = page.locator('[data-ghost-leaving]')
     await expect(leaving).toHaveCount(2)
     await expect(leaving.first()).toHaveAttribute('inert')
-    await expect(leaving.first()).toHaveAttribute('aria-hidden', 'true')
 
     await seek(page, 0.5)
     const half = await rowTop(page, 'Van')
@@ -316,15 +315,49 @@ test.describe('Scheduler motion @component:GhostScheduler', () => {
     })
   }
 
+  test('another change on the way goes on from what is on the screen', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    const old = page.locator('[data-part="timeline"][data-ghost-leaving]')
+    const opacities = () =>
+      page
+        .locator('[data-part="timeline"]')
+        .evaluateAll((all) =>
+          all.map((element) => Number(getComputedStyle(element).opacity)),
+        )
+    await change(page, { dates: ['2027-06-14', '2027-06-21'] })
+    await seek(page, 0.25)
+    const [first = NaN, current = NaN] = await opacities()
+    expect(first).toBeCloseTo(0.75, 1)
+    expect(current).toBeCloseTo(0.25, 1)
+    await change(page, { dates: ['2027-06-21', '2027-06-28'] })
+    // The view that came in goes out again, and no copy gets a copy.
+    await expect(old).toHaveCount(2)
+    const next = await opacities()
+    expect(next.at(-1)).toBe(0)
+    expect(Math.max(...next)).toBeLessThanOrEqual(1)
+    expect(next.some((value) => Math.abs(value - current) < 0.01)).toBe(true)
+  })
+
   test('dates at the top cross-fade where a zoom changes their units', async ({
     page,
     playgroundUrl,
   }) => {
     await open(page, playgroundUrl, { zoom: 960 })
-    await change(page, { press: '80 pixels' })
-    await expect(
-      page.locator('[data-part="time-header"][data-ghost-leaving]'),
-    ).toHaveCount(1)
+    // A zoom takes some frames, and the old dates are there for a few only.
+    const left = page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          new MutationObserver(() => {
+            const old = document.querySelector('[data-ghost-leaving]')
+            if (old) resolve(old.getAttribute('data-part'))
+          }).observe(document, { childList: true, subtree: true })
+        }),
+    )
+    await page.getByRole('button', { name: '80 pixels' }).click()
+    expect(await left).toBe('time-header')
   })
 
   test('a drop that is refused glides back from under the pointer', async ({
@@ -340,8 +373,9 @@ test.describe('Scheduler motion @component:GhostScheduler', () => {
     await page.mouse.down()
     await page.mouse.move(left + 20, top + 60, { steps: 4 })
     await page.mouse.move(left + 20, top + 120, { steps: 4 })
-    const dragged = await placeOf(page, 'workshop')
-    expect(dragged[1]).toBeGreaterThan(top + 50)
+    await expect
+      .poll(async () => (await placeOf(page, 'workshop'))[1])
+      .toBeGreaterThan(top + 50)
     // Under the pointer it is at its place in the same frame.
     expect(
       await workshop.evaluate((element) => element.getAnimations().length),
