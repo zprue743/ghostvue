@@ -30,22 +30,22 @@ export interface TimelineSurface {
   /** Width of what covers the inline start, such as a sticky table. */
   inset?: () => number
   /**
-   * The element that is as wide as the range. There can be the same free space at
-   * both of its ends. Without it the range is all that scrolls.
+   * Pixels from the start of the range to `edge`, a `clientX`. There can be the same
+   * free space at both ends of it. Without this the range is all that scrolls.
    */
-  plot?: () => HTMLElement | null
-  /** Whether CSS sets the width of `plot`, which then says how wide a day is. */
-  hasCssWidth?: () => boolean
-  /** What `inset` is read from. */
-  cover?: () => HTMLElement | null
+  scrollAt?: (edge: number, isRtl: boolean) => number
+  /** How wide a day is while CSS says so, if that is not what `zoom` says. */
+  readZoom?: () => number | undefined
+  /** Elements whose size says something of this. */
+  sizes?: (() => HTMLElement | null)[]
   /** Units of the header while they do not follow from the zoom. */
   units?: () => TimelineHeaderUnits | undefined
-  /** Called before the page prints. Everything is drawn from then on. */
-  onPrint?: () => void
+  /** Whether to draw the whole range, for example to print it. */
+  drawsAll?: () => boolean
 }
 
 /** The scroller as it is now. */
-interface View {
+export interface TimelineView {
   readonly element: HTMLElement
   readonly rtl: boolean
   /** `clientX` of the inline start of the visible part. */
@@ -99,10 +99,9 @@ export interface TimelineAxis<TDate> {
   readonly timeline: ChartTimeline<TDate>
   /** Days of the range to draw: those in view, with a screen on each side. */
   readonly drawn: Readonly<Ref<{ readonly from: number; readonly to: number }>>
-  /** Whether the chart has been laid out. Never on the server. */
-  readonly isMeasured: () => boolean
-  /** Keeps a position where it is on the screen, or the middle when it is not in view. */
-  readonly anchorAt: (position?: number) => TimelineAnchor | undefined
+  /** In days. Nothing until the chart has been laid out, so never on the server. */
+  readonly measured: Readonly<Ref<{ from: number; span: number } | undefined>>
+  readonly look: () => TimelineView | undefined
   /** Zooms, also past the limits, and asks nobody. */
   readonly move: (
     zoom: number,
@@ -145,7 +144,7 @@ export function useTimelineAxis<TDate>(
   /** `scrolled` still has to wait for the new width of the content. */
   let isPending = false
 
-  function look(): View | undefined {
+  function look(): TimelineView | undefined {
     const element = getScroller()
     if (!element) return
     const inset = surface.inset?.() ?? 0
@@ -156,8 +155,7 @@ export function useTimelineAxis<TDate>(
     const left = element.getBoundingClientRect().left + element.clientLeft
     const edge = rtl ? left + width : left + inset
     const scrollLeft = rtl ? -element.scrollLeft : element.scrollLeft
-    const box = surface.plot?.()?.getBoundingClientRect()
-    const now = box ? (rtl ? box.right - edge : edge - box.left) : scrollLeft
+    const now = surface.scrollAt?.(edge, rtl) ?? scrollLeft
     if (!isPending && Math.abs(now - scrolled) >= 1) scrolled = now
     return {
       element,
@@ -169,28 +167,26 @@ export function useTimelineAxis<TDate>(
     }
   }
 
-  function measure(view: View): void {
-    const from = view.scroll / zoom.value
-    const span = view.width / zoom.value
+  function measure({ width }: TimelineView): void {
+    const from = scrolled / zoom.value
+    const span = width / zoom.value
     const last = measured.value
     if (last?.from !== from || last.span !== span) {
       measured.value = { from, span }
     }
   }
   function refresh(): void {
-    if (surface.hasCssWidth?.()) {
-      const { width = 0 } = surface.plot?.()?.getBoundingClientRect() ?? {}
-      const next = width / getTimeline().length
-      // Less is a rounding error of the browser.
-      if (next > 0 && Math.abs(next - zoom.value) > 0.01) {
-        zoom.value = goal = next
-      }
-    }
+    const own = surface.readZoom?.()
+    if (own) zoom.value = goal = own
     const view = look()
     if (view) measure(view)
   }
 
-  const clampScroll = (scroll: number, zoom: number, { width, space }: View) =>
+  const clampScroll = (
+    scroll: number,
+    zoom: number,
+    { width, space }: TimelineView,
+  ) =>
     Math.max(
       -space,
       Math.min(
@@ -202,16 +198,16 @@ export function useTimelineAxis<TDate>(
     )
 
   /** The width changes with the next render, and only then the scroll position can. */
-  function show(view: View, nextZoom: number, scroll: number): void {
+  function show(view: TimelineView, nextZoom: number, scroll: number): void {
     zoom.value = nextZoom
     scrolled = clampScroll(scroll, nextZoom, view)
-    measure({ ...view, scroll: scrolled })
+    measure(view)
     if (isPending) return
     isPending = true
     void nextTick(() => {
       isPending = false
-      const { element, rtl, space } = view
-      const to = (scrolled + space) * (rtl ? -1 : 1)
+      const { element } = view
+      const to = (scrolled + view.space) * (view.rtl ? -1 : 1)
       element.scrollLeft = to
       // Safari cuts off the fraction, which is up to a pixel.
       if (Math.abs(element.scrollLeft - to) > 0.5) {
@@ -264,11 +260,6 @@ export function useTimelineAxis<TDate>(
     frame = requestAnimationFrame(step)
   }
 
-  const middleOf = (view: View): TimelineAnchor => ({
-    position: (view.scroll + view.width / 2) / zoom.value,
-    x: view.width / 2,
-  })
-
   function move(
     target: number,
     anchor: TimelineAnchor | undefined,
@@ -281,17 +272,13 @@ export function useTimelineAxis<TDate>(
       zoom.value = target
       return
     }
-    const { position, x } = anchor ?? middleOf(view)
+    // Otherwise around the middle.
+    const x = anchor ? anchor.x : view.width / 2
+    const position = anchor?.position ?? (view.scroll + x) / zoom.value
     const end = clampScroll(position * target - x, target, view)
     const spring = isGliding ? readSpring(view.element) : undefined
-    if (!spring) {
-      show(view, target, end)
-      return
-    }
-    // An anchor from before another range is not where the surface is now.
-    const start = clampScroll(position * zoom.value - x, zoom.value, view)
-    if (Math.abs(start - view.scroll) >= 1) show(view, zoom.value, start)
-    glide(target, start, end, spring)
+    if (spring) glide(target, view.scroll, end, spring)
+    else show(view, target, end)
   }
 
   /** How to get to a zoom that comes in this tick. */
@@ -301,11 +288,9 @@ export function useTimelineAxis<TDate>(
     asked = next
     // A value that comes later is not the answer to this. The render that brings
     // the answer may not be planned yet, so this waits for the one after.
-    void nextTick()
-      .then(() => nextTick())
-      .then(() => {
-        if (asked === next) asked = undefined
-      })
+    void nextTick(nextTick).then(() => {
+      if (asked === next) asked = undefined
+    })
   }
 
   function request(
@@ -314,14 +299,10 @@ export function useTimelineAxis<TDate>(
     isGliding: boolean,
   ): void {
     const target = clampZoom(zoom)
-    if (target === goal || getProp() === undefined) {
-      const isNew = target !== goal
-      move(target, anchor, isGliding)
-      if (isNew) options.onZoomChange?.(target)
-      return
-    }
-    ask({ anchor, isGliding })
-    options.onZoomChange?.(target)
+    const isNew = target !== goal
+    if (isNew && getProp() !== undefined) ask({ anchor, isGliding })
+    else move(target, anchor, isGliding)
+    if (isNew) options.onZoomChange?.(target)
   }
 
   watch(getProp, (next, previous) => {
@@ -330,34 +311,26 @@ export function useTimelineAxis<TDate>(
     move(
       next,
       asked?.anchor,
-      asked?.isGliding ?? (previous !== undefined || !!surface.hasCssWidth),
+      asked?.isGliding ?? (previous !== undefined || !!surface.readZoom),
     )
   })
 
-  const isPrinting = shallowRef(false)
-  const onPrint = ({ type }: Event) => {
-    isPrinting.value = type === 'beforeprint'
-    surface.onPrint?.()
-  }
   watch(
-    [getScroller, () => surface.plot?.(), () => surface.cover?.()],
-    ([element, ...others], _previous, onCleanup) => {
+    [getScroller, ...(surface.sizes ?? [])],
+    (elements, _previous, onCleanup) => {
+      const [element] = elements
       if (!element) return
       refresh()
       element.addEventListener('scroll', refresh, { passive: true })
-      window.addEventListener('beforeprint', onPrint)
-      window.addEventListener('afterprint', onPrint)
       const observer =
         typeof ResizeObserver === 'function'
           ? new ResizeObserver(refresh)
           : undefined
-      for (const entry of [element, ...others]) {
+      for (const entry of elements) {
         if (entry) observer?.observe(entry)
       }
       onCleanup(() => {
         element.removeEventListener('scroll', refresh)
-        window.removeEventListener('beforeprint', onPrint)
-        window.removeEventListener('afterprint', onPrint)
         observer?.disconnect()
       })
     },
@@ -371,20 +344,23 @@ export function useTimelineAxis<TDate>(
   onScopeDispose(() => stopGlide?.())
 
   /** Pixels from the inline start of the visible part to a point of the screen. */
-  const offsetIn = (view: View, clientX: number) =>
+  const offsetIn = (view: TimelineView, clientX: number) =>
     view.rtl ? view.edge - clientX : clientX - view.edge
-  /** The same, for a pointer that may be over the table. */
-  const placeIn = (view: View, clientX: number) =>
-    Math.max(0, Math.min(view.width, offsetIn(view, clientX)))
+  /** Brings what is at `fromX` to `toX`. The pointer may be over the table. */
+  function drag(view: TimelineView, fromX: number, toX = fromX) {
+    const place = (clientX: number) =>
+      Math.max(0, Math.min(view.width, offsetIn(view, clientX)))
+    return {
+      position: (view.scroll + place(fromX)) / zoom.value,
+      x: place(toX),
+    }
+  }
 
   useTimelineGestures(
     () => (toValue(options.zoomable) === false ? undefined : getScroller()),
     (factor, fromX, toX) => {
       const view = look()
-      if (!view) return
-      const position = (view.scroll + placeIn(view, fromX)) / zoom.value
-      const anchor = { position, x: placeIn(view, toX) }
-      request(zoom.value * factor, anchor, false)
+      if (view) request(zoom.value * factor, drag(view, fromX, toX), false)
     },
   )
 
@@ -408,7 +384,7 @@ export function useTimelineAxis<TDate>(
 
   /** Changes only with each half screen, so that scrolling renders little. */
   const drawn = computed<{ from: number; to: number }>((last) => {
-    if (isPrinting.value) return { from: 0, to: getTimeline().length }
+    if (surface.drawsAll?.()) return { from: 0, to: getTimeline().length }
     if (!measured.value) return visible.value
     const { from, span } = measured.value
     const half = span / 2
@@ -426,12 +402,8 @@ export function useTimelineAxis<TDate>(
     // The same target again would only start the glide over.
     if (clampZoom(target) === goal) return
     const view = look()
-    if (!view || clientX === undefined) {
-      request(target, undefined, true)
-      return
-    }
-    const x = placeIn(view, clientX)
-    request(target, { position: (view.scroll + x) / zoom.value, x }, true)
+    const isPlaced = view && clientX !== undefined
+    request(target, isPlaced ? drag(view, clientX) : undefined, true)
   }
   const zoomBy: ChartTimeline<TDate>['zoomBy'] = (factor, options) => {
     zoomTo(goal * factor, options)
@@ -497,13 +469,8 @@ export function useTimelineAxis<TDate>(
     timeline,
     drawn,
     move,
-    isMeasured: () => measured.value !== undefined,
-    anchorAt(position = NaN) {
-      const view = look()
-      if (!view) return
-      const x = position * zoom.value - view.scroll
-      return x >= 0 && x <= view.width ? { position, x } : middleOf(view)
-    },
+    measured,
+    look,
   }
 }
 

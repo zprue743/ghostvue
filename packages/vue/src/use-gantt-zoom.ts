@@ -4,7 +4,14 @@ import {
   type CalendarDate,
   type TimelineTick,
 } from '@ghostvue/core/timeline'
-import { computed, nextTick, shallowRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  watch,
+} from 'vue'
 
 import type { GanttBarLayout } from './gantt-model'
 import type {
@@ -12,7 +19,7 @@ import type {
   GanttMessages,
   GanttTimeScale,
 } from './ghost-gantt'
-import { useTimelineAxis } from './use-ghost-timeline'
+import { useTimelineAxis, type TimelineAnchor } from './use-ghost-timeline'
 import {
   timelineUnitsAt,
   type TimelineHeaderUnits,
@@ -101,6 +108,19 @@ export function useGanttZoom(options: GanttZoomOptions) {
 
   /** Parts that draw at once, because a browser prints before Vue renders. */
   const printed = new Set<() => void>()
+  const isPrinting = shallowRef(false)
+  function onPrint({ type }: Event): void {
+    isPrinting.value = type === 'beforeprint'
+    for (const draw of printed) draw()
+  }
+  onMounted(() => {
+    window.addEventListener('beforeprint', onPrint)
+    window.addEventListener('afterprint', onPrint)
+  })
+  onBeforeUnmount(() => {
+    window.removeEventListener('beforeprint', onPrint)
+    window.removeEventListener('afterprint', onPrint)
+  })
 
   const axis = useTimelineAxis(
     {
@@ -124,21 +144,39 @@ export function useGanttZoom(options: GanttZoomOptions) {
     },
     {
       inset: options.getInset,
-      cover: options.table,
-      plot: options.plot,
-      hasCssWidth: () => !hasNumber(),
+      sizes: [options.plot, options.table],
+      scrollAt(edge, isRtl) {
+        const { left = edge, right = edge } =
+          options.plot()?.getBoundingClientRect() ?? {}
+        return isRtl ? right - edge : edge - left
+      },
+      readZoom(): number | undefined {
+        const { width = 0 } = options.plot()?.getBoundingClientRect() ?? {}
+        const next = width / timeline.value.length
+        // Less is a rounding error of the browser.
+        const isNew = next > 0 && Math.abs(next - zoom.value) > 0.01
+        return isNew && !hasNumber() ? next : undefined
+      },
       units: (): TimelineHeaderUnits => {
         const own = SCALE_ZOOM[options.timeScale()]
         // On the way from a few pixels to many, there would be too many days.
         const back = hasNumber() ? Math.min(own, zoom.value) : own
         return timelineUnitsAt(isSet.value ? zoom.value : back, false)
       },
-      onPrint: () => {
-        for (const draw of printed) draw()
-      },
+      drawsAll: () => isPrinting.value,
     },
   )
   const { zoom, headers, zoomIn, zoomOut, fit } = axis.timeline
+
+  /** Keeps a day where it is on the screen, or the middle when it is not in view. */
+  function anchorAt(position = NaN): TimelineAnchor | undefined {
+    const view = axis.look()
+    if (!view) return
+    const { scroll, width } = view
+    const place = position * zoom.value - scroll
+    const x = place >= 0 && place <= width ? place : width / 2
+    return { position: (scroll + x) / zoom.value, x }
+  }
 
   // ---- Back to the width of CSS -------------------------------------------------
 
@@ -174,7 +212,7 @@ export function useGanttZoom(options: GanttZoomOptions) {
       if (hasNewZoom && now.zoom !== undefined) {
         keepNumber()
       } else if (hasNewZoom || now.scale !== scale) {
-        const anchor = axis.anchorAt(options.getPlace(range))
+        const anchor = anchorAt(options.getPlace(range))
         isSet.value = false
         cssWidth.value = anchor && 0
         void nextTick(() => {
@@ -185,7 +223,10 @@ export function useGanttZoom(options: GanttZoomOptions) {
           if (width) {
             const position =
               anchor.position - now.range.start.compare(range.start)
-            axis.move(width, { ...anchor, position }, true)
+            const place = { ...anchor, position }
+            // Another range may have moved it already.
+            axis.move(zoom.value, place, false)
+            axis.move(width, place, true)
           }
           if (!width || width === zoom.value) cssWidth.value = undefined
         })
@@ -295,7 +336,7 @@ export function useGanttZoom(options: GanttZoomOptions) {
     width: computed(() => (hasNumber() ? zoom.value : undefined)),
     canDrag: computed(
       () =>
-        (hasNumber() || axis.isMeasured()
+        (hasNumber() || axis.measured.value
           ? zoom.value
           : SCALE_ZOOM[options.timeScale()]) >= MIN_DRAG_WIDTH,
     ),

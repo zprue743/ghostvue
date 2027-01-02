@@ -295,28 +295,29 @@ describe('useTimelineAxis', () => {
     vi.spyOn(plot, 'getBoundingClientRect').mockImplementation(
       () => new DOMRect(50 - scroller.scrollLeft, 0, 3650, 100),
     )
-    let hasCssWidth = true
+    let ownZoom: number | undefined = 10
     const wrapper = mount(
       defineComponent(() => {
         axis = useTimelineAxis(
           { timeline: year, scroller, defaultZoom: 36 },
-          { plot: () => plot, hasCssWidth: () => hasCssWidth },
+          {
+            scrollAt: (edge) => edge - plot.getBoundingClientRect().left,
+            readZoom: () => ownZoom,
+          },
         )
         return () => null
       }),
     )
     await nextTick()
-    const { timeline, anchorAt, move, isMeasured } = axis
-    expect(isMeasured()).toBe(true)
+    const { timeline, look, measured, move } = axis
+    expect(measured.value).toEqual({ from: -5, span: 70 })
     expect(timeline.zoom.value).toBe(10)
     // The free space is not a part of the range.
     expect(timeline.visible.value).toEqual({ from: 0, to: 65 })
     expect(timeline.dateAtPoint(50).toString()).toBe('2027-01-01')
-    expect(anchorAt(20)).toEqual({ position: 20, x: 250 })
-    // Not in view, so the middle.
-    expect(anchorAt(200)).toEqual({ position: 30, x: 350 })
+    expect(look()).toMatchObject({ scroll: -50, space: 50, width: WIDTH })
 
-    hasCssWidth = false
+    ownZoom = undefined
     move(0.1, { position: 30, x: 350 }, false)
     // Past the limits too, and never past the free space.
     expect(timeline.zoom.value).toBe(0.1)
