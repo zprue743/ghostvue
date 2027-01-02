@@ -15,6 +15,7 @@ import type {
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useSchedulerContext } from './scheduler-context'
 import type { SchedulerDayColumns } from './scheduler-days'
+import { DRAG_STYLE } from './scheduler-gesture'
 import {
   dayStartMarks,
   hourMarks,
@@ -95,19 +96,6 @@ watch(
   },
   { flush: 'sync' },
 )
-
-/*
- * Behavioral inline styles of an event body with a drag target (spec
- * "Touch", "Rendering and customization"): scrolling stays available before
- * activation, and a long press selects no text and opens no callout. Not
- * theming hooks.
- */
-const DRAG_STYLE: Readonly<Record<string, string>> = {
-  'touch-action': 'pan-x pan-y',
-  'user-select': 'none',
-  '-webkit-user-select': 'none',
-  '-webkit-touch-callout': 'none',
-}
 
 // ---- Axis -----------------------------------------------------------------------------
 
@@ -326,7 +314,7 @@ const rowAttrs = (entry: SchedulerEntry<TEvent>) => ({
   ...view.consumerAttrs(entry),
   ...view.stateAttrs(entry, grid.overlapsOf(entry)),
   'data-state': drag.previewOf(entry.id) ? 'previewing' : undefined,
-  'data-resizable': flag(drag.hasEndEdge(entry)),
+  'data-resizable': flag(drag.hasEdge(entry, 'end')),
   'data-gesture': drag.previewGesture(entry.id),
 })
 
@@ -367,7 +355,7 @@ const drawListeners = computed(() =>
 /* The span being drawn (spec "Drawing a new event"). */
 const draftBand = computed(() => {
   const interval = draw.interval.value
-  const [style] = bandsOf(interval && { ...interval, ...draw.context.value })
+  const [style] = bandsOf(interval)
   if (!interval || !style) return undefined
   return {
     style,
@@ -595,6 +583,15 @@ const resourceStyle = computed(() =>
               }}</slot>
             </div>
             <div data-part="event-details">
+              <!-- Here the event itself is at its place, so this is in it. A
+                   release announces it. -->
+              <strong
+                v-if="drag.previewOf(entry.id)?.refusal"
+                aria-hidden="true"
+                data-part="drop-place"
+                data-refused
+                >{{ drag.previewOf(entry.id)?.refusal }}</strong
+              >
               <div
                 role="gridcell"
                 data-part="time"
@@ -685,7 +682,7 @@ const resourceStyle = computed(() =>
                path is the editor's Duration field (spec "Changing the
                length"), so the edge is not focusable and not exposed. -->
           <div
-            v-if="later.length === 0 && drag.hasEndEdge(entry)"
+            v-if="later.length === 0 && drag.hasEdge(entry, 'end')"
             aria-hidden="true"
             data-part="end-edge"
           />
@@ -705,7 +702,7 @@ const resourceStyle = computed(() =>
             <div data-part="title">{{ entry.event.title }}</div>
           </div>
           <div
-            v-if="index === later.length - 1 && drag.hasEndEdge(entry)"
+            v-if="index === later.length - 1 && drag.hasEdge(entry, 'end')"
             data-part="end-edge"
           />
         </div>

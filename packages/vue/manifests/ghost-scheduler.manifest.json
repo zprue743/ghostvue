@@ -35,6 +35,13 @@
       "deprecated": false
     },
     {
+      "name": "checkReschedule",
+      "type": "((request: SchedulerRequest, event: TEvent) => string | undefined)",
+      "required": false,
+      "description": "Refuses a change before it is requested: return a sentence for people, such\nas \"Tom is away on Monday.\", or `undefined` to allow it. Called once for\neach new place of a dragged event, which shows the sentence, and on Save in\nthe editor. Synchronous, without side effects. It is not asked about\nthe events that are there, a new event, or `request`.",
+      "deprecated": false
+    },
+    {
       "name": "countsAsOverlap",
       "type": "SchedulerOverlapPredicate<TEvent>",
       "required": false,
@@ -429,7 +436,8 @@
     "GHOST285",
     "GHOST286",
     "GHOST287",
-    "GHOST322"
+    "GHOST322",
+    "GHOST324"
   ],
   "styling": {
     "parts": [
@@ -498,6 +506,10 @@
         "description": "The span being drawn while startCreate is bound (offset and length), with its times as text. Removed on release, before startCreate is called."
       },
       {
+        "name": "drop-place",
+        "description": "aria-hidden. In rows, the place where a dragged event would go (offset, length and lane), with the times as text. Where checkReschedule refuses a place, it has the sentence, and it is in the event-details of the other two grids then."
+      },
+      {
         "name": "now",
         "description": "The current-time marker when now is inside the range."
       },
@@ -515,7 +527,7 @@
       },
       {
         "name": "end-edge",
-        "description": "aria-hidden pointer target at the end of a timeline row's block, or of its last continuation, rendered when resizable allows an editable, draggable event whose end is inside the range. A press on it drags the end; the editor's Duration field is the keyboard path. Not focusable."
+        "description": "aria-hidden pointer target at the end of an event, rendered when resizable allows an editable, draggable event whose end is inside the range. In day columns it is on the last day, and in rows there is none on a bar under 32 pixels. A drag of it changes the end; the editor's Duration field is the keyboard path. Not focusable."
       },
       {
         "name": "title",
@@ -593,7 +605,7 @@
     "states": [
       {
         "name": "previewing",
-        "description": "Applied on data-state of a timeline row while it is dragged: it is drawn at the preview times, and its Time and Overlaps cells read them. Removed on release or cancellation."
+        "description": "On data-state of an event while it is dragged. In the timeline and day columns it is drawn at the preview times; in rows it follows the pointer, and a drop-place shows them. Its text reads them. Removed on release or cancellation."
       }
     ],
     "cssProperties": [
@@ -675,14 +687,19 @@
       {
         "name": "data-resizable",
         "values": [],
-        "description": "Present on a timeline row that has an end edge."
+        "description": "Present on an event that has an edge to drag."
       },
       {
         "name": "data-gesture",
         "values": [
           "resize"
         ],
-        "description": "On a timeline row whose end edge is dragged, beside data-state=\"previewing\"."
+        "description": "On an event while an edge of it is dragged, beside data-state=\"previewing\"."
+      },
+      {
+        "name": "data-refused",
+        "values": [],
+        "description": "Present on a drop-place where checkReschedule refuses the event."
       },
       {
         "name": "data-selected",

@@ -16,8 +16,21 @@ import { computed, type Ref } from 'vue'
 
 import { isImeComposing } from './is-ime-composing'
 import type { SchedulerDayColumns, SchedulerDayPiece } from './scheduler-days'
-import { measureColumns, measureHourSize } from './scheduler-measure'
-import { clipToRange, instantMs, orderByColumn } from './scheduler-model'
+import {
+  columnAt,
+  measureColumns,
+  measureGridZone,
+  measureHourSize,
+} from './scheduler-measure'
+import {
+  clipToRange,
+  drawnSpan,
+  endInRange,
+  instantMs,
+  orderByColumn,
+  snapDragStart,
+  snapResizeEnd,
+} from './scheduler-model'
 import {
   childPart,
   focusAndReveal,
@@ -123,14 +136,6 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
       (resource) => resource.acceptsEvents !== false || used.has(resource),
     )
   })
-  /** The resources by ID and order, and what they take, but not by title. */
-  const resourceIds = computed(() =>
-    JSON.stringify(
-      (resourceColumns.value ?? resources.value)?.map(
-        ({ id, acceptsEvents }) => [id, acceptsEvents],
-      ),
-    ),
-  )
   /*
    * Each day column is laid out on its own, so an event takes a lane only
    * beside the events that its column shows. Events of different resources
@@ -159,36 +164,102 @@ export function useSchedulerGrid<TEvent extends SchedulerEvent>(
 
   // ---- Gestures ----------------------------------------------------------------------
 
+  const step = () => snapStep(props.snapMinutes)
+  const plane = { surface, zone: measureGridZone }
+
   const drag = useSchedulerDrag(scheduler, {
-    days,
-    resourceColumns,
-    resourceIds,
-    surface,
-    head,
-    focusRow,
+    ...plane,
+    resources: computed(() => resourceColumns.value ?? resources.value),
+    step,
+    // Sideways counts in columns. Without them, and for an event that keeps its
+    // resource, it does nothing: lanes are presentation (spec "Targets").
+    axisOf: (isAcross) =>
+      days.value || (resourceColumns.value && isAcross) ? 'both' : 'y',
+    measure: (element, press) => {
+      const hourSize = measureHourSize(element)
+      // Nothing to snap to (for example a hidden or unstyled timeline).
+      if (!(hourSize > 0)) return undefined
+      const columns = measureColumns(head.value, element)
+      const from = columnAt(columns, press.clientX)
+      return ({ x, y }) => {
+        const column = columnAt(columns, x)
+        return {
+          minutes: ((y - press.clientY) / hourSize) * 60,
+          columns: column - from,
+          resourceId: resourceColumns.value?.[column]?.id,
+        }
+      }
+    },
+    snap: ({ gesture, startMs, endMs }, { columns, minutes }) => {
+      const resize = gesture !== 'move'
+      return days.value
+        ? days.value.snap(
+            { startMs, endMs, resize },
+            { columns, minutes },
+            step(),
+          )
+        : (resize ? snapResizeEnd : snapDragStart)(
+            layout.value,
+            startMs,
+            endMs,
+            minutes * MINUTE_MS,
+            step(),
+            timeZone.value,
+          )
+    },
+    hasEdge: ({ endMs }, edge) =>
+      edge === 'end' && endInRange(layout.value, endMs),
+    focusEvent: focusRow,
   })
 
-  const draw = useSchedulerDraw({
-    layout,
-    days,
-    resources: resourceColumns,
-    resourceIds,
-    timeZone,
-    surface,
-    head,
-    snapMinutes: () => snapStep(props.snapMinutes),
-    startCreate: () => props.startCreate,
-    begin: () => {
+  const draw = useSchedulerDraw(scheduler, {
+    ...plane,
+    drag,
+    axis: 'y',
+    placeAt: (element, press) => {
+      const hourSize = measureHourSize(element)
+      const columns = measureColumns(head.value, element)
+      const column = columnAt(columns, press.clientX)
+      const sides = columns[column]
+      const resource = resourceColumns.value?.[column]
       if (
-        scheduler.dragActive() ||
-        scheduler.editing.value !== null ||
-        scheduler.isDisposed()
+        // Nothing to read a time from (a hidden or unstyled timeline).
+        !(hourSize > 0) ||
+        // The hour labels beside the columns belong to none.
+        (sides &&
+          (press.clientX < sides.left || press.clientX > sides.right)) ||
+        resource?.acceptsEvents === false
       )
-        return false
-      // A pending press whose release never arrived is replaced.
-      draw.cancel()
-      drag.cancel()
-      return true
+        return undefined
+      return {
+        context: resource ? { resourceId: resource.id } : {},
+        instantAt: ({ clientY }) => {
+          const axis = childPart(element, 'axis')
+          const top = axis?.getBoundingClientRect().top ?? 0
+          const hours = (clientY - top) / hourSize
+          return (
+            days.value?.instantAt(column, hours * 60) ??
+            layout.value.startMs + hours * HOUR_MS
+          )
+        },
+        span: (fromMs, toMs) => {
+          const parts = days.value?.columns[column]?.parts
+          return drawnSpan(
+            // A span ends with the day of its column.
+            parts
+              ? {
+                  ...layout.value,
+                  startMs: parts[0]?.startMs ?? 0,
+                  endMs: parts[parts.length - 1]?.endMs ?? 0,
+                }
+              : layout.value,
+            fromMs,
+            toMs,
+            step(),
+            timeZone.value,
+          )
+        },
+      }
     },
   })
 

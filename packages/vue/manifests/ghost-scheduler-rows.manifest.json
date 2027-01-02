@@ -183,6 +183,14 @@
         "description": "The app-supplied selected interval, clipped to the range (offset and length). It is behind all rows, or in the row of its resource."
       },
       {
+        "name": "draft-interval",
+        "description": "The span being drawn while startCreate is bound (offset and length), with its times as text. Removed on release, before startCreate is called."
+      },
+      {
+        "name": "drop-place",
+        "description": "aria-hidden. In rows, the place where a dragged event would go (offset, length and lane), with the times as text. Where checkReschedule refuses a place, it has the sentence, and it is in the event-details of the other two grids then."
+      },
+      {
         "name": "now",
         "description": "The current-time marker when now is inside the range."
       },
@@ -209,6 +217,14 @@
       {
         "name": "event",
         "description": "The visual event block inside a timeline row, a continuation or an event-cell."
+      },
+      {
+        "name": "end-edge",
+        "description": "aria-hidden pointer target at the end of an event, rendered when resizable allows an editable, draggable event whose end is inside the range. In day columns it is on the last day, and in rows there is none on a bar under 32 pixels. A drag of it changes the end; the editor's Duration field is the keyboard path. Not focusable."
+      },
+      {
+        "name": "start-edge",
+        "description": "Only in rows: the same as end-edge at the start of an event, which changes the start and keeps the end."
       },
       {
         "name": "title",
@@ -251,6 +267,10 @@
       {
         "name": "closed",
         "description": "On data-state of the group-toggle of a closed group, and of event-details while the panel is hidden."
+      },
+      {
+        "name": "previewing",
+        "description": "On data-state of an event while it is dragged. In the timeline and day columns it is drawn at the preview times; in rows it follows the pointer, and a drop-place shows them. Its text reads them. Removed on release or cancellation."
       }
     ],
     "cssProperties": [
@@ -363,6 +383,23 @@
           "back"
         ],
         "description": "On clock-change markers."
+      },
+      {
+        "name": "data-resizable",
+        "values": [],
+        "description": "Present on an event that has an edge to drag."
+      },
+      {
+        "name": "data-gesture",
+        "values": [
+          "resize"
+        ],
+        "description": "On an event while an edge of it is dragged, beside data-state=\"previewing\"."
+      },
+      {
+        "name": "data-refused",
+        "values": [],
+        "description": "Present on a drop-place where checkReschedule refuses the event."
       }
     ]
   },
@@ -390,7 +427,7 @@
       "Alt+Plus": "Zooms in, unless zoomable is false, and says what is in view.",
       "Alt+Minus": "Zooms out, in the same way.",
       "Alt+0": "Zooms so that the whole range is in view, as far as the limits allow.",
-      "Escape": "Hides the open details panel. Otherwise not handled, so an enclosing dialog may close."
+      "Escape": "During a drag, or while a new event is drawn: cancels it without a request. Otherwise hides the open details panel. Otherwise not handled, so an enclosing dialog may close."
     },
     "requiredAriaAttributes": [
       "aria-label",

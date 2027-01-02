@@ -4227,7 +4227,7 @@ a planner then has to open it and match each line with its day.
 ## 0.12.0 additions: a row for each person or room, and parts (approved) {#scheduler-additions-0-12}
 
 > [!IMPORTANT]
-> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1483](https://github.com/zprue743/ghostvue/pull/1483), with decisions S34 to S40. Built so far: the [parts](#scheduler-0-12-parts) with `useGhostScheduler()` (without `check`), `features`, `request`, the `resource` slot, the [rows](#scheduler-0-12-rows) without [changing events](#scheduler-0-12-gestures) by dragging, the [recipes](#scheduler-0-12-styles), and the [look and motion](#scheduler-0-12-look). Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1483](https://github.com/zprue743/ghostvue/pull/1483), with decisions S34 to S40. Built so far: the [parts](#scheduler-0-12-parts) with `useGhostScheduler()`, `features`, `request`, the `resource` slot, the [rows](#scheduler-0-12-rows) with [changing events](#scheduler-0-12-gestures), [`checkReschedule`](#scheduler-0-12-check), the [recipes](#scheduler-0-12-styles), and the [look and motion](#scheduler-0-12-look). Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
 > [S18](#scheduler-additions-decisions) or the [0.10.0 answers](#scheduler-additions-0-10-answers), this section applies.
 > Each part ships as its own change.
 
@@ -4384,7 +4384,7 @@ function whyNot({ proposed, resource }: SchedulerRequest, event: Booking) {
 - **What fits in a bar:** title and start time on one line. What does not fit ends with an ellipsis, and a bar that is too narrow for one word has its title beside it when there is room before the next event.
 - **One box for the rest.** Full times, overlaps and the buttons are in the [details panel](#scheduler-semantics), which here every event has. It opens with the focus, and also when a mouse rests on the bar. The pointer can go from the bar into the panel and press its buttons, and `Escape` hides it. There is no
   tooltip. During a drag the panel is closed.
-- **Parts.** Each event is an `event-cell` with `event` as its direct child. What `eventAttrs` returns and all state attributes are on the cell, as they are on `row` and `item` today. So `[data-telescope='north'] > [data-part='event']` colors an event in all four views.
+- **Parts.** Each event is an `event-cell` with `event` as its direct child. What `eventAttrs` returns and all state attributes are on the cell, as they are on `row` and `item` today. So `[data-telescope='north'] > [data-part='event']` colors an event in the three grids. In the agenda the attribute is on `item`, which has no `event` in it, so there it is `[data-telescope='north'][data-part='item']`.
 - **All-day events** are banners above the rows, as in `days`.
 - **Long lists.** Only the rows and events near the visible ones are mounted, by the [shared contract](/plans/shared-row-virtualization#contract-rules). The focused and the dragged event stay mounted.
 - **Row heights** are the number of lanes, from the data, times the height of a lane, from CSS. The server and the first client render place rows with `calc()` from the lane count, so they need no pixels. In the page, the composable reads the height of a lane and of a heading, and reads them again when they
@@ -4511,7 +4511,7 @@ For every view, in the recipe:
 | Path in `@ghostvue/themes/recipes/` | For                                                                         | Limit   |
 | ----------------------------------- | --------------------------------------------------------------------------- | ------- |
 | `scheduler.css`                     | `GhostScheduler` with the three views of today. The path of today (4,540 B) | 5,500 B |
-| `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 1,600 B |
+| `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 1,900 B |
 | `scheduler-base.css`                | For own layouts: events, details panel, editor, zone text                   | 3,200 B |
 | `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events              | 2,000 B |
 | `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                                      | 600 B   |
@@ -4567,9 +4567,11 @@ Limits, compressed. They are estimates until the split is built. A build that ne
 | Import                                                        | Limit  |
 | ------------------------------------------------------------- | ------ |
 | `GhostScheduler` (64 kB today)                                | 67 kB  |
-| `useGhostSchedulerRows` and `GhostSchedulerRows`, in addition | +16 kB |
-| Root, rows and editor                                         | 68 kB  |
+| `useGhostSchedulerRows` and `GhostSchedulerRows`, in addition | +17 kB |
+| Root, rows and editor                                         | 75 kB  |
 | Root and agenda, without an editor                            | 32 kB  |
+
+Root, rows and editor were 68 kB and the rows +16 kB before [changing events](#scheduler-0-12-gestures) was built. With it, that set contains the shared drag code, which pages with the timeline or day columns load already.
 
 ### Compatibility {#scheduler-0-12-compatibility}
 

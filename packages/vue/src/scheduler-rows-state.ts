@@ -21,13 +21,14 @@ import type {
 import type { SchedulerContext } from './scheduler-context'
 import type {
   LaneBand,
-  PlacedEvent,
   ResourceNode,
   RowBand,
+  RowLanes,
 } from './scheduler-rows'
 import type { TimelineAxis } from './use-ghost-timeline'
 import type { SchedulerRowsDetails } from './use-scheduler-rows-details'
 import type { SchedulerRowsFocus } from './use-scheduler-rows-focus'
+import type { SchedulerRowsGestures } from './use-scheduler-rows-gestures'
 import type { SchedulerView } from './use-scheduler-view'
 
 /*
@@ -36,15 +37,13 @@ import type { SchedulerView } from './use-scheduler-view'
  */
 
 /** A row as it is drawn. */
-export interface RowModel {
+export interface RowModel extends RowLanes {
   readonly node: ResourceNode
   readonly id: SchedulerResourceId
   /** Among the rows that are not in a closed group. */
   readonly index: number
   /** `undefined` without children. */
   readonly expanded: boolean | undefined
-  readonly lanes: number
-  readonly events: readonly PlacedEvent[]
   /** What a closed group hides. */
   readonly hidden:
     | {
@@ -69,6 +68,13 @@ export interface SchedulerRowsState {
   readonly axis: TimelineAxis<ZonedDateTime>
   /** The width of a day where events begin to cover whole days. */
   readonly wholeDays: ComputedRef<boolean>
+  /** Where the days start, while events cover whole days. */
+  readonly dayBounds: ComputedRef<readonly number[] | undefined>
+  /** The rows as the events say. */
+  readonly resting: ComputedRef<readonly RowModel[]>
+  /** During a drag, with room for the event where it would go. */
+  readonly arranged: ShallowRef<readonly RowModel[] | undefined>
+  /** The rows as they are shown. */
   readonly models: ComputedRef<readonly RowModel[]>
   readonly rowById: ComputedRef<ReadonlyMap<SchedulerResourceId, RowModel>>
   /** All resources, also those in a closed group. */
@@ -101,6 +107,7 @@ export interface SchedulerRowsGrid {
   readonly view: SchedulerView<SchedulerEvent>
   readonly focus: SchedulerRowsFocus
   readonly details: SchedulerRowsDetails
+  readonly gestures: SchedulerRowsGestures
   /** The part of the time whose events are mounted, in minutes. */
   readonly shownTime: ComputedRef<RowBand>
   /** Not while people scroll or zoom, and for a moment after it. */
@@ -124,15 +131,23 @@ export interface TimeMark {
   readonly label?: string | undefined
   /** Of a clock change. */
   readonly direction?: string
+  /** A dragged event can't go there. */
+  readonly refused?: string | undefined
 }
 
 export const TimeMarks: FunctionalComponent<{
   marks: readonly TimeMark[]
 }> = ({ marks }) =>
-  marks.map(({ key, style, part, label, direction }) =>
+  marks.map(({ key, style, part, label, direction, refused }) =>
     h(
       'span',
-      { key, style, 'data-part': part, 'data-direction': direction },
+      {
+        key,
+        style,
+        'data-part': part,
+        'data-direction': direction,
+        'data-refused': refused,
+      },
       label && h('span', label),
     ),
   )
