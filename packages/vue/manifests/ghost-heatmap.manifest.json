@@ -290,46 +290,70 @@
         "description": "Focusable container of the empty slot, without points or series."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
         "name": "data-values",
+        "values": [
+          "shown",
+          "hidden"
+        ],
         "description": "On the root: shown or hidden, from showValues."
       },
       {
         "name": "data-level-count",
+        "values": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
         "description": "On the root: how many levels there are, 0 to 5. Spread them over the shades by it."
       },
       {
         "name": "data-level",
+        "values": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
         "description": "On cell and legend-item: the level, from 0 for the lowest. Not on a missing value."
       },
       {
         "name": "data-missing",
+        "values": [],
         "description": "On cell: there is no value."
       },
       {
         "name": "data-activatable",
+        "values": [],
         "description": "On cell: the value can be activated."
       },
       {
         "name": "data-opened",
+        "values": [],
         "description": "On cell: the value in openedPoint."
       },
       {
         "name": "data-inspected",
+        "values": [],
         "description": "On cell: the pointer is on it, or it has focus."
       },
       {
         "name": "data-focus-visible",
+        "values": [],
         "description": "On cell: focused by keyboard, so it needs a focus indicator."
       },
       {
         "name": "data-press-activates",
+        "values": [],
         "description": "On grid: a click where the pointer is would activate a value."
-      }
-    ],
-    "cssProperties": [],
-    "attributes": [
+      },
       {
         "name": "data-ghost-heatmap",
         "values": [],

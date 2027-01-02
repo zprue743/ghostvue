@@ -58,25 +58,28 @@
         "description": "The handle, with class ghost-splitter-handle."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
-        "name": "horizontal",
-        "description": "Applied on data-orientation when the panels are side by side."
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "horizontal when the panels are side by side, vertical when they are stacked."
       },
       {
-        "name": "vertical",
-        "description": "Applied on data-orientation when the panels are stacked."
-      },
-      {
-        "name": "dragging",
+        "name": "data-dragging",
+        "values": [],
         "description": "Applied during a drag."
       },
       {
-        "name": "disabled",
+        "name": "data-disabled",
+        "values": [],
         "description": "Applied while the splitter is disabled."
       }
-    ],
-    "cssProperties": []
+    ]
   },
   "accessibility": {
     "role": "separator",

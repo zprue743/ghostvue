@@ -230,7 +230,7 @@ Select on these attributes instead of element structure. They are stable public 
 | Component            | Hook                                  | Description                                                                  |
 | -------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
 | `GhostScrollSpy`     | `data-part="root"`                    | Navigation landmark hosting scroll measurement and CSS custom properties.    |
-| `GhostScrollSpy`     | `data-state="travel"`                 | Present as data-travel="up" \| "down" while the scroll container is moving.  |
+| `GhostScrollSpy`     | `data-travel`: `up`, `down`           | On the root while the scroll container is moving.                            |
 | `GhostScrollSpy`     | `--ghost-scroll-spy-progress`         | Overall normalized scroll progress (0..1).                                   |
 | `GhostScrollSpy`     | `--ghost-scroll-spy-section-progress` | Interpolated marker position between registered sections (0..1).             |
 | `GhostScrollSpyItem` | `data-part="item"`                    | Wrapper for one entry in the scroll spy list.                                |

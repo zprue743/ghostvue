@@ -428,64 +428,7 @@
         "description": "Focusable (tabindex=\"-1\") empty state when no series has a point. Holds the empty slot."
       }
     ],
-    "states": [
-      {
-        "name": "data-dir",
-        "description": "On root: ltr or rtl, the plot and arrow direction."
-      },
-      {
-        "name": "data-series-index",
-        "description": "On series, legend-item and row: 0-based position in the full series list, also while others are hidden, for coloring series."
-      },
-      {
-        "name": "data-hidden",
-        "description": "On legend-item: the series is hidden. Show it by more than a color."
-      },
-      {
-        "name": "data-dimmed",
-        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
-      },
-      {
-        "name": "data-marker",
-        "description": "On series and legend-item: the marker shape."
-      },
-      {
-        "name": "data-size",
-        "description": "On marker, with sizeLabel: missing when the point has no size, zero when its size is 0. Both are the smallest mark, dashed or hollow."
-      },
-      {
-        "name": "data-activatable",
-        "description": "On cell and marker: the point can be activated."
-      },
-      {
-        "name": "data-opened",
-        "description": "On cell and table-button: the point is openedPoint (also aria-current=\"true\")."
-      },
-      {
-        "name": "data-inspected",
-        "description": "On cell: the point shown in the readout. Also on the copy of its marker that is drawn above the others."
-      },
-      {
-        "name": "data-focus-visible",
-        "description": "On cell: focused and the browser reports :focus-visible."
-      },
-      {
-        "name": "data-clipped",
-        "description": "On marker: the point is outside a fixed domain and is drawn at the edge."
-      },
-      {
-        "name": "data-press-activates",
-        "description": "On grid: a mouse press at the pointer would activate the inspected point. Use it for cursor: pointer."
-      },
-      {
-        "name": "data-side",
-        "description": "On readout: start or end, the half of the plot the inspected mark is in."
-      },
-      {
-        "name": "data-open",
-        "description": "On table-toggle: the table is open."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-scatter-chart-y-axis-width",
@@ -517,6 +460,96 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-dir",
+        "values": [
+          "ltr",
+          "rtl"
+        ],
+        "description": "On root: ltr or rtl, the plot and arrow direction."
+      },
+      {
+        "name": "data-series-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On series, legend-item and row: 0-based position in the full series list, also while others are hidden, for coloring series. Any index; the first three are listed."
+      },
+      {
+        "name": "data-hidden",
+        "values": [],
+        "description": "On legend-item: the series is hidden. Show it by more than a color."
+      },
+      {
+        "name": "data-dimmed",
+        "values": [],
+        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
+      },
+      {
+        "name": "data-marker",
+        "values": [
+          "circle",
+          "square",
+          "triangle",
+          "diamond",
+          "cross",
+          "ring"
+        ],
+        "description": "On series and legend-item: the marker shape."
+      },
+      {
+        "name": "data-size",
+        "values": [
+          "missing",
+          "zero"
+        ],
+        "description": "On marker, with sizeLabel: missing when the point has no size, zero when its size is 0. Both are the smallest mark, dashed or hollow."
+      },
+      {
+        "name": "data-activatable",
+        "values": [],
+        "description": "On cell and marker: the point can be activated."
+      },
+      {
+        "name": "data-opened",
+        "values": [],
+        "description": "On cell and table-button: the point is openedPoint (also aria-current=\"true\")."
+      },
+      {
+        "name": "data-inspected",
+        "values": [],
+        "description": "On cell: the point shown in the readout. Also on the copy of its marker that is drawn above the others."
+      },
+      {
+        "name": "data-focus-visible",
+        "values": [],
+        "description": "On cell: focused and the browser reports :focus-visible."
+      },
+      {
+        "name": "data-clipped",
+        "values": [],
+        "description": "On marker: the point is outside a fixed domain and is drawn at the edge."
+      },
+      {
+        "name": "data-press-activates",
+        "values": [],
+        "description": "On grid: a mouse press at the pointer would activate the inspected point. Use it for cursor: pointer."
+      },
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On readout: start or end, the half of the plot the inspected mark is in."
+      },
+      {
+        "name": "data-open",
+        "values": [],
+        "description": "On table-toggle: the table is open."
+      },
       {
         "name": "data-ghost-scatter-chart",
         "values": [],

@@ -164,22 +164,24 @@
         "description": "Persistent polite status region."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
-        "name": "disabled",
+        "name": "data-disabled",
+        "values": [],
         "description": "The field is disabled."
       },
       {
-        "name": "readonly",
+        "name": "data-readonly",
+        "values": [],
         "description": "The field is read-only."
       },
       {
-        "name": "invalid",
+        "name": "data-invalid",
+        "values": [],
         "description": "The consumer marked the field invalid."
-      }
-    ],
-    "cssProperties": [],
-    "attributes": [
+      },
       {
         "name": "data-size",
         "values": [

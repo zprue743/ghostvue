@@ -205,13 +205,16 @@
       {
         "name": "closed",
         "description": "Applied on data-state of the dialog and the overlay while their exit motion runs."
-      },
-      {
-        "name": "anchored",
-        "description": "Applied as data-anchored on the dialog and the overlay while a target is highlighted."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-anchored",
+        "values": [],
+        "description": "Present on the dialog and the overlay while a target is highlighted."
+      }
+    ]
   },
   "accessibility": {
     "role": "dialog",

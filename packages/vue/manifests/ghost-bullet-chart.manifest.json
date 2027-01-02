@@ -159,40 +159,7 @@
         "description": "Shown instead of the bar and the table when there are no segments."
       }
     ],
-    "states": [
-      {
-        "name": "data-comparison",
-        "description": "On the root: `remaining`, `over` or `reached`, when there is a target to compare with."
-      },
-      {
-        "name": "data-clipped",
-        "description": "On the bar: the total is above a given `max`, so the bar is cut off."
-      },
-      {
-        "name": "data-series-index",
-        "description": "On a segment and its sample: its position, from 0."
-      },
-      {
-        "name": "data-pattern",
-        "description": "On a segment and its sample: the name of the fill pattern."
-      },
-      {
-        "name": "data-range-index",
-        "description": "On a range and its row: its position, from 0."
-      },
-      {
-        "name": "data-current",
-        "description": "On the row of the range that holds the total."
-      },
-      {
-        "name": "data-missing",
-        "description": "On the row of a segment without a value."
-      },
-      {
-        "name": "data-incomplete",
-        "description": "On the total row: at least one segment has no value."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-bullet-chart-bar-height",
@@ -200,6 +167,65 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-comparison",
+        "values": [
+          "remaining",
+          "over",
+          "reached"
+        ],
+        "description": "On the root: `remaining`, `over` or `reached`, when there is a target to compare with."
+      },
+      {
+        "name": "data-clipped",
+        "values": [],
+        "description": "On the bar: the total is above a given `max`, so the bar is cut off."
+      },
+      {
+        "name": "data-series-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On a segment and its sample: its position, from 0. Any index; the first three are listed."
+      },
+      {
+        "name": "data-pattern",
+        "values": [
+          "solid",
+          "diagonal",
+          "dots",
+          "crosshatch",
+          "reverse-diagonal",
+          "stripes"
+        ],
+        "description": "On a segment and its sample: the name of the fill pattern."
+      },
+      {
+        "name": "data-range-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On a range and its row: its position, from 0. Any index; the first three are listed."
+      },
+      {
+        "name": "data-current",
+        "values": [],
+        "description": "On the row of the range that holds the total."
+      },
+      {
+        "name": "data-missing",
+        "values": [],
+        "description": "On the row of a segment without a value."
+      },
+      {
+        "name": "data-incomplete",
+        "values": [],
+        "description": "On the total row: at least one segment has no value."
+      },
       {
         "name": "data-ghost-bullet-chart",
         "values": [],

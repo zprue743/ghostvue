@@ -141,29 +141,24 @@ the panel yourself, for example below an item with `position: relative`.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                    | Hook                      | Description                                                                      |
-| ---------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
-| `GhostNavigationMenu`        | `data-part="root"`        | The nav element, with class ghost-navigation-menu.                               |
-| `GhostNavigationMenu`        | `data-state="horizontal"` | Applied on data-orientation when the items are in a row.                         |
-| `GhostNavigationMenu`        | `data-state="vertical"`   | Applied on data-orientation when the items are stacked and panels open in place. |
-| `GhostNavigationMenuContent` | `data-part="content"`     | The panel, with class ghost-navigation-menu-content. Rendered while it is open.  |
-| `GhostNavigationMenuContent` | `data-state="open"`       | Applied on data-state while the panel is open.                                   |
-| `GhostNavigationMenuContent` | `data-state="closed"`     | Applied on data-state while the panel is closed.                                 |
-| `GhostNavigationMenuContent` | `data-state="horizontal"` | Applied on data-orientation when the items are in a row.                         |
-| `GhostNavigationMenuContent` | `data-state="vertical"`   | Applied on data-orientation when the items are stacked and panels open in place. |
-| `GhostNavigationMenuItem`    | `data-part="item"`        | The li element, with class ghost-navigation-menu-item.                           |
-| `GhostNavigationMenuItem`    | `data-state="open"`       | Applied on data-state while its panel is open.                                   |
-| `GhostNavigationMenuItem`    | `data-state="closed"`     | Applied on data-state while its panel is closed.                                 |
-| `GhostNavigationMenuItem`    | `data-state="horizontal"` | Applied on data-orientation when the items are in a row.                         |
-| `GhostNavigationMenuItem`    | `data-state="vertical"`   | Applied on data-orientation when the items are stacked and panels open in place. |
-| `GhostNavigationMenuList`    | `data-part="list"`        | The ul element, with class ghost-navigation-menu-list.                           |
-| `GhostNavigationMenuList`    | `data-state="horizontal"` | Applied on data-orientation when the items are in a row.                         |
-| `GhostNavigationMenuList`    | `data-state="vertical"`   | Applied on data-orientation when the items are stacked and panels open in place. |
-| `GhostNavigationMenuTrigger` | `data-part="trigger"`     | The button, with class ghost-navigation-menu-trigger.                            |
-| `GhostNavigationMenuTrigger` | `data-state="open"`       | Applied on data-state while its panel is open.                                   |
-| `GhostNavigationMenuTrigger` | `data-state="closed"`     | Applied on data-state while its panel is closed.                                 |
-| `GhostNavigationMenuTrigger` | `data-state="horizontal"` | Applied on data-orientation when the items are in a row.                         |
-| `GhostNavigationMenuTrigger` | `data-state="vertical"`   | Applied on data-orientation when the items are stacked and panels open in place. |
+| Component                    | Hook                                         | Description                                                                                      |
+| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GhostNavigationMenu`        | `data-part="root"`                           | The nav element, with class ghost-navigation-menu.                                               |
+| `GhostNavigationMenu`        | `data-orientation`: `horizontal`, `vertical` | horizontal when the items are in a row, vertical when they are stacked and panels open in place. |
+| `GhostNavigationMenuContent` | `data-part="content"`                        | The panel, with class ghost-navigation-menu-content. Rendered while it is open.                  |
+| `GhostNavigationMenuContent` | `data-state="open"`                          | Applied on data-state while the panel is open.                                                   |
+| `GhostNavigationMenuContent` | `data-state="closed"`                        | Applied on data-state while the panel is closed.                                                 |
+| `GhostNavigationMenuContent` | `data-orientation`: `horizontal`, `vertical` | horizontal when the items are in a row, vertical when they are stacked and panels open in place. |
+| `GhostNavigationMenuItem`    | `data-part="item"`                           | The li element, with class ghost-navigation-menu-item.                                           |
+| `GhostNavigationMenuItem`    | `data-state="open"`                          | Applied on data-state while its panel is open.                                                   |
+| `GhostNavigationMenuItem`    | `data-state="closed"`                        | Applied on data-state while its panel is closed.                                                 |
+| `GhostNavigationMenuItem`    | `data-orientation`: `horizontal`, `vertical` | horizontal when the items are in a row, vertical when they are stacked and panels open in place. |
+| `GhostNavigationMenuList`    | `data-part="list"`                           | The ul element, with class ghost-navigation-menu-list.                                           |
+| `GhostNavigationMenuList`    | `data-orientation`: `horizontal`, `vertical` | horizontal when the items are in a row, vertical when they are stacked and panels open in place. |
+| `GhostNavigationMenuTrigger` | `data-part="trigger"`                        | The button, with class ghost-navigation-menu-trigger.                                            |
+| `GhostNavigationMenuTrigger` | `data-state="open"`                          | Applied on data-state while its panel is open.                                                   |
+| `GhostNavigationMenuTrigger` | `data-state="closed"`                        | Applied on data-state while its panel is closed.                                                 |
+| `GhostNavigationMenuTrigger` | `data-orientation`: `horizontal`, `vertical` | horizontal when the items are in a row, vertical when they are stacked and panels open in place. |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

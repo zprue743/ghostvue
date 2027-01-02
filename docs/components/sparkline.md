@@ -139,7 +139,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostSparkline` | `data-part="drawing"`             | The svg, hidden from assistive technology. 96 by 24 pixels until CSS sizes it.                           |
 | `GhostSparkline` | `data-part="line"`                | One path for each run of values without a gap.                                                           |
 | `GhostSparkline` | `data-part="point"`               | A dot for a value with no measured value on either side.                                                 |
-| `GhostSparkline` | `data-state="data-empty"`         | On the root: no value is measured, so nothing is drawn.                                                  |
+| `GhostSparkline` | `data-empty` (presence)           | On the root: no value is measured, so nothing is drawn.                                                  |
 | `GhostSparkline` | `data-ghost-sparkline` (presence) | Present on the root. The recipe starts at it.                                                            |
 | `GhostSparkline` | `--ghost-sparkline-width`         | Set by your stylesheet, for the recipes/sparkline.css recipe: the width of the drawing. Default 6rem.    |
 | `GhostSparkline` | `--ghost-sparkline-height`        | Set by your stylesheet, for the recipes/sparkline.css recipe: the height of the drawing. Default 1.5rem. |

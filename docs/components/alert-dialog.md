@@ -167,7 +167,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostAlertDialog` | `data-state="closed"`     | Applied on data-state of the surface while its exit motion runs.                                                   |
 | `GhostAlertDialog` | `data-state="disabled"`   | Applied on data-state of the confirm button while confirmDisabled, and of the cancel button while the action runs. |
 | `GhostAlertDialog` | `data-state="loading"`    | Applied on data-state of the confirm button while the action runs.                                                 |
-| `GhostAlertDialog` | `data-state="pending"`    | Applied as data-pending on the surface while the action runs.                                                      |
+| `GhostAlertDialog` | `data-pending` (presence) | Present on the surface while the action runs.                                                                      |
 
 <!-- @generated docs-api:styling/ghost-alert-dialog end -->
 

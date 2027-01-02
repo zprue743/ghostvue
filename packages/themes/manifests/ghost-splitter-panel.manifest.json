@@ -54,26 +54,6 @@
     ],
     "states": [
       {
-        "name": "horizontal",
-        "description": "Applied on data-orientation when the panels are side by side."
-      },
-      {
-        "name": "vertical",
-        "description": "Applied on data-orientation when the panels are stacked."
-      },
-      {
-        "name": "start",
-        "description": "Applied on data-side of the first panel."
-      },
-      {
-        "name": "end",
-        "description": "Applied on data-side of the second panel."
-      },
-      {
-        "name": "primary",
-        "description": "Applied to the panel whose size is stored."
-      },
-      {
         "name": "expanded",
         "description": "Applied on data-state of the primary panel while it is shown."
       },
@@ -82,7 +62,30 @@
         "description": "Applied on data-state of the primary panel while it is collapsed."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "Applied on data-orientation when the panels are side by side."
+      },
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "Applied on data-side of the first panel."
+      },
+      {
+        "name": "data-primary",
+        "values": [],
+        "description": "Applied to the panel whose size is stored."
+      }
+    ]
   },
   "accessibility": {
     "role": "generic",

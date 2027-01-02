@@ -56,17 +56,19 @@
       {
         "name": "closed",
         "description": "Applied on data-state while its panel is closed."
-      },
-      {
-        "name": "horizontal",
-        "description": "Applied on data-orientation when the items are in a row."
-      },
-      {
-        "name": "vertical",
-        "description": "Applied on data-orientation when the items are stacked and panels open in place."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "Applied on data-orientation when the items are in a row."
+      }
+    ]
   },
   "accessibility": {
     "role": "listitem",

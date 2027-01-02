@@ -26,6 +26,7 @@ import * as headless from '../../packages/vue/src/index'
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
 import { giveLongListALayout } from '../support/long-list-layout'
 import { stubObjectUrls } from '../support/object-urls'
+import { hookFixtures, hookSteps } from '../support/styling-hook-fixtures'
 
 /*
  * Styling hooks are public API (docs/architecture/styling.md): the
@@ -110,6 +111,11 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
   ) {
     themedTypes.add(value)
   }
+}
+
+const themedNames = new Map<unknown, string>()
+for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
+  if (themedTypes.has(value)) themedNames.set(value, name)
 }
 
 /*
@@ -225,6 +231,69 @@ function setterOf(
 const observations = new Map<string, Observation>()
 const mounted = new Set<string>()
 
+/*
+ * Every `data-*` value that each component rendered, for the check that a
+ * documented hook exists. Component, then attribute, then values.
+ */
+type RenderedHooks = Map<string, Map<string, Set<string>>>
+
+const headlessHooks: RenderedHooks = new Map()
+const themedHooks: RenderedHooks = new Map()
+
+function recordHook(
+  rendered: RenderedHooks,
+  component: string,
+  attribute: string,
+  value: string,
+): void {
+  const attributes = rendered.get(component) ?? new Map<string, Set<string>>()
+  rendered.set(component, attributes)
+  record(attributes, attribute, value)
+}
+
+/*
+ * The hooks of an element count for the component that set each one and for
+ * every Ghost component that renders that component.
+ */
+function observeHooks(
+  chain: readonly ComponentInternalInstance[],
+  element: Element,
+): void {
+  for (const { name, value } of element.attributes) {
+    if (!name.startsWith('data-') || name === 'data-part') continue
+    const setter = setterOf(chain, element, name, value)
+    if (!setter) continue
+    for (const instance of chain.slice(chain.indexOf(setter))) {
+      const owner = headlessNames.get(instance.type)
+      if (owner) recordHook(headlessHooks, owner, name, value)
+    }
+  }
+}
+
+/*
+ * A themed wrapper adds parts and attributes of its own, and hands others to
+ * the component that it wraps. Every hook on an element that it renders, or
+ * that a component renders for it, counts for the wrapper.
+ */
+function observeThemedHooks(vnode: VNode, element: Element): void {
+  for (
+    let instance = creatorOf(vnode);
+    instance &&
+    (themedNames.has(instance.type) ||
+      headlessNames.has(instance.type) ||
+      libraryTypes.has(instance.type));
+    instance = creatorOf(instance.vnode)
+  ) {
+    const owner = themedNames.get(instance.type)
+    if (!owner) continue
+    for (const { name, value } of element.attributes) {
+      if (name.startsWith('data-')) {
+        recordHook(themedHooks, owner, name, value)
+      }
+    }
+  }
+}
+
 function observationFor(name: string): Observation {
   let observation = observations.get(name)
   if (!observation) {
@@ -247,6 +316,7 @@ function record(
 function observeElement(vnode: VNode, element: Element, example: string): void {
   const chain = ownerChain(vnode)
   if (chain.length === 0) return
+  observeHooks(chain, element)
   const part = element.getAttribute('data-part')
   if (part !== null) {
     const setter = setterOf(chain, element, 'data-part', part)
@@ -284,6 +354,7 @@ function walk(vnode: VNode | null | undefined, example: string): void {
   }
   if (typeof vnode.type === 'string' && vnode.el instanceof Element) {
     observeElement(vnode, vnode.el, example)
+    observeThemedHooks(vnode, vnode.el)
   }
   // Element, fragment and teleport children; text children are strings.
   if (Array.isArray(vnode.children)) {
@@ -1208,6 +1279,10 @@ function observeSlottedParts(
 }
 const slotted = new Map<string, Set<string>>()
 
+// What the examples leave out to show every documented hook.
+Object.assign(fixtures, hookFixtures)
+Object.assign(exampleSteps, hookSteps)
+
 const stylingBlocks = readStylingBlocks()
 
 function drift(name: string): string[] {
@@ -1264,6 +1339,305 @@ function drift(name: string): string[] {
   return problems
 }
 
+/*
+ * The other direction: a hook that a manifest lists has to be rendered, by an
+ * example or a fixture, under exactly that name. A component page that names
+ * a hook that does not exist gives CSS that silently does nothing.
+ */
+interface ListedHooks {
+  parts: string[]
+  states: string[]
+  attributes: { name: string; values: string[] }[]
+}
+
+type ManifestPackage = 'vue' | 'themes'
+
+/** Hook to the file that proves it. */
+type Proofs = Readonly<Record<string, string>>
+
+function readListedHooks(from: ManifestPackage): Map<string, ListedHooks> {
+  const directory = resolve(process.cwd(), `packages/${from}/manifests`)
+  const listed = new Map<string, ListedHooks>()
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.manifest.json')) continue
+    // `pnpm manifests` validates the shape.
+    const { name, styling } = JSON.parse(
+      readFileSync(resolve(directory, file), 'utf8'),
+    ) as {
+      name: string
+      styling?: {
+        parts?: { name: string }[]
+        states?: { name: string }[]
+        attributes?: { name: string; values: string[] }[]
+      }
+    }
+    listed.set(name, {
+      parts: namesOf(styling?.parts),
+      states: namesOf(styling?.states),
+      attributes: styling?.attributes ?? [],
+    })
+  }
+  return listed
+}
+
+const listedHooks = {
+  vue: readListedHooks('vue'),
+  themes: readListedHooks('themes'),
+}
+
+/*
+ * Not checked yet: the Gantt and Scheduler families are being rebuilt, and
+ * their manifests change with that work. Take them off when it has landed.
+ */
+const uncheckedFamilies = /^Ghost(Gantt|Scheduler)/
+
+/*
+ * Documented hooks that jsdom cannot show, such as those of a drag, of a
+ * measured overflow or of a browser's own pointer. Each names the file that
+ * proves the hook instead: a test that asserts it in the component, or, for a
+ * part that the application writes, the theme recipe that selects it. The
+ * file has to name the hook, and an entry that is rendered here fails.
+ */
+const provenElsewhere: Readonly<
+  Record<ManifestPackage, Readonly<Record<string, Proofs>>>
+> = {
+  vue: {
+    GhostBoard: {
+      'data-move-error': 'packages/vue/src/GhostBoard.test.ts',
+      'data-dragging': 'packages/vue/src/GhostBoard.test.ts',
+      'data-drop-target': 'packages/vue/src/GhostBoard.test.ts',
+      'data-drop-before': 'packages/vue/src/GhostBoard.test.ts',
+      'data-drop-end': 'packages/vue/src/GhostBoard.test.ts',
+      'data-drop-notice': 'packages/vue/src/GhostBoard.test.ts',
+      'data-board-part="move-notice"': 'packages/vue/src/GhostBoard.test.ts',
+      'data-board-part="move-error"': 'packages/vue/src/GhostBoard.test.ts',
+      'data-tone="warning"': 'packages/vue/src/GhostBoard.test.ts',
+      'data-tone="info"': 'tests/e2e/board-recipe.spec.ts',
+    },
+    GhostCodeBlock: {
+      'data-overflow="horizontal"': 'packages/vue/src/GhostCodeBlock.test.ts',
+      'data-overflow="vertical"': 'packages/vue/src/GhostCodeBlock.test.ts',
+      'data-overflow="both"': 'packages/vue/src/GhostCodeBlock.test.ts',
+    },
+    GhostColorPickerContent: {
+      'data-overflow="vertical"': 'tests/e2e/popover-overflow.spec.ts',
+    },
+    GhostContextMenuContent: {
+      'data-overflow="vertical"': 'tests/e2e/menu-overflow.spec.ts',
+    },
+    GhostDataTableColumnResizer: {
+      'data-dragging': 'packages/vue/src/GhostDataTableColumnResizer.test.ts',
+      'data-disabled': 'packages/vue/src/GhostDataTableColumnResizer.test.ts',
+    },
+    GhostDataTablePreset: {
+      'data-pinned': 'packages/vue/src/data-table-column-sizing.test.ts',
+    },
+    GhostDataTableTable: {
+      'data-pinned': 'packages/vue/src/data-table-column-sizing.test.ts',
+    },
+    GhostDataTableViewport: {
+      'data-virtual-spacer': 'packages/vue/src/GhostDataTableViewport.test.ts',
+    },
+    GhostDateTimePickerOccurrence: {
+      'data-state="invalid"':
+        'packages/vue/src/date-picker-field-errors.test.ts',
+    },
+    GhostDiff: {
+      'data-overflow="horizontal"': 'packages/vue/src/GhostDiff.test.ts',
+    },
+    GhostDiffSideBySide: {
+      'data-layout="one-column"': 'tests/integration/ghost-diff-themed.test.ts',
+      'data-overflow="horizontal"': 'packages/vue/src/GhostDiff.test.ts',
+    },
+    GhostDropdownMenuContent: {
+      'data-overflow="vertical"': 'tests/e2e/menu-overflow.spec.ts',
+    },
+    GhostFileUploadDropzone: {
+      'data-state="dragging"': 'packages/vue/src/GhostFileUpload.test.ts',
+    },
+    GhostHoverCardContent: {
+      'data-overflow="vertical"': 'tests/e2e/popover-overflow.spec.ts',
+    },
+    GhostMenubarContent: {
+      'data-overflow="vertical"': 'tests/e2e/menu-overflow.spec.ts',
+    },
+    GhostPopoverContent: {
+      'data-overflow="vertical"': 'tests/e2e/popover-overflow.spec.ts',
+    },
+    GhostPresence: {
+      'data-state="open"': 'packages/vue/src/GhostPresence.test.ts',
+      'data-state="closed"': 'packages/vue/src/GhostPresence.test.ts',
+    },
+    GhostRating: {
+      'data-preview': 'packages/vue/src/GhostRating.test.ts',
+    },
+    GhostScrollSpy: {
+      'data-travel': 'packages/vue/src/use-ghost-scroll-spy.test.ts',
+    },
+    GhostScrollSpyItem: {
+      'data-state="active"': 'packages/vue/src/GhostScrollSpy.test.ts',
+    },
+    GhostSplitter: {
+      'data-dragging': 'packages/vue/src/GhostSplitter.test.ts',
+    },
+    GhostSplitterHandle: {
+      'data-dragging': 'packages/vue/src/GhostSplitter.test.ts',
+    },
+    GhostStepper: {
+      'data-invalid': 'packages/vue/src/GhostStepper.test.ts',
+    },
+    GhostSubmenuContent: {
+      'data-overflow="vertical"': 'tests/e2e/menu-overflow.spec.ts',
+    },
+    GhostToast: {
+      'data-state="closed"': 'tests/e2e/toast-exit.spec.ts',
+      'data-swiping': 'tests/e2e/toast-swipe.spec.ts',
+    },
+    GhostToastViewport: {
+      'data-state="closed"': 'tests/e2e/toast-exit.spec.ts',
+    },
+  },
+  themes: {
+    GhostAccordion: {
+      'data-part="expand-indicator"': 'packages/themes/src/ghost-accordion.css',
+    },
+    GhostCollapsible: {
+      'data-part="expand-indicator"':
+        'packages/themes/src/ghost-collapsible.css',
+    },
+    GhostContextMenu: {
+      'data-part="item-indicator"':
+        'packages/themes/src/ghost-context-menu.css',
+      'data-part="expand-indicator"':
+        'packages/themes/src/ghost-context-menu.css',
+    },
+    GhostDateTimePicker: {
+      'data-state="invalid"':
+        'packages/vue/src/date-picker-field-errors.test.ts',
+    },
+    GhostDropdownMenu: {
+      'data-part="item-indicator"':
+        'packages/themes/src/ghost-dropdown-menu.css',
+      'data-part="expand-indicator"':
+        'packages/themes/src/ghost-dropdown-menu.css',
+    },
+    GhostFileUpload: {
+      'data-state="dragging"': 'packages/vue/src/GhostFileUpload.test.ts',
+      'data-part="item-status"': 'packages/themes/src/ghost-file-upload.css',
+      'data-tone="success"': 'packages/themes/src/ghost-file-upload.css',
+      'data-tone="warning"': 'packages/themes/src/ghost-file-upload.css',
+      'data-tone="danger"': 'packages/themes/src/ghost-file-upload.css',
+    },
+    GhostInlineAlert: {
+      'data-part="close"': 'packages/themes/src/ghost-inline-alert.css',
+    },
+    GhostMenubar: {
+      'data-part="item-indicator"': 'packages/themes/src/ghost-menubar.css',
+      'data-part="expand-indicator"': 'packages/themes/src/ghost-menubar.css',
+    },
+    GhostSelectTrigger: {
+      'data-part="expand-indicator"': 'packages/themes/src/ghost-select.css',
+    },
+  },
+}
+
+/* Components that a family shows and that are not named after it. */
+const familyMembers: Readonly<Record<string, readonly string[]>> = {
+  GhostContextMenu: ['GhostSubmenu'],
+  GhostDropdownMenu: ['GhostSubmenu'],
+  GhostMenubar: ['GhostSubmenu'],
+  GhostTreeSelect: ['GhostTreeItem'],
+}
+
+/** Whether a source file names the hook, and its value when it has one. */
+function fileNames(file: string, hook: string): boolean {
+  const source = readFileSync(resolve(process.cwd(), file), 'utf8')
+  const [attribute = '', quoted] = hook.split('=')
+  const value = quoted?.slice(1, -1)
+  const uses = [...source.matchAll(new RegExp(`${attribute}(?![a-z-])`, 'g'))]
+  return uses.some(
+    ({ index }) =>
+      value === undefined ||
+      new RegExp(`['"]${value}['"]`).test(source.slice(index, index + 160)),
+  )
+}
+
+function checkedForListedHooks(from: ManifestPackage): string[] {
+  return [...listedHooks[from].keys()]
+    .filter((name) => !uncheckedFamilies.test(name))
+    .sort()
+}
+
+/** What the component and the components named after it rendered. */
+function familyHooks(
+  rendered: RenderedHooks,
+  name: string,
+): Map<string, Set<string>> {
+  const family = new Map<string, Set<string>>()
+  const prefixes = [name, ...(familyMembers[name] ?? [])]
+  for (const [member, attributes] of rendered) {
+    if (!prefixes.some((prefix) => member.startsWith(prefix))) continue
+    for (const [attribute, values] of attributes) {
+      for (const value of values) record(family, attribute, value)
+    }
+  }
+  return family
+}
+
+function unrenderedHooks(from: ManifestPackage, name: string): string[] {
+  const listed = listedHooks[from].get(name)
+  if (!listed) return [`${name} has no manifest`]
+  const rendered = familyHooks(headlessHooks, name)
+  if (from === 'themes') {
+    for (const [attribute, values] of familyHooks(themedHooks, name)) {
+      for (const value of values) record(rendered, attribute, value)
+    }
+    // A wrapper of a component also renders the parts of that component.
+    for (const [member, observation] of observations) {
+      if (!member.startsWith(name)) continue
+      for (const part of observation.hosted) {
+        record(rendered, 'data-part', part)
+      }
+    }
+    // Parts that an example writes into a slot, as above.
+    for (const part of slottedParts[name] ?? []) {
+      if (slotted.has(`${name} ${part}`)) record(rendered, 'data-part', part)
+    }
+  }
+  const has = (attribute: string, value: string) =>
+    rendered.get(attribute)?.has(value) === true
+  const missing = [
+    // The parts of a headless manifest are checked above.
+    ...(from === 'themes' ? listed.parts : [])
+      .filter((part) => !has('data-part', part))
+      .map((part) => `data-part="${part}"`),
+    ...listed.states
+      .filter((state) => !has('data-state', state))
+      .map((state) => `data-state="${state}"`),
+    ...listed.attributes.flatMap(({ name: attribute, values }) => {
+      if (!rendered.has(attribute)) return [attribute]
+      return values
+        .filter((value) => !has(attribute, value))
+        .map((value) => `${attribute}="${value}"`)
+    }),
+  ]
+  const own = provenElsewhere[from][name] ?? {}
+  // A themed wrapper shares what is proven for the component that it wraps.
+  const proofs: Proofs =
+    from === 'themes' ? { ...provenElsewhere.vue[name], ...own } : own
+  return [
+    ...missing
+      .filter((hook) => !(hook in proofs))
+      .map((hook) => `lists ${hook} but nothing renders it`),
+    ...Object.entries(own).flatMap(([hook, file]) => {
+      if (!missing.includes(hook)) {
+        return [`${hook} is rendered or no longer listed, so take it off`]
+      }
+      return fileNames(file, hook) ? [] : [`${file} does not name ${hook}`]
+    }),
+  ]
+}
+
 describe('manifest styling hooks match rendered hooks', () => {
   const ids = [...exampleIdsFromModules(), ...Object.keys(fixtures)]
   const components = [...stylingBlocks.keys()].sort()
@@ -1309,4 +1683,18 @@ describe('manifest styling hooks match rendered hooks', () => {
     // Joined so a failure prints every problem with the examples involved.
     expect(drift(name).join('\n')).toBe('')
   })
+
+  it.each(checkedForListedHooks('vue'))(
+    '%s renders every hook that it lists',
+    (name) => {
+      expect(unrenderedHooks('vue', name).join('\n')).toBe('')
+    },
+  )
+
+  it.each(checkedForListedHooks('themes'))(
+    'themed %s renders every hook that it lists',
+    (name) => {
+      expect(unrenderedHooks('themes', name).join('\n')).toBe('')
+    },
+  )
 })

@@ -460,92 +460,7 @@
         "description": "Focusable (tabindex=\"-1\") empty state without points, or when bars and lines are both empty. Holds the empty slot."
       }
     ],
-    "states": [
-      {
-        "name": "data-bar-layout",
-        "description": "On root: stacked or grouped."
-      },
-      {
-        "name": "data-dir",
-        "description": "On root: ltr or rtl, the plot and arrow direction."
-      },
-      {
-        "name": "data-kind",
-        "description": "On series, legend-item, row and readout-row: bar or line."
-      },
-      {
-        "name": "data-series-index",
-        "description": "On series, legend-item and readout-row: 0-based position in bars and then lines, also while others are hidden, for coloring series."
-      },
-      {
-        "name": "data-hidden",
-        "description": "On legend-item: the series is hidden. Show it by more than a color."
-      },
-      {
-        "name": "data-dimmed",
-        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
-      },
-      {
-        "name": "data-pattern",
-        "description": "On series, legend-item and readout-row of a bar: the fill pattern."
-      },
-      {
-        "name": "data-marker",
-        "description": "On series, legend-item and readout-row of a line: the marker shape."
-      },
-      {
-        "name": "data-dash",
-        "description": "On series, legend-item and readout-row of a line: the dash."
-      },
-      {
-        "name": "data-point-index",
-        "description": "On bar, marker and cell: 0-based point position."
-      },
-      {
-        "name": "data-missing",
-        "description": "On cell: the series has no value at the point."
-      },
-      {
-        "name": "data-activatable",
-        "description": "On cell, bar and marker: the value can be activated."
-      },
-      {
-        "name": "data-opened",
-        "description": "On cell and table-button: the value is openedPoint (also aria-current=\"true\")."
-      },
-      {
-        "name": "data-inspected",
-        "description": "On cell, bar and marker: the value the readout is about."
-      },
-      {
-        "name": "data-focus-visible",
-        "description": "On cell: focused and the browser reports :focus-visible."
-      },
-      {
-        "name": "data-clipped",
-        "description": "On bar and marker: the value is past a fixed domain. The bar is cut off at the plot edge, and the marker sits there."
-      },
-      {
-        "name": "data-isolated",
-        "description": "On marker: both neighbors are missing, so no line reaches it."
-      },
-      {
-        "name": "data-incomplete",
-        "description": "On readout-total: a bar series has no value at the point."
-      },
-      {
-        "name": "data-press-activates",
-        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
-      },
-      {
-        "name": "data-side",
-        "description": "On readout: start or end, the half of the plot it is anchored in."
-      },
-      {
-        "name": "data-open",
-        "description": "On table-toggle: the table is open."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-combo-chart-point-axis-size",
@@ -581,6 +496,150 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-bar-layout",
+        "values": [
+          "stacked",
+          "grouped"
+        ],
+        "description": "On root: stacked or grouped."
+      },
+      {
+        "name": "data-dir",
+        "values": [
+          "ltr",
+          "rtl"
+        ],
+        "description": "On root: ltr or rtl, the plot and arrow direction."
+      },
+      {
+        "name": "data-kind",
+        "values": [
+          "bar",
+          "line"
+        ],
+        "description": "On series, legend-item, row and readout-row: bar or line."
+      },
+      {
+        "name": "data-series-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On series, legend-item and readout-row: 0-based position in bars and then lines, also while others are hidden, for coloring series. Any index; the first three are listed."
+      },
+      {
+        "name": "data-hidden",
+        "values": [],
+        "description": "On legend-item: the series is hidden. Show it by more than a color."
+      },
+      {
+        "name": "data-dimmed",
+        "values": [],
+        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
+      },
+      {
+        "name": "data-pattern",
+        "values": [
+          "solid",
+          "diagonal",
+          "dots",
+          "crosshatch",
+          "reverse-diagonal",
+          "stripes"
+        ],
+        "description": "On series, legend-item and readout-row of a bar: the fill pattern."
+      },
+      {
+        "name": "data-marker",
+        "values": [
+          "circle",
+          "square",
+          "triangle",
+          "diamond",
+          "cross",
+          "ring"
+        ],
+        "description": "On series, legend-item and readout-row of a line: the marker shape."
+      },
+      {
+        "name": "data-dash",
+        "values": [
+          "solid",
+          "dashed",
+          "dotted",
+          "dash-dot"
+        ],
+        "description": "On series, legend-item and readout-row of a line: the dash."
+      },
+      {
+        "name": "data-point-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On bar, marker and cell: 0-based point position. Any index; the first three are listed."
+      },
+      {
+        "name": "data-missing",
+        "values": [],
+        "description": "On cell: the series has no value at the point."
+      },
+      {
+        "name": "data-activatable",
+        "values": [],
+        "description": "On cell, bar and marker: the value can be activated."
+      },
+      {
+        "name": "data-opened",
+        "values": [],
+        "description": "On cell and table-button: the value is openedPoint (also aria-current=\"true\")."
+      },
+      {
+        "name": "data-inspected",
+        "values": [],
+        "description": "On cell, bar and marker: the value the readout is about."
+      },
+      {
+        "name": "data-focus-visible",
+        "values": [],
+        "description": "On cell: focused and the browser reports :focus-visible."
+      },
+      {
+        "name": "data-clipped",
+        "values": [],
+        "description": "On bar and marker: the value is past a fixed domain. The bar is cut off at the plot edge, and the marker sits there."
+      },
+      {
+        "name": "data-isolated",
+        "values": [],
+        "description": "On marker: both neighbors are missing, so no line reaches it."
+      },
+      {
+        "name": "data-incomplete",
+        "values": [],
+        "description": "On readout-total: a bar series has no value at the point."
+      },
+      {
+        "name": "data-press-activates",
+        "values": [],
+        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
+      },
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On readout: start or end, the half of the plot it is anchored in."
+      },
+      {
+        "name": "data-open",
+        "values": [],
+        "description": "On table-toggle: the table is open."
+      },
       {
         "name": "data-ghost-combo-chart",
         "values": [],

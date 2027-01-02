@@ -123,14 +123,15 @@ For teams building their own visual layer, import `GhostCheckboxGroup`, `GhostCh
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component            | Hook                      | Description                                                                                                                                                            |
-| -------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostCheckboxGroup` | `data-state="invalid"`    | Group-level error state. Wins over disabled when both apply.                                                                                                           |
-| `GhostCheckboxCard`  | `data-part="root"`        | Native &lt;label&gt; card root. Carries the selected and disabled state.                                                                                               |
-| `GhostCheckboxCard`  | `data-part="label"`       | Span holding the default slot. The input is named by it through aria-labelledby.                                                                                       |
-| `GhostCheckboxCard`  | `data-part="description"` | Span holding the description slot, rendered only when the slot is provided. Joins the input's aria-describedby.                                                        |
-| `GhostCheckboxCard`  | `data-state="checked"`    | data-state="checked" on the root while the option is selected. Omitted otherwise.                                                                                      |
-| `GhostCheckboxCard`  | `data-state="disabled"`   | data-disabled on the root when the card or the group is disabled. A &lt;fieldset disabled&gt; ancestor does not set it; match :has(&gt; input:disabled) for that case. |
+| Component            | Hook                       | Description                                                                                                                                                            |
+| -------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostCheckboxGroup` | `data-state="invalid"`     | Group-level error state. Wins over disabled when both apply.                                                                                                           |
+| `GhostCheckboxGroup` | `data-state="disabled"`    | Whole group disabled.                                                                                                                                                  |
+| `GhostCheckboxCard`  | `data-part="root"`         | Native &lt;label&gt; card root. Carries the selected and disabled state.                                                                                               |
+| `GhostCheckboxCard`  | `data-part="label"`        | Span holding the default slot. The input is named by it through aria-labelledby.                                                                                       |
+| `GhostCheckboxCard`  | `data-part="description"`  | Span holding the description slot, rendered only when the slot is provided. Joins the input's aria-describedby.                                                        |
+| `GhostCheckboxCard`  | `data-state="checked"`     | data-state="checked" on the root while the option is selected. Omitted otherwise.                                                                                      |
+| `GhostCheckboxCard`  | `data-disabled` (presence) | data-disabled on the root when the card or the group is disabled. A &lt;fieldset disabled&gt; ancestor does not set it; match :has(&gt; input:disabled) for that case. |
 
 <!-- @generated docs-api:styling/ghost-checkbox-group end -->
 

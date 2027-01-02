@@ -236,30 +236,26 @@ and nothing else, so give the handle a size and a look, and the panels
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component             | Hook                      | Description                                                                                                  |
-| --------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GhostSplitter`       | `data-part="root"`        | The flex container, with class ghost-splitter. Needs a height when stacked. An ordinary block while unsplit. |
-| `GhostSplitter`       | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
-| `GhostSplitter`       | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
-| `GhostSplitter`       | `data-state="expanded"`   | Applied on data-state while both panels are shown.                                                           |
-| `GhostSplitter`       | `data-state="collapsed"`  | Applied on data-state while the primary panel is collapsed.                                                  |
-| `GhostSplitter`       | `data-state="dragging"`   | Applied during a drag.                                                                                       |
-| `GhostSplitter`       | `data-state="disabled"`   | Applied while disabled.                                                                                      |
-| `GhostSplitter`       | `data-state="unsplit"`    | Applied on data-unsplit while unsplit is set. There is no data-orientation then.                             |
-| `GhostSplitterHandle` | `data-part="handle"`      | The handle, with class ghost-splitter-handle.                                                                |
-| `GhostSplitterHandle` | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
-| `GhostSplitterHandle` | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
-| `GhostSplitterHandle` | `data-state="dragging"`   | Applied during a drag.                                                                                       |
-| `GhostSplitterHandle` | `data-state="disabled"`   | Applied while the splitter is disabled.                                                                      |
-| `GhostSplitterPanel`  | `data-part="panel"`       | The panel, with class ghost-splitter-panel.                                                                  |
-| `GhostSplitterPanel`  | `data-state="horizontal"` | Applied on data-orientation when the panels are side by side.                                                |
-| `GhostSplitterPanel`  | `data-state="vertical"`   | Applied on data-orientation when the panels are stacked.                                                     |
-| `GhostSplitterPanel`  | `data-state="start"`      | Applied on data-side of the first panel.                                                                     |
-| `GhostSplitterPanel`  | `data-state="end"`        | Applied on data-side of the second panel.                                                                    |
-| `GhostSplitterPanel`  | `data-state="primary"`    | Applied to the panel whose size is stored.                                                                   |
-| `GhostSplitterPanel`  | `data-state="expanded"`   | Applied on data-state of the primary panel while it is shown.                                                |
-| `GhostSplitterPanel`  | `data-state="collapsed"`  | Applied on data-state of the primary panel while it is collapsed.                                            |
-| `GhostSplitterPanel`  | `data-state="unsplit"`    | Applied on data-unsplit while unsplit is set. There is no data-orientation then.                             |
+| Component             | Hook                                         | Description                                                                                                  |
+| --------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GhostSplitter`       | `data-part="root"`                           | The flex container, with class ghost-splitter. Needs a height when stacked. An ordinary block while unsplit. |
+| `GhostSplitter`       | `data-state="expanded"`                      | Applied on data-state while both panels are shown.                                                           |
+| `GhostSplitter`       | `data-state="collapsed"`                     | Applied on data-state while the primary panel is collapsed.                                                  |
+| `GhostSplitter`       | `data-orientation`: `horizontal`, `vertical` | horizontal when the panels are side by side, vertical when they are stacked.                                 |
+| `GhostSplitter`       | `data-dragging` (presence)                   | Applied during a drag.                                                                                       |
+| `GhostSplitter`       | `data-disabled` (presence)                   | Applied while disabled.                                                                                      |
+| `GhostSplitter`       | `data-unsplit` (presence)                    | Present while unsplit is set. There is no data-orientation then.                                             |
+| `GhostSplitterHandle` | `data-part="handle"`                         | The handle, with class ghost-splitter-handle.                                                                |
+| `GhostSplitterHandle` | `data-orientation`: `horizontal`, `vertical` | horizontal when the panels are side by side, vertical when they are stacked.                                 |
+| `GhostSplitterHandle` | `data-dragging` (presence)                   | Applied during a drag.                                                                                       |
+| `GhostSplitterHandle` | `data-disabled` (presence)                   | Applied while the splitter is disabled.                                                                      |
+| `GhostSplitterPanel`  | `data-part="panel"`                          | The panel, with class ghost-splitter-panel.                                                                  |
+| `GhostSplitterPanel`  | `data-state="expanded"`                      | Applied on data-state of the primary panel while it is shown.                                                |
+| `GhostSplitterPanel`  | `data-state="collapsed"`                     | Applied on data-state of the primary panel while it is collapsed.                                            |
+| `GhostSplitterPanel`  | `data-orientation`: `horizontal`, `vertical` | horizontal when the panels are side by side, vertical when they are stacked.                                 |
+| `GhostSplitterPanel`  | `data-side`: `start`, `end`                  | start on the first panel, end on the second.                                                                 |
+| `GhostSplitterPanel`  | `data-primary` (presence)                    | Applied to the panel whose size is stored.                                                                   |
+| `GhostSplitterPanel`  | `data-unsplit` (presence)                    | Present while unsplit is set. There is no data-orientation then.                                             |
 
 <!-- @generated docs-api:styling/ghost-splitter end -->
 

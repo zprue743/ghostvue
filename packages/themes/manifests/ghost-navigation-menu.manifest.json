@@ -106,17 +106,18 @@
         "description": "The nav element, with class ghost-navigation-menu."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
-        "name": "horizontal",
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
         "description": "Applied on data-orientation when the items are in a row."
-      },
-      {
-        "name": "vertical",
-        "description": "Applied on data-orientation when the items are stacked and panels open in place."
       }
-    ],
-    "cssProperties": []
+    ]
   },
   "accessibility": {
     "role": "navigation",

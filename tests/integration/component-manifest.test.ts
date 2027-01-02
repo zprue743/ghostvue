@@ -64,9 +64,6 @@ describe('component manifest schema', () => {
   })
 
   it('rejects invalid fixtures that are not named *.manifest.json', async () => {
-    const schema = await readJsonObject(schemaPath)
-    const ajv = new Ajv2020({ allErrors: true, strict: true })
-    const validate = ajv.compile(schema)
     const fixtures = await listFiles(invalidFixtureGlob)
 
     // Invalid samples live outside *.manifest.json so the repo-wide scan
@@ -74,15 +71,20 @@ describe('component manifest schema', () => {
     expect(fixtures.length).toBeGreaterThanOrEqual(2)
 
     for (const relativePath of fixtures) {
-      const fixture = await readJsonObject(
-        resolve(repositoryRoot, relativePath),
-      )
       expect(
-        validate(fixture),
-        `${relativePath} should fail schema validation`,
-      ).toBe(false)
-      expect(validate.errors?.length).toBeGreaterThan(0)
+        await validateManifestSchemas(repositoryRoot, [relativePath]),
+        `${relativePath} should be refused`,
+      ).not.toEqual([])
     }
+  })
+
+  it('names an attribute that is listed as a data-state value', async () => {
+    const fixture =
+      'tests/fixtures/component-manifests/invalid/state-named-as-attribute.json'
+
+    expect(await validateManifestSchemas(repositoryRoot, [fixture])).toEqual([
+      `${fixture}: data/styling/states/0/name "data-orientation" is an attribute, not a data-state value; list it in styling.attributes`,
+    ])
   })
 
   it('accepts the 1.3.0 relationship, slot, host, form and setup records', async () => {

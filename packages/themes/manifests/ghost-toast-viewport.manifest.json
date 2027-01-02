@@ -115,12 +115,7 @@
         "description": "Fixed stack with .ghost-toast-viewport. data-inline (portal false) keeps it in normal flow."
       }
     ],
-    "states": [
-      {
-        "name": "placement",
-        "description": "data-placement names the corner. Omitted for bottom-end and with portal off."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-space-inset-lg",
@@ -129,6 +124,19 @@
       {
         "name": "--ghost-space-gap-sm",
         "description": "Space between toasts."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-placement",
+        "values": [
+          "top-start",
+          "top",
+          "top-end",
+          "bottom-start",
+          "bottom"
+        ],
+        "description": "On the viewport: names the corner. Omitted for bottom-end and with portal off."
       }
     ]
   },
