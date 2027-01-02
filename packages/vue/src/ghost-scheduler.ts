@@ -84,7 +84,7 @@ export interface SchedulerAllDayEvent {
 
 /** Where a span was drawn. */
 export interface SchedulerCreateContext {
-  /** Set when it was drawn in a resource column, or begun in a row. */
+  /** Set when it was drawn in a resource column or in a row. */
   readonly resourceId?: SchedulerResourceId
 }
 
@@ -400,7 +400,8 @@ export interface SchedulerMessages {
   /** Acceptance when the event is not shown. "Workshop moved. It is no longer shown." */
   movedOutOfView: (title: string) => string
   /**
-   * Acceptance of a request that kept the start and changed the length.
+   * Acceptance of a request that kept the start or the end, and changed the
+   * length.
    * "Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup."
    */
   resized: (
@@ -424,7 +425,7 @@ export interface SchedulerMessages {
   noLongerShown: (title: string) => string
   /** Appended when a move or draft is discarded. "Move canceled." */
   moveCanceled: string
-  /** Used in place of `moveCanceled` for a drag of the end edge. "Resize canceled." */
+  /** Used in place of `moveCanceled` for a drag of an edge. "Resize canceled." */
   resizeCanceled: string
   /** "Workshop can no longer be rescheduled." */
   noLongerEditable: (title: string) => string
@@ -591,11 +592,22 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
       ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
     | undefined
   /**
+   * Refuses a change before it is requested: return a sentence for people, such
+   * as "Tom is away on Monday.", or `undefined` to allow it. Called once for
+   * each new place of a dragged event, which shows the sentence, and on Save in
+   * the editor. Synchronous, without side effects. It is not asked about
+   * the events that are there, a new event, or `request`.
+   * @default undefined
+   */
+  checkReschedule?:
+    | ((request: SchedulerRequest, event: TEvent) => string | undefined)
+    | undefined
+  /**
    * Which editable events can also change their length: `true` for all of
    * them, or a function that answers for one record. Synchronous, without
-   * side effects. An allowed event gets an end edge to drag on the timeline
-   * and a Duration field in the editor, and its requests can change
-   * `proposed.end`, so an application that turns this on must save
+   * side effects. An allowed event gets an end edge to drag on the timeline, an
+   * edge at both ends in `rows`, and a Duration field in the editor. Its requests
+   * can change `proposed.end`, so an application that turns this on must save
    * `proposed.end` as well as `proposed.start`.
    * @default false
    */
@@ -603,7 +615,7 @@ export interface GhostSchedulerRootProps<TEvent extends SchedulerEvent> {
   /**
    * Makes the empty timeline a place to draw a time span with a pointer.
    * Called once for each span, in the display zone, with the resource of the
-   * column when it was drawn in one. The scheduler creates
+   * column or row when it was drawn in one. The scheduler creates
    * nothing and keeps nothing: the application takes over from there, for
    * example by opening its own form. Drawing needs a pointer, so the
    * application must also have a control, such as a New appointment button,
@@ -822,6 +834,14 @@ export interface UseGhostSchedulerReturn<
     id: SchedulerEventId,
     change: SchedulerChange,
   ) => Promise<SchedulerOutcome>
+  /**
+   * The answer of `checkReschedule` for a change, for your own editor. Also
+   * `undefined` for a change that `request` would not ask for.
+   */
+  readonly check: (
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ) => string | undefined
   /** The formatting helpers that message functions get. */
   readonly format: SchedulerFormat
   /** As {@link SchedulerExposed.focusEvent}. */

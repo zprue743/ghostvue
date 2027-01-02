@@ -51,6 +51,7 @@ const props = withDefaults(
     countsAsOverlap: undefined,
     eventAttrs: undefined,
     requestReschedule: undefined,
+    checkReschedule: undefined,
     resizable: false,
     selectedEvents: undefined,
     defaultSelectedEvents: undefined,
@@ -111,6 +112,14 @@ const scheduler = useSchedulerController<TEvent>({
                   ? 'a promise'
                   : `a value of type ${typeof answer}`,
             })
+          })
+        },
+  onEmptyRefusal:
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : () => {
+          warnOnce('refusal', () => {
+            logGhostCode('GHOST324')
           })
         },
   onUpdateSelected: (next) => {

@@ -51,6 +51,7 @@ export function useGhostScheduler<
     closeEditor: scheduler.closeEditor,
     isPending: scheduler.isPending,
     request: scheduler.request,
+    check: scheduler.check,
     format,
     focusEvent: scheduler.focusEvent,
     announce: (message) => {

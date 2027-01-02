@@ -90,7 +90,7 @@ const visits = shallowRef<readonly Visit[]>(
 )
 const whoOf = (visit: Visit) => visit.who
 
-/* Saves the person with the times. An app would ask its server first. */
+/* Saves the person with both times. An app would ask its server first. */
 function requestReschedule({
   eventId,
   proposed,
@@ -102,6 +102,20 @@ function requestReschedule({
       : visit,
   )
   return { status: 'accepted' }
+}
+
+const groupOf = (id: string) =>
+  staff.find((person) => person.id === id)?.parentId ?? 'other people'
+
+/* Shown while a visit is dragged, and on Save, before anything is requested. */
+function checkReschedule(
+  { resource }: SchedulerRequest,
+  { title, who }: Visit,
+): string | undefined {
+  const group = groupOf(who)
+  return groupOf(resource?.proposed ?? who) === group
+    ? undefined
+    : `"${title}" stays with the ${group}.`
 }
 
 const rows = useGhostSchedulerRows()
@@ -149,6 +163,8 @@ const portalHost = useTemplateRef<HTMLElement>('portalHost')
       :resources="staff"
       :event-resource="whoOf"
       reassignable
+      resizable
+      :check-reschedule="checkReschedule"
       :request-reschedule="requestReschedule"
       :portal-to="portalHost ?? 'body'"
     >

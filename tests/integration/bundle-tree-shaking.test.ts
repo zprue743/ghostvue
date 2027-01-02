@@ -180,8 +180,8 @@ describe('single-component imports tree-shake against built packages', () => {
     expect(rowsIn(ready)).toEqual([])
     // Guards the scan itself.
     expect(rowsIn(withRows)).not.toEqual([])
-    expect(withRows.gzipBytes - ready.gzipBytes).toBeLessThanOrEqual(16_000)
-    expect(parts.gzipBytes).toBeLessThanOrEqual(68_000)
+    expect(withRows.gzipBytes - ready.gzipBytes).toBeLessThanOrEqual(17_000)
+    expect(parts.gzipBytes).toBeLessThanOrEqual(75_000)
   }, 60_000)
 
   it('the resolver and the inspector load no component, without a bundler', async () => {

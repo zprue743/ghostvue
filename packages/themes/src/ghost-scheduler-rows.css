@@ -227,10 +227,62 @@
       font-size: var(--ghost-type-size-xs);
     }
 
-    & :where([data-part='selected-interval']) {
+    & :where([data-part='selected-interval'], [data-part='draft-interval']) {
       background-color: var(--_ghost-scheduler-event-fill);
       border-inline: var(--ghost-border-hairline-width) solid
         var(--ghost-border-primary);
+    }
+
+    /* ---- Dragging and drawing ------------------------------------------------------ */
+
+    & :where([data-part='draft-interval']) {
+      flex-wrap: nowrap;
+    }
+
+    /* The text goes on past a place that is shorter. */
+    & :where([data-part='drop-place'], [data-part='draft-interval']) {
+      overflow: visible;
+      z-index: 1;
+
+      & > :where(span) {
+        background-color: var(--ghost-surface-bg);
+        flex: none;
+      }
+    }
+
+    & :where([data-part='drop-place']) {
+      border: 2px dashed var(--ghost-border-primary);
+
+      /* So that the text is not under the event. */
+      &::before {
+        inline-size: 100%;
+      }
+
+      &:where([data-refused]) {
+        border-color: var(--ghost-border-danger);
+      }
+    }
+
+    & :where([data-part='start-edge'], [data-part='end-edge']) {
+      block-size: auto;
+      cursor: ew-resize;
+      inline-size: min(1.5rem, 25%);
+      inset: 0;
+      inset-inline-end: auto;
+      position: absolute;
+      z-index: 1;
+
+      &::after {
+        content: none;
+      }
+
+      @media (pointer: fine) {
+        inline-size: 8px;
+      }
+    }
+
+    & :where([data-part='end-edge']) {
+      inset-inline: auto 0;
     }
 
     /* ---- Events ------------------------------------------------------------------ */
@@ -240,7 +292,7 @@
       inset-block-start: calc((2 + var(--ghost-scheduler-lane)) * 1.5rem);
     }
 
-    & :where([data-part='event-cell']) {
+    & :where([data-part='event-cell'], [data-part='drop-place']) {
       block-size: var(--ghost-scheduler-row-lane);
       inset-block-start: calc(
         var(--_ghost-scheduler-top) + var(--ghost-scheduler-lane) *
@@ -248,8 +300,12 @@
       );
       padding-block: 2px;
 
-      &:where(:hover, :focus-within) {
+      &:where(:hover, :focus-within, [data-state='previewing']) {
         z-index: 2;
+      }
+
+      &:where([data-editable]) {
+        cursor: grab;
       }
     }
 

@@ -140,6 +140,8 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   root: Readonly<Ref<HTMLElement | null>>
   /** Reports an unusable `countsAsOverlap` in development. */
   onOverlapProblem: ((problem: SchedulerOverlapProblem) => void) | undefined
+  /** Reports an answer of `checkReschedule` without text in development. */
+  onEmptyRefusal: (() => void) | undefined
   onUpdateSelected: (next: SchedulerEventId[]) => void
 }
 
@@ -804,8 +806,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       announce(
         resource && now && now.id !== resource.original
           ? text.reassigned(event, now, overlaps, format.value)
-          : // A request that kept the start changed only the length.
-            (proposed.start.compare(original.start) === 0
+          : // A request that kept one end changed only the other one.
+            (proposed.start.compare(original.start) === 0 ||
+              proposed.end.compare(original.end) === 0
               ? text.resized
               : text.moved)(event, overlaps, format.value),
       )
@@ -830,17 +833,25 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return outcome
   }
 
-  /** `request` of the application, by all rules of a drag and the editor. */
-  function request(
+  /** Why the application refuses a request that was not made yet. */
+  function refusalOf(
+    request: SchedulerRequest,
+    event: TEvent,
+  ): string | undefined {
+    const reason = props.checkReschedule?.(request, event)
+    if (reason !== '') return reason
+    options.onEmptyRefusal?.()
+    return undefined
+  }
+
+  /** What a change asks for, by all rules of a drag and the editor. */
+  function plan(
     id: SchedulerEventId,
     change: SchedulerChange,
-  ): Promise<SchedulerOutcome> {
-    const canceled: Promise<SchedulerOutcome> = Promise.resolve({
-      status: 'canceled',
-    })
+  ): Parameters<typeof issueRequest> | undefined {
     const event = layout.value.entryById.get(id)?.event
     if (!event || !isEditable(event) || outstanding.value.has(id))
-      return canceled
+      return undefined
     const ownResource = resourceOf(event)?.id
     const { start = event.start, end, resourceId = ownResource } = change
     const own = exactDuration(event)
@@ -861,12 +872,28 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
           resourceChoices(event).some(({ id }) => id === resourceId)
         ))
     )
-      return canceled
-    return issueRequest(
-      event,
-      buildRequest(event, start, durationMs, resourceId),
-      edits,
-    )
+      return undefined
+    return [event, buildRequest(event, start, durationMs, resourceId), edits]
+  }
+
+  /** `request` of the application. */
+  function request(
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ): Promise<SchedulerOutcome> {
+    const planned = plan(id, change)
+    return planned
+      ? issueRequest(...planned)
+      : Promise.resolve({ status: 'canceled' })
+  }
+
+  /** `check` of the application, for a change that `request` would ask for. */
+  function check(
+    id: SchedulerEventId,
+    change: SchedulerChange,
+  ): string | undefined {
+    const planned = plan(id, change)
+    return planned && refusalOf(planned[1], planned[0])
   }
 
   // ---- Record changes ----------------------------------------------------------------
@@ -1139,7 +1166,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     editorReturnElement,
     buildRequest,
     issueRequest,
+    refusalOf,
     request,
+    check,
     captureFocus,
     /** See `removedDuringDrag`. */
     noteRemovedDuringDrag: (id: SchedulerEventId, text: string) => {

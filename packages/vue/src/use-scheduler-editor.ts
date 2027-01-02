@@ -655,18 +655,25 @@ export function useSchedulerEditor<TEvent extends SchedulerEvent>(
       durationMs,
       resourceId,
     )
+    const refusal = scheduler.refusalOf(request, entry.event)
     // `Enter` in Start time reaches Save without a blur, so this is also the
     // commit that can show the note. The request is never held back for it.
     commitDraft(
       {
         ...classified,
-        phase: 'pending',
-        requested: request.proposed.start,
-        error: undefined,
+        ...(refusal === undefined && {
+          phase: 'pending',
+          requested: request.proposed.start,
+        }),
+        error: refusal,
         errors: {},
       },
       'field',
     )
+    if (refusal !== undefined) {
+      announce(refusal)
+      return
+    }
     void scheduler.issueRequest(entry.event, request, {
       start: !startUntouched,
       duration: durationEdited,

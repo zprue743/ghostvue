@@ -1,11 +1,23 @@
-import type {
-  SchedulerEntry,
-  SchedulerEvent,
-  SchedulerResourceId,
+import {
+  classifyTypedTime,
+  toZoned,
+  type SchedulerEntry,
+  type SchedulerEvent,
+  type SchedulerEventId,
+  type SchedulerLayout,
+  type SchedulerResourceId,
 } from '@ghostvue/core/scheduler'
 import type { Timeline, ZonedDateTime } from '@ghostvue/core/timeline'
+import { fromAbsolute, toCalendarDate, toTime } from '@internationalized/date'
 
 import type { SchedulerResource } from './ghost-scheduler'
+import {
+  dragBounds,
+  endInRange,
+  instantMs,
+  snapNear,
+  startInRange,
+} from './scheduler-model'
 
 /*
  * The rows of GhostSchedulerRows as plain data (docs/components/
@@ -18,6 +30,7 @@ import type { SchedulerResource } from './ghost-scheduler'
  */
 
 const MINUTES_PER_DAY = 1440
+const MINUTE = 60_000
 
 /** A resource in its group. */
 export interface ResourceNode {
@@ -165,7 +178,7 @@ export function inLanes<Item>(
 export function dayBounds(timeline: Timeline<ZonedDateTime>): number[] {
   // Positions are fractions of a day, and entries whole milliseconds.
   const toMinutes = (days: number) =>
-    Math.round(days * MINUTES_PER_DAY * 60_000) / 60_000
+    Math.round(days * MINUTES_PER_DAY * MINUTE) / MINUTE
   const days = timeline.ticks('day', 0, timeline.length)
   return [
     ...days.map(({ from }) => toMinutes(from)),
@@ -183,9 +196,24 @@ function boundBefore(bounds: readonly number[], minutes: number): number {
 }
 
 /**
- * The places of the events of one row, which are in time order. With `bounds`,
- * an event covers every day that it touches, but not the one at whose midnight it
- * ends.
+ * Where an event is on the axis. With `bounds` it covers every day that it
+ * touches, but not the one at whose midnight it ends.
+ */
+export function coverDays(
+  { offset, length }: { readonly offset: number; readonly length: number },
+  bounds: readonly number[] | undefined,
+): RowBand {
+  const to = offset + length
+  if (!bounds) return { from: offset, to }
+  const end = boundBefore(bounds, to)
+  return {
+    from: bounds[boundBefore(bounds, offset)] ?? offset,
+    to: (bounds[end] === to ? to : bounds[end + 1]) ?? to,
+  }
+}
+
+/**
+ * The places of the events of one row, which are in time order.
  *
  * What shares time never shares a lane, whatever `countsAsOverlap` says.
  */
@@ -194,16 +222,10 @@ export function placeEvents<TEvent extends SchedulerEvent>(
   rangeMinutes: number,
   bounds?: readonly number[],
 ): { readonly lanes: number; readonly events: PlacedEvent<TEvent>[] } {
-  const places = entries.map((entry) => {
-    let from = entry.offset
-    let to = from + entry.length
-    if (bounds) {
-      from = bounds[boundBefore(bounds, from)] ?? from
-      const end = boundBefore(bounds, to)
-      to = (bounds[end] === to ? to : bounds[end + 1]) ?? to
-    }
-    return { entry, from, to }
-  })
+  const places = entries.map((entry) => ({
+    entry,
+    ...coverDays(entry, bounds),
+  }))
   const { lanes, bands } = inLanes(places, rangeMinutes)
   return { lanes: Math.max(1, lanes), events: bands }
 }
@@ -233,6 +255,171 @@ export function nearestInTime<TEvent extends SchedulerEvent>(
     distance = away
   }
   return nearest
+}
+
+// ---- Changing events -----------------------------------------------------------------------
+
+/** The least width of a step in pixels. */
+const STEP_SIZE = 4
+
+/**
+ * The minutes between two places of a dragged event: `snapMinutes` where that is
+ * wide enough at `zoom` pixels for a day, and else a multiple of it that is.
+ */
+export function stepAt(zoom: number, snapMinutes: number): number {
+  const isWide = (minutes: number) =>
+    (minutes * zoom) / MINUTES_PER_DAY >= STEP_SIZE
+  return (
+    [snapMinutes, 10, 15, 30, 60].find(
+      (minutes) => minutes % snapMinutes === 0 && isWide(minutes),
+    ) ?? 60
+  )
+}
+
+/** The end that a gesture changes, and its first and last instant. */
+export function dragLimits(
+  layout: SchedulerLayout<SchedulerEvent>,
+  {
+    gesture,
+    startMs,
+    endMs,
+  }: {
+    readonly gesture: 'move' | 'start' | 'end'
+    readonly startMs: number
+    readonly endMs: number
+  },
+): readonly [own: number, lowest: number, highest: number] | undefined {
+  if (gesture === 'start')
+    return startInRange(layout, startMs)
+      ? [startMs, layout.startMs, Math.min(endMs, layout.endMs) - 1]
+      : undefined
+  if (gesture === 'end')
+    return endInRange(layout, endMs)
+      ? [endMs, Math.max(startMs, layout.startMs) + 1, layout.endMs]
+      : undefined
+  const bounds = dragBounds(layout, startMs, endMs)
+  return bounds && [startMs, startMs + bounds.min, startMs + bounds.max]
+}
+
+/** Moves an instant by days and keeps its clock time. */
+function addDays(ms: number, days: number, timeZone: string): number {
+  const own = fromAbsolute(ms, timeZone)
+  const typed = classifyTypedTime(
+    toCalendarDate(own).add({ days }),
+    toTime(own),
+    timeZone,
+  )
+  // The first time after a gap, and the first of two.
+  return instantMs(
+    typed.kind === 'unique'
+      ? typed.instant
+      : typed.kind === 'repeated'
+        ? typed.first
+        : toZoned(typed.gap.gapEnd, timeZone),
+  )
+}
+
+/**
+ * Where a drag over `minutes` takes the end that it changes. With `bounds` by
+ * whole days: to the day whose start is nearest, or as far towards it as the
+ * range allows.
+ */
+export function snapInRow(
+  layout: SchedulerLayout<SchedulerEvent>,
+  times: Parameters<typeof dragLimits>[1],
+  minutes: number,
+  step: number,
+  timeZone: string,
+  bounds?: readonly number[],
+): number | undefined {
+  const limits = dragLimits(layout, times)
+  if (!limits) return undefined
+  const [own, lowest, highest] = limits
+  if (!bounds)
+    return snapNear(
+      layout,
+      own,
+      minutes * MINUTE,
+      lowest,
+      highest,
+      step,
+      timeZone,
+    )
+  const offset = Math.max(0, (own - layout.startMs) / MINUTE)
+  const from = boundBefore(bounds, offset)
+  const target = Math.max(0, (bounds[from] ?? 0) + minutes)
+  const before = boundBefore(bounds, target)
+  const [start = 0, next = Infinity] = bounds.slice(before, before + 2)
+  let days = before - from + (target - start > next - target ? 1 : 0)
+  for (; days !== 0; days -= Math.sign(days)) {
+    const ms = addDays(own, days, timeZone)
+    if (ms >= lowest && ms <= highest) return ms
+  }
+  return own
+}
+
+/** The days from one instant to another, both included, as a span. */
+export function spanOfDays(
+  { startMs, endMs }: SchedulerLayout<SchedulerEvent>,
+  fromMs: number,
+  toMs: number,
+  bounds: readonly number[],
+): { readonly startMs: number; readonly endMs: number } {
+  const dayAt = (ms: number) =>
+    Math.min(
+      bounds.length - 2,
+      boundBefore(bounds, Math.max(0, (ms - startMs) / MINUTE)),
+    )
+  const first = bounds[dayAt(Math.min(fromMs, toMs))] ?? 0
+  const last = bounds[dayAt(Math.max(fromMs, toMs)) + 1] ?? 0
+  return {
+    startMs: startMs + Math.max(0, first) * MINUTE,
+    endMs: Math.min(endMs, startMs + last * MINUTE),
+  }
+}
+
+/** The lanes and events of a row. */
+export interface RowLanes {
+  readonly lanes: number
+  readonly events: readonly PlacedEvent[]
+}
+
+/**
+ * A row in which an event is dragged to a place: the others have the lanes that
+ * they get with it. The event itself, if it is of this row, keeps its own lane,
+ * from where it follows the pointer.
+ */
+export function makeRoom(
+  { events }: RowLanes,
+  id: SchedulerEventId,
+  place: RowBand & { readonly startMs: number; readonly endMs: number },
+  rangeMinutes: number,
+): RowLanes & { readonly place: LaneBand } {
+  const own = events.findIndex(({ entry }) => entry.id === id)
+  const others = events.map(({ entry, from, to }, at) => ({
+    from,
+    to,
+    at,
+    startMs: entry.startMs,
+    endMs: entry.endMs,
+  }))
+  const at = own < 0 ? events.length : own
+  others.splice(at, 1, { ...place, at })
+  // In the order that a layout has.
+  others.sort(
+    (a, b) => a.startMs - b.startMs || a.endMs - b.endMs || a.at - b.at,
+  )
+  const { lanes, bands } = inLanes(others, rangeMinutes)
+  const byPlace = new Map(bands.map((band) => [band.at, band]))
+  return {
+    lanes,
+    events: events.map((placed, index) => {
+      const { lane, room } =
+        (index === own ? undefined : byPlace.get(index)) ?? placed
+      return { ...placed, lane, room }
+    }),
+    place: byPlace.get(at) ?? { ...place, lane: 0, room: 0 },
+  }
 }
 
 /** Rows that share an element, which is there also while none is mounted. */

@@ -4,6 +4,7 @@ import { toCalendarDate } from '@internationalized/date'
 import { computed, type Ref, type Slot } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { DRAG_STYLE } from './scheduler-gesture'
 import { inZone } from './scheduler-model'
 import type { PlacedEvent, RowBand } from './scheduler-rows'
 import {
@@ -14,6 +15,7 @@ import {
 } from './scheduler-rows-state'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 import type { RowTarget } from './use-scheduler-rows-focus'
+import { flag } from './use-scheduler-view'
 
 /*
  * One row of GhostSchedulerRows: the heading of a resource and its events. A
@@ -33,6 +35,7 @@ const {
   view,
   focus,
   details,
+  gestures,
   shownTime,
   isSettled,
   position,
@@ -95,9 +98,10 @@ const cells = computed<readonly EventCell[]>((last) =>
       const { id } = placed.entry
       const isKept = id === stopId.value || id === focusedId.value
       if (!isKept && !isNear(placed)) return []
-      const isWhole = isKept || isSettled(props.row)
-      const old = last?.find((cell) => cell.placed === placed)
-      return old && (old.isWhole || !isWhole)
+      // It keeps its details in another lane, as while a row makes room.
+      const old = last?.find((cell) => cell.id === id)
+      const isWhole = old?.isWhole === true || isKept || isSettled(props.row)
+      return old?.placed === placed && old.isWhole === isWhole
         ? [old]
         : [{ placed, id, at, isWhole }]
     }),
@@ -109,6 +113,29 @@ const hiddenBands = computed<readonly RowBand[]>((last) =>
 
 /* What is closed or chosen in this row only. */
 const bands = computed(() => bandsOf(props.row.id))
+/* The place of a dragged event, or a time that is drawn. */
+const mark = computed(() => gestures.markIn(props.row.id))
+
+// ---- Dragging ------------------------------------------------------------------------------
+
+const { drag } = gestures
+const draggedId = ownId(() => drag.preview.value?.id)
+const previewOf = ({ entry }: PlacedEvent) =>
+  draggedId.value === entry.id ? drag.preview.value : undefined
+
+/* Whether each cell has a start edge and an end edge. */
+const edges = computed<readonly boolean[]>((last) =>
+  unlessSame(
+    last,
+    cells.value.flatMap(({ placed: { entry } }) => [
+      drag.hasEdge(entry, 'start'),
+      drag.hasEdge(entry, 'end'),
+    ]),
+  ),
+)
+/* In the order of a cell, so that the end edge is over the start edge. */
+const edgesAt = (cell: number) =>
+  (['start', 'end'] as const).filter((_, at) => edges.value[cell * 2 + at])
 
 const rowAttrs = computed(() => {
   const { node, index, expanded, lanes } = props.row
@@ -141,18 +168,40 @@ const note = computed(() => {
     : undefined
 })
 
-const startOf = ({ entry }: PlacedEvent) =>
-  inZone(entry.event.start, scheduler.timeZone.value)
+/* The times of an event, or those of its place while it is dragged. */
+const timesOf = (placed: PlacedEvent) =>
+  previewOf(placed)?.interval ?? placed.entry.event
+const startOf = (placed: PlacedEvent) =>
+  inZone(timesOf(placed).start, scheduler.timeZone.value)
+const overlapsOf = (placed: PlacedEvent) =>
+  previewOf(placed)?.overlaps ?? placed.entry.overlaps
 const isEditable = ({ entry }: PlacedEvent) => scheduler.isEditable(entry.event)
 const statusOf = ({ entry }: PlacedEvent) => scheduler.statusText(entry.id)
 const idOfPart = ({ entry }: PlacedEvent, part: string) =>
   view.idFor(entry, part)
 
-const cellAttrs = (placed: PlacedEvent, at: number) => {
+const slotProps = (placed: PlacedEvent) => {
+  const preview = previewOf(placed)
+  return {
+    ...view.slotProps(placed.entry),
+    view: 'rows' as const,
+    ...(preview && {
+      preview: preview.interval,
+      resource: preview.resource,
+      overlaps: preview.overlaps,
+    }),
+  }
+}
+
+const cellAttrs = (placed: PlacedEvent, at: number, cell: number) => {
   const { entry } = placed
+  const isHeld = draggedId.value === entry.id
   return {
     ...view.consumerAttrs(entry),
-    ...view.stateAttrs(entry),
+    ...view.stateAttrs(entry, overlapsOf(placed)),
+    'data-state': isHeld ? 'previewing' : undefined,
+    'data-resizable': flag(edgesAt(cell).length > 0),
+    'data-gesture': drag.previewGesture(entry.id),
     role: 'gridcell',
     'data-part': 'event-cell',
     'aria-colindex': at + 2,
@@ -167,7 +216,13 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
       headingId('title') +
       (statusOf(placed) === undefined ? '' : ` ${idOfPart(placed, 'status')}`),
     tabindex: stopId.value === entry.id ? 0 : -1,
-    style: laneStyle(placed),
+    style: {
+      ...laneStyle(
+        isHeld ? { ...placed, ...gestures.heldBand(placed) } : placed,
+      ),
+      ...(isHeld && { translate: `0 ${String(gestures.heldY())}px` }),
+      ...(drag.hasDragTarget(entry) ? DRAG_STYLE : {}),
+    },
   }
 }
 </script>
@@ -217,8 +272,8 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
         >{{ note }}</span
       >
     </div>
-    <div v-if="bands.length > 0" aria-hidden="true">
-      <TimeMarks :marks="bands" />
+    <div v-if="bands.length > 0 || mark" aria-hidden="true">
+      <TimeMarks :marks="mark ? [...bands, mark] : bands" />
     </div>
     <!-- Where the rows of a closed group have events. -->
     <div v-if="row.hidden" aria-hidden="true" data-part="group-summary">
@@ -232,16 +287,16 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
       />
     </div>
     <div
-      v-for="{ placed, at, id, isWhole } in cells"
+      v-for="({ placed, at, id, isWhole }, cell) in cells"
       :key="id"
-      v-bind="cellAttrs(placed, at)"
+      v-bind="cellAttrs(placed, at, cell)"
     >
       <div data-part="event">
         <div data-part="title">
           <span :id="idOfPart(placed, 'title')"
             ><SlotContent
               :render="eventSlot"
-              :values="{ ...view.slotProps(placed.entry), view: 'rows' }"
+              :values="slotProps(placed)"
               :text="placed.entry.event.title" /></span
           >{{ ' '
           }}<span aria-hidden="true">{{ format.time(startOf(placed)) }}</span>
@@ -269,7 +324,7 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
           <div data-part="time">
             <span :id="idOfPart(placed, 'time')">{{
               scheduler.timeText(
-                placed.entry.event,
+                timesOf(placed),
                 toCalendarDate(startOf(placed)),
               )
             }}</span>
@@ -312,10 +367,17 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
             </button>
           </div>
           <div :id="idOfPart(placed, 'overlaps')" data-part="overlaps">
-            {{ text.overlaps(placed.entry.overlaps) }}
+            {{ text.overlaps(overlapsOf(placed)) }}
           </div>
         </div>
       </div>
+      <!-- For a pointer only: the editor has the start and the duration. -->
+      <div
+        v-for="edge in edgesAt(cell)"
+        :key="edge"
+        aria-hidden="true"
+        :data-part="`${edge}-edge`"
+      />
     </div>
   </div>
 </template>
