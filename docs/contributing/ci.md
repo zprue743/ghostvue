@@ -208,6 +208,11 @@ The `changes` job classifies pull request diffs via
   `build-browser-hosts` set `GHOSTVUE_REGISTRIES_READY=1` after `pnpm install` (`prepare`) runs
   `registries:write` so `pretypecheck` and `prebuild` hooks skip redundant
   rewrites while `pnpm registries` verification still executes.
+- The type checks in `verify:static` use 2 to 4 GB each, and a runner has 16 GB.
+  So `pnpm typecheck` checks two packages at a time and `static:root` runs its
+  two checks one after the other, which keeps the peak near 11 GB. Adding another
+  parallel `static:` script or raising `--workspace-concurrency` can get the job
+  killed for lack of memory.
 
 `tests/integration/ci-required-checks.test.ts` maps each kind of protected
 input to the jobs that check it. For each one it classifies a sample diff,
