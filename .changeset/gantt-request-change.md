@@ -19,4 +19,4 @@ and only without `requestChange`. With it, `linkHandles` turns on the handles fo
 New props `calendars`, `resources` and `assignments` hold working days of single tasks and who
 works on what. `features` takes the features of the chart, each from a composable of its own.
 
-`GhostGantt` grows by 4.1 kB and `gantt.css` by 0.1 kB (gzip).
+`GhostGantt` grows by 4.3 kB and `gantt.css` by 0.1 kB (gzip).
