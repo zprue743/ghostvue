@@ -9,7 +9,7 @@
     "@ghostvue/vue:GhostSchedulerDays": 18900,
     "@ghostvue/vue:GhostSchedulerEditor": 46500,
     "@ghostvue/vue:GhostSchedulerRoot": 14300,
-    "@ghostvue/vue:GhostSchedulerRows": 26000,
+    "@ghostvue/vue:GhostSchedulerRows": 24100,
     "@ghostvue/vue:GhostSchedulerTimeline": 17600
   },
   "sharedGrowth": {
