@@ -834,10 +834,16 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     await page.mouse.up()
     await expect(design).toHaveAccessibleName('Design June 1 to June 3, 3 days')
 
-    // Release in the zone stops it as well.
+    // Release in the zone stops it as well. The bar is under the table by now, where a
+    // press would reach the table, so back to the start first.
+    await view.evaluate((element) => {
+      element.scrollLeft = 0
+    })
+    await expect.poll(scrollLeft).toBe(0)
     await pressAndDrag(page, bar, 1, EXAMPLE_DAY)
+    await expect(bar).toHaveAttribute('data-state', 'previewing')
     await page.mouse.move(box.x + box.width - 8, start.y, { steps: 4 })
-    await expect.poll(scrollLeft).toBeGreaterThan(canceled)
+    await expect.poll(scrollLeft).toBeGreaterThan(40)
     await page.mouse.up()
     const released = await scrollLeft()
     await page.waitForTimeout(300)
