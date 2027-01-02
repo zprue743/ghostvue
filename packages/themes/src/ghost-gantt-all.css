@@ -4,3 +4,4 @@
  * of the recipe of each feature (docs/components/gantt-spec.md#gantt-0-12-styles).
  */
 @import './ghost-gantt.css';
+@import './ghost-gantt-planning.css';

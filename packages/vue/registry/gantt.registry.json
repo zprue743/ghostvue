@@ -21,6 +21,7 @@
     "export { default as GhostGanttTimeline } from './GhostGanttTimeline.vue'",
     "export { default as GhostGanttView } from './GhostGanttView.vue'",
     "export type {\n  GanttAssignment,\n  GanttCalendar,\n  GanttCellSlotProps,\n  GanttChange,\n  GanttChangeAction,\n  GanttChangeRequest,\n  GanttColumn,\n  GanttConstraints,\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyDraft,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttFeature,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttOutcome,\n  GanttOutcomeContext,\n  GanttPlan,\n  GanttPosition,\n  GanttProject,\n  GanttRange,\n  GanttResource,\n  GanttRow,\n  GanttRowWindow,\n  GanttRowWindowOptions,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTaskValues,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttBarsSlots,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n  GhostGanttTableSlots,\n} from './ghost-gantt'",
+    "export {\n  useGhostGanttPlanning,\n  type GanttConflictTextContext,\n  type GhostGanttPlanningMessages,\n  type UseGhostGanttPlanningOptions,\n  type UseGhostGanttPlanningReturn,\n} from './use-ghost-gantt-planning'",
     "export { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'",
     "export {\n  useGhostGantt,\n  type UseGhostGanttReturn,\n} from './use-ghost-gantt'"
   ],
@@ -89,6 +90,12 @@
       "id": "gantt/working-days",
       "title": "Working days, progress and baseline",
       "description": "Weekends and a holiday are hatched, and a worked Saturday is not. A line in each bar shows how much is done, and a thin line below it the approved dates. Each row's description says the same in words.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/live-planning",
+      "title": "Plan while people drag",
+      "description": "Drag the end of Roof repair, and the tasks after it move along. The chart marks the critical path, draws how far the other tasks can slip, and shows the deadline of Opening. On release the page gets one request with every task that moved.",
       "layer": "themed"
     },
     {

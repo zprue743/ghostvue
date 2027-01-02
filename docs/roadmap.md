@@ -499,6 +499,7 @@ build order, not package boundaries.
 `useGhostFileUpload`,
 `useGhostForm`,
 `useGhostGantt`,
+`useGhostGanttPlanning`,
 `useGhostGanttRowWindow`,
 `useGhostHotkeys`,
 `useGhostHoverCard`,

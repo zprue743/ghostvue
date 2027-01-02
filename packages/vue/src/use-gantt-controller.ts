@@ -1249,9 +1249,21 @@ export function useGanttController(options: GanttControllerOptions) {
 
   function datesAt(state: GanttGestureState, days: number) {
     if (state.kind === 'link') return undefined
-    return state.drawnFrom
-      ? drawnDates(state.drawnFrom, days, options.range())
-      : gesturePreview(state.origin, state.kind, days, options.range())
+    if (state.drawnFrom) {
+      return drawnDates(state.drawnFrom, days, options.range())
+    }
+    const dates = gesturePreview(
+      state.origin,
+      state.kind,
+      days,
+      options.range(),
+    )
+    const task = hierarchy.value.byId.get(state.taskId)
+    return dates && task && state.kind === 'move' && days !== 0
+      ? options
+          .features()
+          .reduce((moved, hooks) => hooks.moved?.(task, moved) ?? moved, dates)
+      : dates
   }
 
   function setPreview(days: number): void {
@@ -1641,9 +1653,10 @@ export function useGanttController(options: GanttControllerOptions) {
   const getLinkTarget = (id: GanttTaskId) =>
     linkTarget.value?.taskId === id ? linkTarget.value.edge : undefined
 
-  // Drawing a link or first dates ends when the days it is drawn over change.
+  // Drawing a link or first dates ends when the days it is drawn over change. Days
+  // that a feature adds while tasks move past the end are not such a change.
   watch(
-    () => ({ ...range.value }),
+    () => ({ ...options.range() }),
     ({ start, finish }, before) => {
       if (
         (gesture.value?.kind === 'link' || gesture.value?.drawnFrom) &&

@@ -27,6 +27,7 @@ const OPT_IN = [
   'combo-chart',
   'data-grid',
   'gantt',
+  'gantt-planning',
   'heatmap',
   'line-chart',
   'pie-chart',
@@ -304,9 +305,15 @@ test.describe('GhostVueThemesResolver', () => {
         (file) => !visited.has(`@ghostvue/themes/recipes/${file}`),
       ),
       // Styles that an application imports by hand: utility classes, the ring
-      // shape of a progress bar, which the tag alone does not ask for, and the Gantt
-      // chart with all of its additions, where the tag asks for the chart.
-    ).toEqual(['gantt-all.css', 'layout.css', 'progress-ring.css', 'prose.css'])
+      // shape of a progress bar, which the tag alone does not ask for, and the features
+      // of a Gantt chart, where the tag asks for the chart.
+    ).toEqual([
+      'gantt-all.css',
+      'gantt-planning.css',
+      'layout.css',
+      'progress-ring.css',
+      'prose.css',
+    ])
   })
 
   test('notices a date picker without the calendar recipe', async ({

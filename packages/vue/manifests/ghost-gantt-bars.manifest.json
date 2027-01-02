@@ -115,6 +115,18 @@
       {
         "name": "link-finish",
         "description": "While links can be drawn: the same handle for a link from the task's finish. Absent on a finish that range cuts off."
+      },
+      {
+        "name": "float",
+        "description": "With planning and showFloat: in the lane, how far the task can slip, from the day after its bar. Positioned like a bar."
+      },
+      {
+        "name": "deadline",
+        "description": "With planning: in the lane, a marker at the end of the deadline's day, positioned by --ghost-gantt-offset."
+      },
+      {
+        "name": "constraint",
+        "description": "With planning: in the lane, a marker for each limit of the task, before the first or after the last day that it allows. Its data-kind names the limit."
       }
     ],
     "states": [
@@ -126,11 +138,11 @@
     "cssProperties": [
       {
         "name": "--ghost-gantt-offset",
-        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
+        "description": "Set on bars, milestones, link handles, baselines, float, deadlines, constraints, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
       },
       {
         "name": "--ghost-gantt-days",
-        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
+        "description": "Set on bars, their link handles, baselines, float, non-working runs and header labels: visible day columns."
       },
       {
         "name": "--ghost-gantt-progress",
@@ -143,9 +155,13 @@
         "values": [
           "span",
           "milestone",
-          "unscheduled"
+          "unscheduled",
+          "start-no-earlier-than",
+          "start-no-later-than",
+          "finish-no-earlier-than",
+          "finish-no-later-than"
         ],
-        "description": "On rows, lanes, bars, milestones, and baselines: the schedule kind that renders."
+        "description": "On rows, lanes, bars, milestones, and baselines: the schedule kind that renders. On constraint: the limit."
       },
       {
         "name": "data-level",
@@ -182,6 +198,31 @@
         "description": "Present on rows and lanes with a change that requestChange has not answered yet."
       },
       {
+        "name": "data-gantt-critical",
+        "values": [],
+        "description": "With planning and showCritical: on rows and lanes of critical tasks."
+      },
+      {
+        "name": "data-gantt-noncritical",
+        "values": [],
+        "description": "With planning and showCritical: on the other rows and lanes, to make them quieter."
+      },
+      {
+        "name": "data-gantt-late",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks that end after their deadline."
+      },
+      {
+        "name": "data-gantt-conflict",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks whose dates break a link or a limit, or that wait for each other."
+      },
+      {
+        "name": "data-gantt-manual",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks that it does not move."
+      },
+      {
         "name": "data-gantt-hover",
         "values": [],
         "description": "Present on the row and the lane under the pointer, because :hover reaches only one of them."
@@ -199,7 +240,7 @@
       {
         "name": "data-clipped-finish",
         "values": [],
-        "description": "Present on a bar or baseline whose finish is after range.finish."
+        "description": "Present on a bar, baseline or float whose finish is after range.finish."
       },
       {
         "name": "data-link-target",

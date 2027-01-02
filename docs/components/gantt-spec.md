@@ -2600,7 +2600,7 @@ the three size variables stay.
 ## 0.12.0 additions: planning, table and parts (approved) {#gantt-additions-0-12}
 
 > [!IMPORTANT]
-> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Built so far: the [parts](#gantt-0-12-parts) with the divider, `requestChange` and `features`, and the [zoom](#gantt-0-12-day-width). Where this section differs from the [non-goals](#non-goals),
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1481](https://github.com/zprue743/ghostvue/pull/1481), with decisions D20 to D30. Built so far: the [parts](#gantt-0-12-parts) with the divider, `requestChange` and `features`, the [zoom](#gantt-0-12-day-width), and [planning on the chart](#gantt-0-12-planning) except for its tooltip and the dashed slot. Where this section differs from the [non-goals](#non-goals),
 > [D1, D2, D8](#gantt-decisions), [D9, D10, D12](#gantt-additions-decisions), [D14, D15, D18](#gantt-additions-0-10-decisions) or the text
 > before it, this section applies. Each part ships as its own change.
 
@@ -3477,6 +3477,8 @@ export interface GanttRow {
 
 Each one works alone after `gantt.css`, in any order, and has its own print rules. The menu uses the styles of `GhostContextMenu`. The [hooks of 0.11.0](#rendering-and-customization) stay, and new ones are `data-gantt-critical`, `data-gantt-late`, `data-gantt-conflict`, `data-gantt-manual`, `data-gantt-pending`, `data-gantt-split="chart|table"` and the
 parts `lane`, `divider`, `float`, `deadline`, `constraint`, `bar-label`, `tooltip`, `slot` (the dates while dragging), `editor`, `grip`, `drop-line`, `workload`.
+
+With `showCritical`, `data-gantt-noncritical` is on the other tasks and links, so that a stylesheet can make them quieter only then. The build of planning added it.
 
 **Names with `data-gantt-`** were never free for `taskAttrs`, so an application that sets its own `data-critical` keeps it. The five marks and what `taskAttrs` returns are on the row and on its **lane**, the stripe of the timeline that holds the bar, and not on the bar. So
 `[data-critical] [data-part='bar']` from the guide still matches.

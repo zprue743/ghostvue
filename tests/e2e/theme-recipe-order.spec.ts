@@ -28,6 +28,7 @@ const pages: Record<string, string> = {
   'data-grid': '/data-grid-recipe.html',
   gantt: '/gantt-recipe.html',
   'gantt-all': '/gantt-recipe.html',
+  'gantt-planning': '/gantt-planning.html',
   heatmap: '/chart-recipe.html?chart=heatmap',
   layout: '/layout-recipe.html',
   'line-chart': '/chart-recipe.html?chart=line',
@@ -74,14 +75,16 @@ async function readPublished() {
   const { themesCssImports, themesOptInCssRecipes } = await readRegistry()
   const { recipes } = await readThemeStylesheets(root)
   const layerRecipe = createRecipeLayers(recipes)
-  const plain = await readSheet(resolve(themesSrc, 'default.css'))
+  const source = (file: string) => readSheet(resolve(themesSrc, file))
+  const plain = await source('default.css')
   const recipe = async (file: string) =>
-    layerRecipe(slugOf(file), await readSheet(resolve(themesSrc, file)))
+    layerRecipe(slugOf(file), await source(file))
   return {
-    /** As it was before it had a layer. */
+    /** As they were before they had layers. */
     plain,
+    plainOptIn: (slug: string) => source(`ghost-${slug}.css`),
     defaultCss: layerDefault(plain),
-    baseCss: layerBase(await readSheet(resolve(themesSrc, 'base.css'))),
+    baseCss: layerBase(await source('base.css')),
     included: await Promise.all(themesCssImports.map(recipe)),
     optIn: Object.fromEntries(
       await Promise.all(
@@ -163,12 +166,40 @@ test('every opt-in recipe has a page', async () => {
   )
 })
 
+test('planning looks the same with the recipe of the chart, or of all features, before or after it', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const { defaultCss, optIn } = await readPublished()
+  const sheet = (slug: string) => optIn[`gantt${slug}`] ?? ''
+  await page.goto(new URL(pages['gantt-planning'] ?? '', playgroundUrl).href)
+  await expect(page.locator('[data-part="float"]').first()).toBeVisible()
+  await removeTheme(page)
+  const expected = await readStyles(page, [
+    defaultCss,
+    sheet(''),
+    sheet('-planning'),
+  ])
+  for (const sheets of [
+    [sheet('-planning'), sheet(''), defaultCss],
+    [defaultCss, sheet('-all')],
+    [sheet('-all'), defaultCss, sheet('')],
+    [sheet('-planning'), sheet('-all'), defaultCss],
+    [defaultCss, sheet('-all'), sheet('-planning')],
+  ]) {
+    expect
+      .soft(difference(expected, await readStyles(page, sheets)))
+      .toEqual([])
+  }
+})
+
 for (const [slug, path] of Object.entries(pages)) {
   test(`${slug}.css looks the same before and after default.css`, async ({
     page,
     playgroundUrl,
   }) => {
-    const { plain, defaultCss, included, optIn } = await readPublished()
+    const { plain, plainOptIn, defaultCss, included, optIn } =
+      await readPublished()
     const recipe = optIn[slug] ?? ''
     await page.goto(new URL(path, playgroundUrl).href)
     await expect(
@@ -191,12 +222,13 @@ for (const [slug, path] of Object.entries(pages)) {
       difference(after, await readStyles(page, [recipe, defaultCss])),
     ).toEqual([])
 
-    // The same page without the layer: what the order used to change.
-    const old = await readStyles(page, [plain, recipe])
+    // The same page without the layers: what the order used to change.
+    const plainRecipe = await plainOptIn(slug)
+    const old = await readStyles(page, [plain, plainRecipe])
     expect(difference(old, after)).toEqual([])
     if (overriding.includes(slug)) {
       expect(
-        difference(old, await readStyles(page, [recipe, plain])),
+        difference(old, await readStyles(page, [plainRecipe, plain])),
       ).not.toEqual([])
     }
 

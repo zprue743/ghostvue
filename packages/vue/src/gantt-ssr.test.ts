@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import GhostGantt from './GhostGantt.vue'
 import type { GanttTask, GanttTaskError, GhostGanttProps } from './ghost-gantt'
+import { useGhostGanttPlanning } from './use-ghost-gantt-planning'
 import { useGhostGanttRowWindow } from './use-ghost-gantt-row-window'
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
@@ -39,32 +40,37 @@ function render(
   taskErrors: GanttTaskError[] = [],
   columns?: GhostGanttProps['columns'],
   rowWindow?: GhostGanttProps['rowWindow'],
+  features?: () => GhostGanttProps['features'],
 ) {
   return renderToString(
     createSSRApp(
       defineComponent({
-        setup: () => () =>
-          h(
-            GhostGantt,
-            {
-              'aria-label': 'Release plan',
-              tasks: data,
-              range: { start: june(1), finish: june(30) },
-              today: june(4),
-              taskErrors,
-              ...(columns && { columns }),
-              ...(rowWindow && { rowWindow }),
-              dependencies: [
-                {
-                  id: 'design-launch',
-                  type: 'finish-to-start',
-                  predecessorId: 'design',
-                  successorId: 'launch',
-                },
-              ],
-            },
-            { empty: () => 'No tasks.' },
-          ),
+        setup() {
+          const given = features?.()
+          return () =>
+            h(
+              GhostGantt,
+              {
+                ...(given && { features: given }),
+                'aria-label': 'Release plan',
+                tasks: data,
+                range: { start: june(1), finish: june(30) },
+                today: june(4),
+                taskErrors,
+                ...(columns && { columns }),
+                ...(rowWindow && { rowWindow }),
+                dependencies: [
+                  {
+                    id: 'design-launch',
+                    type: 'finish-to-start',
+                    predecessorId: 'design',
+                    successorId: 'launch',
+                  },
+                ],
+              },
+              { empty: () => 'No tasks.' },
+            )
+        },
       }),
     ),
   )
@@ -176,5 +182,17 @@ describe('GhostGantt SSR', () => {
       useGhostGanttRowWindow({ initialRowCount: 40 }),
     )
     expect(tabindexes(more)).toHaveLength(40)
+  })
+
+  it('renders what planning shows', async () => {
+    const plan = tasks.map((task): GanttTask =>
+      task.id === 'launch' ? { ...task, deadline: june(8) } : task,
+    )
+    const html = await render(plan, [], undefined, undefined, () => [
+      useGhostGanttPlanning({ showCritical: true, showFloat: true }),
+    ])
+    expect(html).toContain('data-gantt-critical')
+    expect(html).toContain('data-part="deadline"')
+    expect(html).toContain('Deadline June 8, 1 working day late.')
   })
 })

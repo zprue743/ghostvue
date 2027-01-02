@@ -34,6 +34,7 @@ export const BUNDLE_SIZE_PACKAGES = [
     namedExports: [
       'matchQueryExpression',
       'resolveQueryPeriod',
+      'useGhostGanttPlanning',
       'useGhostTimeline',
     ],
   },

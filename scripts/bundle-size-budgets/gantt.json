@@ -10,10 +10,11 @@
     "@ghostvue/vue:GhostGanttRoot": 25300,
     "@ghostvue/vue:GhostGanttTable": 3900,
     "@ghostvue/vue:GhostGanttTimeline": 1400,
-    "@ghostvue/vue:GhostGanttView": 800
+    "@ghostvue/vue:GhostGanttView": 800,
+    "@ghostvue/vue:useGhostGanttPlanning": 11100
   },
   "sharedGrowth": {
-    "@ghostvue/vue": 12978,
+    "@ghostvue/vue": 20285,
     "@ghostvue/vue/resolver": 42
   }
 }

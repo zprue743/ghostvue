@@ -491,6 +491,7 @@
     "ghost-combo-chart.css",
     "ghost-data-grid.css",
     "ghost-gantt.css",
+    "ghost-gantt-planning.css",
     "ghost-gantt-all.css",
     "ghost-heatmap.css",
     "ghost-layout.css",
@@ -506,10 +507,11 @@
     "ghost-sparkline.css"
   ],
   "themesCssVariants": {
+    "ghost-gantt-planning.css": "ghost-gantt.css",
     "ghost-progress-ring.css": "ghost-progress.css"
   },
   "themesCssBundles": {
-    "ghost-gantt-all.css": ["ghost-gantt.css"]
+    "ghost-gantt-all.css": ["ghost-gantt.css", "ghost-gantt-planning.css"]
   },
   "themesCssParts": {
     "ghost-scheduler-base.css": {

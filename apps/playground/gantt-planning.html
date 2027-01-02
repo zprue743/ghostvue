@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gantt planning fixture</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <!-- Test-only page; see tests/e2e/gantt-live-planning.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      // Has gantt-planning.css after gantt.css. The sources have no layers, and the
+      // build may load two files in another order.
+      import '@ghostvue/themes/recipes/gantt-all.css'
+      import GanttPlanningFixture from './src/GanttPlanningFixture.vue'
+
+      const query = new URLSearchParams(location.search)
+      if (query.get('dir') === 'rtl') document.documentElement.dir = 'rtl'
+      const mode = query.get('mode')
+      if (mode) document.body.dataset.ghostMode = mode
+      createApp(GanttPlanningFixture).mount('#app')
+    </script>
+  </body>
+</html>

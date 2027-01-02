@@ -84,6 +84,21 @@
         "name": "data-gantt-pending",
         "values": [],
         "description": "Present on a new connector that requestChange has not answered yet."
+      },
+      {
+        "name": "data-gantt-critical",
+        "values": [],
+        "description": "With planning and showCritical: on connectors between critical tasks."
+      },
+      {
+        "name": "data-gantt-noncritical",
+        "values": [],
+        "description": "With planning and showCritical: on the other connectors."
+      },
+      {
+        "name": "data-gantt-conflict",
+        "values": [],
+        "description": "With planning: on connectors of links that the dates break, and of links in a circle."
       }
     ]
   },

@@ -14,6 +14,7 @@ export const extraPackages: Readonly<Record<string, readonly string[]>> = {
   'gantt/cascade-preview': ['@ghostvue/core', '@internationalized/date'],
   'gantt/critical-path': ['@ghostvue/core', '@internationalized/date'],
   'gantt/draw-links': ['@ghostvue/core'],
+  'gantt/live-planning': ['@ghostvue/core', '@internationalized/date'],
   'gantt/resources': ['@ghostvue/core'],
   'gantt/own-editor': ['@ghostvue/core'],
   'gantt/save-changes': ['@ghostvue/core'],

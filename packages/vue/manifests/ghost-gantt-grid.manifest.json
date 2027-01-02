@@ -58,11 +58,11 @@
     "cssProperties": [
       {
         "name": "--ghost-gantt-offset",
-        "description": "Set on bars, milestones, link handles, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
+        "description": "Set on bars, milestones, link handles, baselines, float, deadlines, constraints, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
       },
       {
         "name": "--ghost-gantt-days",
-        "description": "Set on bars, their link handles, baselines, non-working runs and header labels: visible day columns."
+        "description": "Set on bars, their link handles, baselines, float, non-working runs and header labels: visible day columns."
       }
     ]
   },

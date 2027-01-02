@@ -241,6 +241,31 @@
         "description": "Present on rows and lanes with a change that requestChange has not answered yet."
       },
       {
+        "name": "data-gantt-critical",
+        "values": [],
+        "description": "With planning and showCritical: on rows and lanes of critical tasks."
+      },
+      {
+        "name": "data-gantt-noncritical",
+        "values": [],
+        "description": "With planning and showCritical: on the other rows and lanes, to make them quieter."
+      },
+      {
+        "name": "data-gantt-late",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks that end after their deadline."
+      },
+      {
+        "name": "data-gantt-conflict",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks whose dates break a link or a limit, or that wait for each other."
+      },
+      {
+        "name": "data-gantt-manual",
+        "values": [],
+        "description": "With planning: on rows and lanes of tasks that it does not move."
+      },
+      {
         "name": "data-gantt-hover",
         "values": [],
         "description": "Present on the row and the lane under the pointer, because :hover reaches only one of them."

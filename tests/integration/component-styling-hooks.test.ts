@@ -21,6 +21,7 @@ import {
   DiffBelowRow,
   DiffBelowSides,
 } from '../../packages/vue/src/diff-below-row'
+import { GanttDrawing } from '../../packages/vue/src/gantt-context'
 import * as headless from '../../packages/vue/src/index'
 
 import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
@@ -114,13 +115,14 @@ for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
 
 /*
  * Internal SFCs (shared menu bases, overlay shells) and the function
- * components of the diff and of the data table headers render parts on behalf of the exported component that uses them,
- * so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
+ * components of the diff, of the data table headers and of the features of the Gantt chart render parts on behalf of
+ * the exported component that uses them, so the creator chain walks through them. Any other non-exported component is consumer code and ends the chain.
  */
 const libraryTypes = new Set<unknown>([
   DiffBelowRow,
   DiffBelowSides,
   DataTableHeaderContent,
+  GanttDrawing,
   ...Object.values(
     import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
       eager: true,

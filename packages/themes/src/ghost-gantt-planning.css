@@ -1,0 +1,187 @@
+/*
+ * What `useGhostGanttPlanning` adds to GhostGantt, published as
+ * `@ghostvue/themes/recipes/gantt-planning.css`. It goes on top of `gantt.css`, and
+ * `gantt-all.css` has both (docs/components/gantt-spec.md#gantt-0-12-styles).
+ *
+ * Nothing here is told by color alone: a critical bar has a thicker edge and the
+ * others are hollow, a conflict is dashed with a sign, and the rows say all of it.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme [data-ghost-gantt],
+    .ghost-themed-scope [data-ghost-gantt]
+  ) {
+    /* ---- Critical path --------------------------------------------------- */
+
+    /* A box of its own, so that the outline stays free for other states. */
+    & :where([data-gantt-critical] > [data-part='bar'])::after {
+      border: 0.1875rem solid var(--ghost-border-danger);
+      border-radius: inherit;
+      content: '';
+      inset: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+
+    & :where([data-gantt-critical] > [data-part='milestone'])::before {
+      background-color: var(--ghost-border-danger);
+    }
+
+    & :where([data-gantt-noncritical] > [data-part='bar']) {
+      background-color: var(--ghost-surface-subtle-bg);
+      box-shadow: inset 0 0 0 1px var(--ghost-border-strong);
+      color: var(--ghost-text-muted);
+    }
+
+    /* The outline of the diamond. */
+    & :where([data-gantt-noncritical] > [data-part='milestone'])::before {
+      background-color: var(--ghost-border-strong);
+      clip-path: polygon(
+        evenodd,
+        50% 0,
+        100% 50%,
+        50% 100%,
+        0 50%,
+        50% 0,
+        50% 10%,
+        90% 50%,
+        50% 90%,
+        10% 50%,
+        50% 10%
+      );
+    }
+
+    /* Critical links go over the others, and all of them stay under the bars. */
+    & :where([data-part='links']) {
+      isolation: isolate;
+    }
+
+    & :where([data-part='connector'][data-gantt-critical]) {
+      --_ghost-gantt-link-width: 0.125rem;
+
+      color: var(--ghost-border-danger);
+      z-index: 1;
+    }
+
+    /* ---- Conflicts ------------------------------------------------------- */
+
+    & :where([data-part='connector'][data-gantt-conflict]) {
+      border-style: dashed;
+      color: var(--ghost-text-danger);
+    }
+
+    /* Above the arrow, which is between two rows, so that no bar covers it. */
+    & :where([data-part='connector'][data-gantt-conflict])::before {
+      background-color: var(--ghost-text-danger);
+      border-radius: 50%;
+      color: var(--ghost-surface-bg);
+      content: '!';
+      font-size: 0.6875rem;
+      font-weight: bold;
+      inline-size: 0.875rem;
+      inset-block-start: calc(
+        0.375rem + (1 - var(--_ghost-gantt-up)) * (100% - 1.625rem)
+      );
+      inset-inline-end: calc(var(--_ghost-gantt-back) * 100% - 0.4375rem);
+      line-height: 0.875rem;
+      position: absolute;
+      text-align: center;
+    }
+
+    /* ---- Float, deadlines and limits -------------------------------------- */
+
+    &
+      :where(
+        [data-part='float'],
+        [data-part='deadline'],
+        [data-part='constraint']
+      ) {
+      box-sizing: border-box;
+      color: var(--ghost-text-muted);
+      inset-inline-start: calc(
+        var(--ghost-gantt-offset) * var(--_ghost-gantt-share)
+      );
+      position: absolute;
+    }
+
+    & :where([data-part='float']) {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        currentColor 0 1px,
+        transparent 1px 4px
+      );
+      block-size: 0.375rem;
+      border-inline-end: 0.125rem solid;
+      inset-inline-end: calc(
+        100% - (var(--ghost-gantt-offset) + var(--ghost-gantt-days)) *
+          var(--_ghost-gantt-share)
+      );
+      inset-block-start: 50%;
+      /* Where the bar ends on screen. The lane has it while the bar glides. */
+      inset-inline-start: calc(
+        var(--_ghost-gantt-at-finish, var(--ghost-gantt-offset)) *
+          var(--_ghost-gantt-share)
+      );
+    }
+
+    & :where([data-part='float'][data-clipped-finish]) {
+      border: 0;
+    }
+
+    & :where([data-part='deadline']) {
+      border-inline-start: 0.125rem dashed;
+      inset-block: 0;
+    }
+
+    /* A flag tells it from the line for today. */
+    & :where([data-part='deadline'])::before {
+      background-color: currentColor;
+      block-size: 0.5rem;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      content: '';
+      inline-size: 0.625rem;
+      inset-inline-start: -0.375rem;
+      position: absolute;
+    }
+
+    & :where([data-gantt-late] > [data-part='deadline']) {
+      border-inline-start-style: solid;
+      color: var(--ghost-text-danger);
+    }
+
+    /* A bracket that opens toward the days that the limit allows. */
+    & :where([data-part='constraint']) {
+      block-size: calc(var(--_ghost-gantt-bar) + 0.375rem);
+      border: 0.125rem solid;
+      border-inline-end: 0;
+      inline-size: 0.3125rem;
+      inset-block-start: calc(50% - var(--_ghost-gantt-bar) / 2 - 0.1875rem);
+    }
+
+    & :where([data-part='constraint'][data-kind$='later-than']) {
+      border-inline-end: 0.125rem solid;
+      border-inline-start: 0;
+      margin-inline-start: -0.3125rem;
+    }
+
+    /* Hatching, flags and hollow bars are backgrounds, which forced colors drop. */
+    @media (forced-colors: active) {
+      & :where([data-part='float'], [data-part='deadline']) {
+        color: CanvasText;
+        forced-color-adjust: none;
+      }
+
+      & :where([data-gantt-noncritical] > [data-part='bar']) {
+        background-color: Canvas;
+        box-shadow: inset 0 0 0 1px CanvasText;
+        color: CanvasText;
+      }
+
+      & :where([data-part='connector'][data-gantt-conflict])::before {
+        background-color: CanvasText;
+        color: Canvas;
+        forced-color-adjust: none;
+      }
+    }
+  }
+}

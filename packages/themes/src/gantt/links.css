@@ -35,6 +35,7 @@
       --_ghost-gantt-ring: calc(
         var(--ghost-focus-ring-offset) + var(--ghost-focus-ring-width)
       );
+      --_ghost-gantt-link-width: var(--ghost-border-hairline-width);
       --_ghost-gantt-up: clamp(
         0,
         (var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row)) * 1000,
@@ -62,19 +63,19 @@
           var(--_ghost-gantt-ring)
       );
       border-block-end: calc(
-          var(--_ghost-gantt-up) * var(--ghost-border-hairline-width)
+          var(--_ghost-gantt-up) * var(--_ghost-gantt-link-width)
         )
         solid currentColor;
       border-block-start: calc(
-          (1 - var(--_ghost-gantt-up)) * var(--ghost-border-hairline-width)
+          (1 - var(--_ghost-gantt-up)) * var(--_ghost-gantt-link-width)
         )
         solid currentColor;
       border-inline-end: calc(
-          (1 - var(--_ghost-gantt-back)) * var(--ghost-border-hairline-width)
+          (1 - var(--_ghost-gantt-back)) * var(--_ghost-gantt-link-width)
         )
         solid currentColor;
       border-inline-start: calc(
-          var(--_ghost-gantt-back) * var(--ghost-border-hairline-width)
+          var(--_ghost-gantt-back) * var(--_ghost-gantt-link-width)
         )
         solid currentColor;
       box-sizing: border-box;
@@ -142,8 +143,8 @@
       );
       inset-inline-end: calc(
         var(--_ghost-gantt-back) * 100% - 0.25rem +
-          (2 * var(--_ghost-gantt-back) - 1) *
-          var(--ghost-border-hairline-width) / 2
+          (2 * var(--_ghost-gantt-back) - 1) * var(--_ghost-gantt-link-width) /
+          2
       );
       /*
        * The middle of a hairline is at half a pixel. A little more of it rounds to

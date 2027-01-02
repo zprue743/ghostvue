@@ -2,8 +2,10 @@ import type {
   GanttChangeRequest,
   GanttDependency,
   GanttOutcome,
+  GanttPlan,
   GanttRange,
   GanttRowEntry,
+  GanttScheduledDates,
   GanttTask,
   GanttTaskId,
 } from '@ghostvue/core/gantt'
@@ -53,6 +55,14 @@ export interface GanttFeatureHooks {
    * that both always agree. Only with `requestChange`.
    */
   readonly complete?: (request: GanttChangeRequest) => GanttChangeRequest
+  /**
+   * The dates of a task that a drag moved as a whole, such as with its number of
+   * working days. Not while rendering.
+   */
+  readonly moved?: (
+    task: GanttTask,
+    dates: GanttScheduledDates,
+  ) => GanttScheduledDates
   /** The dates of this task come from elsewhere: no drag, and no Edit dates. */
   readonly isFixed?: (task: GanttTask) => boolean
   /** More sentences after the announced outcome. Not while rendering. */
@@ -71,6 +81,8 @@ export interface GanttFeatureHooks {
 
   // ---- Drawing ---------------------------------------------------------------------
 
+  /** The plan on the screen, also during a drag and until a request is answered. */
+  readonly plan?: () => GanttPlan | null
   /** The days to draw, such as more of them while tasks move past the end. */
   readonly range?: (range: GanttRange) => GanttRange
   /** On a row and on its lane. */
@@ -79,6 +91,10 @@ export interface GanttFeatureHooks {
   readonly linkAttrs?: (dependency: GanttDependency) => Attrs | undefined
   /** For the description of a row. */
   readonly details?: (task: GanttTask) => string | undefined
+  /** Lines for the tooltip of a task. A warning is marked without color alone. */
+  readonly tooltip?: (
+    task: GanttTask,
+  ) => readonly { readonly text: string; readonly isWarning?: boolean }[]
   /** In the lane of a task, before its bar. */
   readonly lane?: (entry: GanttRowEntry) => VNodeChild
   /** At the end of the root, such as a menu. */

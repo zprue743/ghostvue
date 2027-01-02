@@ -311,6 +311,7 @@ describe('stylesheets of @ghostvue/themes', () => {
     expect(requiredBy('data-grid')).toEqual([['base'], ['table']])
     expect(requiredBy('scheduler')).toContainEqual(['field'])
     expect(requiredBy('progress-ring')).toEqual([['base'], ['progress']])
+    expect(requiredBy('gantt-planning')).toContainEqual(['gantt'])
     expect(
       recipes
         .filter(({ scope, partOf }) => scope === 'host' && !partOf)
@@ -322,7 +323,8 @@ describe('stylesheets of @ghostvue/themes', () => {
       'combo-chart',
       'data-grid',
       'gantt',
-      // `gantt-all.css`
+      // `gantt-planning.css` and `gantt-all.css`
+      'gantt',
       'gantt',
       'heatmap',
       'line-chart',

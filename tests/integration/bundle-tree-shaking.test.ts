@@ -124,6 +124,23 @@ describe('single-component imports tree-shake against built packages', () => {
     60_000,
   )
 
+  // docs/components/gantt-spec.md#gantt-0-12-guardrails
+  it('a Gantt chart without planning loads no code for it', async () => {
+    const modulesOf = async (names: string) => {
+      const { bundledModules } = await bundleFixture({
+        source: `export { ${names} } from '@ghostvue/vue'\n`,
+        aliases: { '@ghostvue/vue': builtVueEntry },
+      })
+      return bundledModules.filter((id) =>
+        /gantt-plan|gantt-working-days/.test(basename(id)),
+      )
+    }
+    expect(await modulesOf('GhostGantt')).toEqual([])
+    // Guards the scan itself: the composable, its two helpers and the rules.
+    const used = await modulesOf('GhostGantt, useGhostGanttPlanning')
+    expect(used.length).toBeGreaterThanOrEqual(3)
+  }, 60_000)
+
   // docs/components/scheduler-spec.md#scheduler-0-12-guardrails
   it.each([
     ['GhostSchedulerAgenda', ['SchedulerGrid', 'use-scheduler-grid']],

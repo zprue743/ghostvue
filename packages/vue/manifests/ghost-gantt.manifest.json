@@ -832,6 +832,7 @@
     "gantt/dependency-types",
     "gantt/draw-links",
     "gantt/working-days",
+    "gantt/live-planning",
     "gantt/cascade-preview",
     "gantt/critical-path",
     "gantt/resources",
