@@ -19,7 +19,7 @@ import {
   settle,
   track,
 } from '../test-fixtures/scheduler-columns'
-import { cell, mountRows } from '../test-fixtures/scheduler-rows'
+import { cell, mountLaidOutRows } from '../test-fixtures/scheduler-rows'
 import { mount } from '@vue/test-utils'
 import type {
   SchedulerRequest,
@@ -145,20 +145,9 @@ describe('checkReschedule while dragging', () => {
 
   it('works in `rows`, where the place has the sentence instead of its times', async () => {
     const checkReschedule = isAway()
-    // Two days of 960 pixels, and rows of 44. jsdom has no layout.
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
-      function (this: HTMLElement) {
-        const lanes = this.style.getPropertyValue('--ghost-scheduler-lanes')
-        const isProbe = this.hasAttribute('data-virtual-spacer')
-        return new DOMRect(0, 0, 1920, isProbe ? 4 + Number(lanes) * 40 : 0)
-      },
+    const { requestReschedule } = await mountLaidOutRows(
+      people({ checkReschedule }),
     )
-    const { requestReschedule } = mountRows(people({ checkReschedule }))
-    await settle()
-    Object.defineProperties(part('timeline'), {
-      clientHeight: { value: 4000 },
-      clientWidth: { value: 4000 },
-    })
     await drag(cell('mei-class'), [400, 20], [400, 64])
     expect(places()).toEqual([[SENTENCE, true]])
     expect(part('drop-place').closest('[data-part="resource-row"]')).toBe(

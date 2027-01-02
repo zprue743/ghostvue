@@ -498,6 +498,97 @@ test.describe('Scheduler look @component:GhostScheduler', () => {
     })
   }
 
+  test('the grip at the end of an event shows on hover and with the focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(
+      page,
+      playgroundUrl,
+      [
+        ['Tour', '2027-06-07T09:00', '2027-06-07T11:00', 'Room A'],
+        ['Lesson', '2027-06-07T09:00', '2027-06-07T11:00', 'Mei'],
+      ],
+      { resizable: '1' },
+    )
+    const grip = (id: string) =>
+      page
+        .locator(`[data-event-id="${id}"] [data-part="end-edge"]`)
+        .evaluate((element) => getComputedStyle(element, '::after').opacity)
+    expect(await grip('Tour')).toBe('0')
+    await page.locator('[data-event-id="Tour"]').hover()
+    await expect.poll(() => grip('Tour')).toBe('1')
+    expect(await grip('Lesson')).toBe('0')
+    await page.locator('[data-event-id="Lesson"]').click()
+    await page.keyboard.press('Escape')
+    await page.mouse.move(0, 0)
+    await expect.poll(() => grip('Tour')).toBe('0')
+    await expect(page.locator('[data-event-id="Lesson"]')).toBeFocused()
+    await expect.poll(() => grip('Lesson')).toBe('1')
+  })
+
+  test('the times of a place are whole, in view and over the dragged event', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 760, height: 600 })
+    await open(page, playgroundUrl, [
+      ['Design review', '2027-06-07T09:00', '2027-06-07T10:30', 'Room A'],
+      ['Tour', '2027-06-07T13:00', '2027-06-07T14:00', 'Room B'],
+      ['Lesson', '2027-06-07T08:00', '2027-06-07T09:00', 'Mei'],
+      ['Call', '2027-06-07T08:00', '2027-06-07T09:00', 'Tom'],
+      ['Repair', '2027-06-07T08:00', '2027-06-07T09:00', 'Ana'],
+      ['Trip', '2027-06-07T10:15', '2027-06-08T12:00', 'Van'],
+      ['Loan', '2027-06-07T17:15', '2027-06-08T12:00', 'Projector'],
+    ])
+    const tour = page.locator('[data-event-id="Tour"]')
+    const from = await boxOf(tour)
+    const timeline = page.locator('[data-part="timeline"]')
+    // A view that doesn't grow with the lane that the place needs.
+    await timeline.evaluate((element) => {
+      element.style.blockSize = getComputedStyle(element).blockSize
+    })
+    const view = await boxOf(timeline)
+    const x = from.x + from.width / 2
+    await page.mouse.move(x, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x - 20, from.y + from.height / 2, { steps: 2 })
+    const text = page.locator('[data-part="drop-place"] > span')
+    for (const room of ['Room A', 'Room B', 'Tom', 'Van']) {
+      const row = await boxOf(
+        page.locator('[data-part="resource-row"]', { hasText: room }),
+      )
+      for (const y of [row.y + 8, row.bottom - 8]) {
+        await page.mouse.move(x - 60, Math.min(y, view.bottom - 8), {
+          steps: 2,
+        })
+        await expect(text).toBeVisible()
+        expect((await boxOf(text)).y, room).toBeGreaterThanOrEqual(view.y)
+        // The view scrolls by itself while the pointer is at its end.
+        await expect
+          .poll(async () => (await boxOf(text)).bottom)
+          .toBeLessThanOrEqual(view.bottom)
+        // Nothing covers a corner of it. It takes no clicks by itself.
+        expect(
+          await text.evaluate((element) => {
+            element.style.pointerEvents = 'auto'
+            const { left, right, top, bottom } = element.getBoundingClientRect()
+            const isOnTop = [left + 2, right - 2].every((at) =>
+              [top + 2, bottom - 2].every(
+                (to) => document.elementFromPoint(at, to) === element,
+              ),
+            )
+            element.style.pointerEvents = ''
+            return isOnTop
+          }),
+          room,
+        ).toBe(true)
+      }
+    }
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+  })
+
   test('in a bar the title is stronger than the time after it', async ({
     page,
     playgroundUrl,

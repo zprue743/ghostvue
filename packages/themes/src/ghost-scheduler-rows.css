@@ -168,6 +168,14 @@
 
     /* ---- Headings ------------------------------------------------------------------- */
 
+    & :where([data-part='resource-row'][aria-expanded]) {
+      background-color: color-mix(
+        in oklab,
+        var(--ghost-surface-muted-bg) 50%,
+        transparent
+      );
+    }
+
     /* Of a group, and the corner over them. */
     &
       :where(
@@ -251,19 +259,32 @@
       flex-wrap: nowrap;
     }
 
-    /* The text goes on past a place that is shorter. */
+    /*
+     * The text goes on past a place that is shorter. It is over everything in the
+     * row, also the dragged event, and comes up where the view ends.
+     */
     & :where([data-part='drop-place'], [data-part='draft-interval']) {
       overflow: visible;
-      z-index: 1;
 
       & > :where(span) {
-        background-color: var(--ghost-surface-bg);
+        align-self: start;
+        background-color: var(--ghost-elevation-2-bg);
+        border-radius: var(--ghost-radius-sm);
+        box-shadow: var(--ghost-elevation-1-shadow);
         flex: none;
+        font-size: var(--ghost-type-size-xs);
+        inset-block-end: 2px;
+        padding-inline-end: var(--ghost-space-inset-2xs);
+        z-index: 3;
       }
     }
 
     & :where([data-part='drop-place']) {
-      border: 2px dashed var(--ghost-border-primary);
+      background-color: var(--_ghost-scheduler-band);
+      border: var(--ghost-border-hairline-width) dashed
+        var(--ghost-border-primary);
+      border-radius: var(--ghost-radius-md);
+      margin-block-start: 2px;
 
       /* So that the text is not under the event. */
       &::before {
@@ -271,7 +292,12 @@
       }
 
       &:where([data-refused]) {
+        background: none;
         border-color: var(--ghost-border-danger);
+
+        & > :where(span) {
+          color: var(--ghost-text-danger);
+        }
       }
     }
 
@@ -285,11 +311,22 @@
       z-index: 1;
 
       &::after {
-        content: none;
+        block-size: 0.75rem;
+        border-block-end: 0;
+        border-inline-end: 2px solid var(--ghost-border-primary);
+        inline-size: 0;
+        inset-block: 0;
+        inset-inline: auto 3px;
+        margin-block: auto;
       }
 
       @media (pointer: fine) {
         inline-size: 8px;
+
+        :where([data-event-id]:not(:hover, :focus-within, [data-state]))
+          > &::after {
+          opacity: 0;
+        }
       }
     }
 
@@ -310,7 +347,6 @@
         var(--_ghost-scheduler-top) + var(--ghost-scheduler-lane) *
           var(--ghost-scheduler-row-lane)
       );
-      padding-block: 2px;
 
       &:where(:hover, :focus-within, [data-state='previewing']) {
         z-index: 2;
@@ -319,6 +355,16 @@
       &:where([data-editable]) {
         cursor: grab;
       }
+    }
+
+    & :where([data-part='event-cell']) {
+      border-radius: var(--ghost-radius-md);
+      padding-block: 2px;
+    }
+
+    /* As high as the bar that goes there. */
+    & :where([data-part='drop-place']) {
+      block-size: calc(var(--ghost-scheduler-row-lane) - 4px);
     }
 
     & :where([data-part='event-cell'], [data-part='all-day-event']) {
@@ -339,7 +385,7 @@
       }
     }
 
-    & :where([role]:focus-visible) {
+    & :where([role]:focus-visible:not([data-state='previewing'])) {
       outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
       outline-offset: -2px;
     }

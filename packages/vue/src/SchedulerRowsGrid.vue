@@ -7,14 +7,12 @@ import type {
 import type { ZonedDateTime } from '@internationalized/date'
 import {
   computed,
-  nextTick,
   useTemplateRef,
   watch,
   type CSSProperties,
   type Slot,
 } from 'vue'
 
-import { fadeIn, leaveBehind, readMotion } from './chart-motion'
 import { useSchedulerContext } from './scheduler-context'
 import { DRAG_STYLE } from './scheduler-gesture'
 import { clipToRange, instantMs } from './scheduler-model'
@@ -29,6 +27,7 @@ import {
 } from './scheduler-rows-state'
 import SchedulerRowsRow from './SchedulerRowsRow.vue'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { crossFade } from './use-scheduler-motion'
 import { useSchedulerRowsDetails } from './use-scheduler-rows-details'
 import { useSchedulerRowsFocus } from './use-scheduler-rows-focus'
 import { useSchedulerRowsGestures } from './use-scheduler-rows-gestures'
@@ -206,13 +205,8 @@ watch(
   () => [ticks.value.top, ticks.value.bottom].map((row) => row[0]?.unit).join(),
   () => {
     const { value: dates } = header
-    const motion = surface.value && readMotion(surface.value)
-    if (!dates || !motion) return
-    const leave = leaveBehind([dates], motion.fade, true)
-    void nextTick(() => {
-      fadeIn([dates], motion.fade)
-      leave(content.value)
-    })
+    if (surface.value && dates)
+      crossFade(surface.value, content.value, () => [dates])
   },
 )
 

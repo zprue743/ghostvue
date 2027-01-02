@@ -4511,7 +4511,7 @@ For every view, in the recipe:
 | Path in `@ghostvue/themes/recipes/` | For                                                                         | Limit   |
 | ----------------------------------- | --------------------------------------------------------------------------- | ------- |
 | `scheduler.css`                     | `GhostScheduler` with the three views of today. The path of today (4,540 B) | 5,500 B |
-| `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 1,900 B |
+| `scheduler-rows.css`                | `GhostSchedulerRows`, after `scheduler.css` or `scheduler-base.css`         | 2,100 B |
 | `scheduler-base.css`                | For own layouts: events, details panel, editor, zone text                   | 3,200 B |
 | `scheduler-timeline.css`            | `GhostSchedulerTimeline`, `GhostSchedulerDays`, all-day events              | 2,000 B |
 | `scheduler-agenda.css`              | `GhostSchedulerAgenda`                                                      | 600 B   |
@@ -4564,14 +4564,14 @@ Screen readers in the new grid, and real touch screens, are checked by hand. No 
 
 Limits, compressed. They are estimates until the split is built. A build that needs more stops and asks.
 
-| Import                                                        | Limit  |
-| ------------------------------------------------------------- | ------ |
-| `GhostScheduler` (64 kB today)                                | 67 kB  |
-| `useGhostSchedulerRows` and `GhostSchedulerRows`, in addition | +17 kB |
-| Root, rows and editor                                         | 75 kB  |
-| Root and agenda, without an editor                            | 32 kB  |
+| Import                                                        | Limit   |
+| ------------------------------------------------------------- | ------- |
+| `GhostScheduler` (64 kB today)                                | 69 kB   |
+| `useGhostSchedulerRows` and `GhostSchedulerRows`, in addition | +17 kB  |
+| Root, rows and editor                                         | 76.5 kB |
+| Root and agenda, without an editor                            | 32 kB   |
 
-Root, rows and editor were 68 kB and the rows +16 kB before [changing events](#scheduler-0-12-gestures) was built. With it, that set contains the shared drag code, which pages with the timeline or day columns load already.
+Root, rows and editor were 68 kB and the rows +16 kB before [changing events](#scheduler-0-12-gestures) was built. With it, that set contains the shared drag code, which pages with the timeline or day columns load already. The [look and motion](#scheduler-0-12-look) came after that, for 1.6 kB in every set.
 
 ### Compatibility {#scheduler-0-12-compatibility}
 

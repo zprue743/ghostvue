@@ -19,6 +19,22 @@ const NOWHERE: Shift = [0, 0]
 const clamp = (value: number, from: number, to: number) =>
   Math.max(from, Math.min(to, value))
 
+/** Fades in what comes, and out what was there. */
+export function crossFade(
+  view: HTMLElement,
+  parent: Element | null,
+  findParts: () => HTMLElement[],
+  isCopied = true,
+): void {
+  const fade = readMotion(view)?.fade
+  if (!fade) return
+  const leave = leaveBehind(findParts(), fade, isCopied)
+  void nextTick(() => {
+    fadeIn(findParts(), fade)
+    leave(parent)
+  })
+}
+
 export function useSchedulerMotion<TEvent extends SchedulerEvent>(
   { layout, props, dragActive }: SchedulerContext<TEvent>,
   surface: Readonly<Ref<HTMLElement | null>>,
@@ -104,52 +120,51 @@ export function useSchedulerMotion<TEvent extends SchedulerEvent>(
         if (!isSeen(box) && !(old && isSeen(old))) continue
         const x = Math.round(shift[0] - around[0])
         const y = Math.round(shift[1] - around[1])
+        const frames: PropertyIndexedKeyframes =
+          x || y
+            ? { translate: [`${String(x)}px ${String(y)}px`, '0px 0px'] }
+            : {}
         // An item of the agenda is as high as its text.
-        const sides =
-          old && isEvent && !isHeld && !isTimeKept && element.localName !== 'li'
-            ? (['width', 'height'] as const).filter(
-                (side) => Math.abs(old[side] - box[side]) > 1,
-              )
-            : []
-        if (!x && !y && sides.length === 0) continue
-        running.push(
-          element.animate(
-            {
-              translate: [`${String(x)}px ${String(y)}px`, '0px 0px'],
-              ...Object.fromEntries(
-                sides.map((side) => [
-                  side,
-                  [old, box].map((size) => `${String(size?.[side])}px`),
-                ]),
-              ),
-            },
-            {
+        if (
+          old &&
+          isEvent &&
+          !isHeld &&
+          !isTimeKept &&
+          element.localName !== 'li'
+        )
+          for (const side of ['width', 'height'] as const)
+            if (Math.abs(old[side] - box[side]) > 1)
+              frames[side] = [old, box].map((size) => `${String(size[side])}px`)
+        if (Object.keys(frames).length)
+          running.push(
+            element.animate(frames, {
               // Its timing has to be that of the row.
               ...(isEvent && !isHeld ? motion.item : motion.row),
               composite: isHeld ? 'add' : 'replace',
-            },
-          ),
-        )
+            }),
+          )
       }
     }
   }
 
   /** The view and what is above it make room for what comes. */
-  function crossFade(view: HTMLElement, isCopied: boolean) {
-    const motion = readMotion(view)
-    const parent = view.parentElement
-    if (!motion || !parent) return
-    const findParts = () =>
-      ([...parent.children] as HTMLElement[]).filter(
-        ({ dataset, inert }) =>
-          !inert &&
-          /^(?:timeline|agenda|head|all-day-list)$/.test(dataset['part'] ?? ''),
-      )
-    const leave = leaveBehind(findParts(), motion.fade, isCopied)
-    return () => {
-      fadeIn(findParts(), motion.fade)
-      leave(parent)
-    }
+  function changeView(isCopied: boolean) {
+    const { value: view } = surface
+    const parent = view?.parentElement
+    if (!parent) return
+    crossFade(
+      view,
+      parent,
+      () =>
+        ([...parent.children] as HTMLElement[]).filter(
+          ({ dataset, inert }) =>
+            !inert &&
+            /^(?:timeline|agenda|head|all-day-list)$/.test(
+              dataset['part'] ?? '',
+            ),
+        ),
+      isCopied,
+    )
   }
 
   watch(
@@ -161,19 +176,20 @@ export function useSchedulerMotion<TEvent extends SchedulerEvent>(
         getRows(),
       ] as const,
     ([range, times, drags, rows], [oldRange, oldTimes, dragged, oldRows]) => {
+      if (range !== oldRange) {
+        changeView(true)
+        return
+      }
       const { value: view } = surface
       const play =
         view &&
-        (range === oldRange
-          ? glide(view, times === oldTimes && drags === dragged, rows, oldRows)
-          : crossFade(view, true))
+        glide(view, times === oldTimes && drags === dragged, rows, oldRows)
       // After the focus and the scroll position are right.
       if (play) void nextTick(play)
     },
   )
 
   onBeforeUnmount(() => {
-    const play = surface.value && crossFade(surface.value, false)
-    if (play) void nextTick(play)
+    changeView(false)
   })
 }

@@ -437,7 +437,9 @@ export function useSchedulerDrag<TEvent extends SchedulerEvent>(
       },
       onMove: (point) => {
         travel = toTravel?.(point) ?? NO_TRAVEL
-        updatePreview()
+        // Rows also report a pointer that rests, when they were laid out again.
+        const state = drag.value
+        if (state && snapBasis(state) !== previewBasis) updatePreview()
       },
       onFinish: (type, point) => {
         finishDrag(type, point && toTravel?.(point))
