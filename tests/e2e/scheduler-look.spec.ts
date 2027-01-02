@@ -123,7 +123,7 @@ test.describe('Scheduler look @component:GhostScheduler', () => {
           `${playgroundUrl}/scheduler-recipe.html?fixture=clock&view=${view}`,
         )
         const texts = page.locator(
-          '[data-part="time-zone"], [data-part="clock-change"], [data-part="item"] > [data-part="time"]',
+          '[data-part="time-zone"], [data-part="clock-change"], [data-part="hour"][data-repeated], [data-part="item"] > [data-part="time"]',
         )
         await expect(texts.first()).toBeVisible()
         for (const text of await texts.all()) {

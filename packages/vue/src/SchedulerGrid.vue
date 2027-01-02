@@ -525,9 +525,10 @@ const resourceStyle = computed(() =>
           data-part="hour"
           :data-repeated="flag(hour.repeated)"
           :style="hour.style"
-          ><span v-if="columns.length > 0">{{ hour.label }}</span
-          ><template v-else>{{ hour.label }}</template></span
-        >
+          ><span v-if="columns.length > 0"
+            ><OffsetText :text="hour.label" /></span
+          ><OffsetText v-else :text="hour.label"
+        /></span>
         <span
           v-for="day in dayStarts"
           :key="day.key"
