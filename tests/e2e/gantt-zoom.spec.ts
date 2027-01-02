@@ -476,6 +476,29 @@ test.describe('GhostGantt zoom @component:GhostGantt', () => {
     expect(max).toBeLessThanOrEqual(1)
   })
 
+  test('keeps the date in place on a page with smooth scrolling @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await open(page, playgroundUrl, 'scale=month')
+    const x = await scrollDays(chart, 0.5, 0.5)
+    await ganttView(chart).evaluate((view) => {
+      view.style.scrollBehavior = 'smooth'
+    })
+    const stop = await watchDate(chart, x)
+    await page.evaluate(() => {
+      window.ganttZoom.scale.value = 'day'
+    })
+    await nextFrames(page)
+    await ganttSettled(chart)
+    expect(await readDayWidth(chart)).toBeCloseTo(32, 2)
+    await zoomWith(chart, 'zoomOut')
+    await page.mouse.move(Math.round(x), 200)
+    await wheel(page, 4, -17)
+    await ganttSettled(chart)
+    expect((await stop()).max).toBeLessThanOrEqual(1)
+  })
+
   test('leaves the wheel and the keys alone with `zoomable` off', async ({
     page,
     playgroundUrl,

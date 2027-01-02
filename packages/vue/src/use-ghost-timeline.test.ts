@@ -57,6 +57,11 @@ function mountAxis<TDate = CalendarDate>(
   return { wrapper, axis, element: wrapper.element as HTMLElement }
 }
 
+// jsdom has no `scrollTo` for elements.
+Element.prototype.scrollTo = function (options?: ScrollToOptions | number) {
+  if (typeof options === 'object') this.scrollLeft = options.left ?? 0
+}
+
 afterEach(() => {
   document.body.innerHTML = ''
 })

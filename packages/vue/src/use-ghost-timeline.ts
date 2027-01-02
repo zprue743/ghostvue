@@ -208,11 +208,14 @@ export function useTimelineAxis<TDate>(
       isPending = false
       const { element } = view
       const to = (scrolled + view.space) * (view.rtl ? -1 : 1)
-      element.scrollLeft = to
-      // Safari cuts off the fraction, which is up to a pixel.
-      if (Math.abs(element.scrollLeft - to) > 0.5) {
-        element.scrollLeft = Math.round(to)
+      const jump = (left: number) => {
+        // Also where the page has `scroll-behavior: smooth`.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- jsdom has no `scrollTo`.
+        element.scrollTo?.({ left, behavior: 'instant' })
       }
+      jump(to)
+      // Safari cuts off the fraction, which is up to a pixel.
+      if (Math.abs(element.scrollLeft - to) > 0.5) jump(Math.round(to))
     })
   }
 
@@ -220,35 +223,36 @@ export function useTimelineAxis<TDate>(
 
   function glide(
     target: number,
-    start: number,
+    { scroll }: TimelineView,
     end: number,
     spring: { duration: number; easing: string },
   ): void {
     const from = zoom.value
     // The browser works out the spring, so any easing of CSS can be used.
     const effect = new KeyframeEffect(null, null, spring)
-    const animation = new Animation(effect, document.timeline)
+    const animation = new Animation(effect)
     animation.play()
+    const way = end - scroll
+    let start = scroll
+    let last = scroll
     let frame = 0
-    let last = start
-    let moved = 0
 
     const step = () => {
       const { progress } = effect.getComputedTiming()
       const now = look()
+      // People can scroll meanwhile.
+      if (now) start += now.scroll - last
       if (!now || typeof progress !== 'number') {
         stopGlide?.()
         zoom.value = target
-        if (now) show(now, target, end + moved + now.scroll - last)
+        if (now) show(now, target, start + way)
         return
       }
       // Equal steps to the eye: from 10 to 20 takes as long as from 20 to 40.
       const next = from * (target / from) ** progress
       // In step with the zoom, which is what keeps the anchor in place.
       const share = target === from ? progress : (next - from) / (target - from)
-      // People can scroll meanwhile.
-      moved += now.scroll - last
-      show(now, next, start + (end - start) * share + moved)
+      show(now, next, start + way * share)
       last = scrolled
       frame = requestAnimationFrame(step)
     }
@@ -277,7 +281,7 @@ export function useTimelineAxis<TDate>(
     const position = anchor?.position ?? (view.scroll + x) / zoom.value
     const end = clampScroll(position * target - x, target, view)
     const spring = isGliding ? readSpring(view.element) : undefined
-    if (spring) glide(target, view.scroll, end, spring)
+    if (spring) glide(target, view, end, spring)
     else show(view, target, end)
   }
 
@@ -326,9 +330,7 @@ export function useTimelineAxis<TDate>(
         typeof ResizeObserver === 'function'
           ? new ResizeObserver(refresh)
           : undefined
-      for (const entry of elements) {
-        if (entry) observer?.observe(entry)
-      }
+      for (const entry of elements) if (entry) observer?.observe(entry)
       onCleanup(() => {
         element.removeEventListener('scroll', refresh)
         observer?.disconnect()
