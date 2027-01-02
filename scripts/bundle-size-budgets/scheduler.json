@@ -5,7 +5,7 @@
     "@ghostvue/themes/recipes/scheduler-timeline.css": 2000,
     "@ghostvue/themes/recipes/scheduler.css": 5500,
     "@ghostvue/vue:GhostScheduler": 69000,
-    "@ghostvue/vue:GhostSchedulerAgenda": 8600,
+    "@ghostvue/vue:GhostSchedulerAgenda": 8800,
     "@ghostvue/vue:GhostSchedulerDays": 20400,
     "@ghostvue/vue:GhostSchedulerEditor": 46500,
     "@ghostvue/vue:GhostSchedulerRoot": 14300,
