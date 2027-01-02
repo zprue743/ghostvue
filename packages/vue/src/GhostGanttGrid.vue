@@ -13,12 +13,12 @@ const todayOffset = computed(() => {
   const today = props.today
   if (!today || !gantt.hasTimeline.value) return undefined
   if (
-    today.compare(props.range.start) < 0 ||
-    today.compare(props.range.finish) > 0
+    today.compare(gantt.range.value.start) < 0 ||
+    today.compare(gantt.range.value.finish) > 0
   ) {
     return undefined
   }
-  return today.compare(props.range.start)
+  return today.compare(gantt.range.value.start)
 })
 
 /* A day has its line from CSS. Longer units differ in length. */

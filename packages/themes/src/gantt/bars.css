@@ -369,6 +369,26 @@
       outline-offset: var(--ghost-focus-ring-offset);
     }
 
+    /*
+     * Waits for the answer of the application. An answer that comes at once
+     * shows nothing, so a fast server makes no flicker.
+     */
+    &
+      :where(
+        [data-gantt-pending] > [data-part='bar'],
+        [data-gantt-pending] > [data-part='milestone']
+      ) {
+      animation: ghost-gantt-wait 1ms 200ms backwards;
+      outline: var(--ghost-focus-ring-width) dashed var(--ghost-border-strong);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    /* Nothing can be dragged meanwhile. */
+    &:where([data-gantt-pending])
+      :where([data-part='lane'], [data-part='lane'] *) {
+      cursor: progress;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
       &
         :where(
@@ -410,6 +430,14 @@
 
       &
         :where(
+          [data-gantt-pending] > [data-part='bar'],
+          [data-gantt-pending] > [data-part='milestone']
+        ) {
+        outline-color: CanvasText;
+      }
+
+      &
+        :where(
           [data-part^='link-']:hover,
           [data-link-target='start'] > [data-part='link-start'],
           [data-link-target='finish'] > [data-part='link-finish']
@@ -446,6 +474,12 @@
         ) {
         display: none;
       }
+    }
+  }
+
+  @keyframes ghost-gantt-wait {
+    from {
+      outline-color: transparent;
     }
   }
 }

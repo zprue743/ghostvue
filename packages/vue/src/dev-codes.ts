@@ -1629,6 +1629,41 @@ export const ghostCodes = {
       'GhostGanttRoot has no GhostGanttTable inside, so its tasks have no text and no keys for people who use a keyboard or a screen reader. Put one in the GhostGanttView. To show only the chart, keep it and set split to 0.',
     relatedDocs: './components/gantt.md#parts',
   },
+  GHOST311: {
+    level: 'warn',
+    title: 'Feature needs requestChange',
+    message:
+      '{feature} does nothing, because GhostGantt has no requestChange to send its changes to. Pass requestChange, or leave the feature out.',
+    relatedDocs: './components/gantt.md#changes',
+  },
+  GHOST312: {
+    level: 'warn',
+    title: 'Link handles without another way to add a link',
+    message:
+      'GhostGantt has link-handles, but no column to write links in, so people who cannot drag cannot add one. Add ganttPredecessorsColumn to the table, or a form of your own that adds links.',
+    relatedDocs: './components/gantt.md#draw-links',
+  },
+  GHOST313: {
+    level: 'warn',
+    title: 'request without requestChange',
+    message:
+      'GhostGantt got a request, but has no requestChange to send it to, so nothing happened. Pass requestChange.',
+    relatedDocs: './components/gantt.md#changes',
+  },
+  GHOST314: {
+    level: 'error',
+    title: 'requestChange gave no outcome',
+    message:
+      'requestChange of GhostGantt {problem} for "{action}", so the chart treats the change as rejected. Return { status: "accepted" }, { status: "rejected", message } or { status: "canceled" }.',
+    relatedDocs: './components/gantt.md#changes',
+  },
+  GHOST315: {
+    level: 'warn',
+    title: 'Accepted change is not in the data',
+    message:
+      'requestChange of GhostGantt accepted "{action}", but the tasks have the same values as before, so the chart went back to them. Update the data before you return the outcome.',
+    relatedDocs: './components/gantt.md#changes',
+  },
   // Reserved range GHOST320–GHOST329: Parts of GhostScheduler
   GHOST320: {
     level: 'warn',

@@ -2,14 +2,17 @@ import {
   computed,
   inject,
   type ComputedRef,
+  type FunctionalComponent,
   type InjectionKey,
   type Ref,
+  type VNodeChild,
 } from 'vue'
 
 import type { GanttRowEntry } from '@ghostvue/core/gantt'
 
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
+import type { GanttFeatureHooks } from './gantt-features'
 import type { GanttTaskId, GhostGanttProps } from './ghost-gantt'
 import type { GanttController } from './use-gantt-controller'
 import type { GanttSplit } from './use-gantt-split'
@@ -28,6 +31,8 @@ export type GanttRootProps = Readonly<
 /** What the parts of one chart share. Not public: own parts use `useGhostGantt`. */
 export interface GanttContext {
   readonly gantt: GanttController
+  /** Of the features. Empty until the root is set up. */
+  readonly hooks: Readonly<Ref<readonly GanttFeatureHooks[]>>
   readonly split: GanttSplit
   readonly props: GanttRootProps
   /** From the root, for the treegrid: no listeners, `class` or `style`. */
@@ -57,6 +62,12 @@ export function useGanttContext(part: string): GanttContext {
 export const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'not an Error'
 
+/** What a hook draws. One component for all, so that a change does not mount it again. */
+export const GanttDrawing: FunctionalComponent<{
+  draw: (() => VNodeChild) | undefined
+}> = ({ draw }) => draw?.()
+GanttDrawing.props = ['draw']
+
 /** An attribute without a value, or none. */
 export const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
@@ -79,6 +90,7 @@ const PROTECTED_DATA =
  */
 export function useGanttRowAttrs(
   gantt: GanttController,
+  hooks: GanttContext['hooks'],
   props: GanttRootProps,
   warnOnce: GanttContext['warnOnce'],
 ): GanttContext['rowAttrs'] {
@@ -116,6 +128,10 @@ export function useGanttRowAttrs(
                   entry.id,
                   {
                     ...fromApp(entry),
+                    ...Object.assign(
+                      {},
+                      ...hooks.value.map((hook) => hook.rowAttrs?.(entry)),
+                    ),
                     'data-level': entry.level,
                     'data-kind':
                       gantt.getBar(entry.task)?.kind ??
@@ -123,7 +139,10 @@ export function useGanttRowAttrs(
                     'data-gantt-parent': flag(entry.hasChildren),
                     'data-expanded': flag(gantt.isExpanded(entry)),
                     'data-selected': flag(gantt.isSelected(entry.id)),
-                    'data-editable': flag(entry.task.editable),
+                    'data-editable': flag(gantt.canEditDates(entry.task)),
+                    'data-gantt-pending': flag(
+                      gantt.requests.pendingIds.value.has(entry.id),
+                    ),
                     'data-invalid': flag(
                       gantt.getError(entry.id) !== undefined,
                     ),

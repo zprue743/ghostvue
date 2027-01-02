@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { flag, position, PRESS_THROUGH, useGanttContext } from './gantt-context'
+import {
+  flag,
+  GanttDrawing,
+  position,
+  PRESS_THROUGH,
+  useGanttContext,
+} from './gantt-context'
 import type { GanttTask, GhostGanttBarsSlots } from './ghost-gantt'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { GESTURE_STYLE } from './use-gantt-controller'
@@ -12,7 +18,7 @@ defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 defineSlots<GhostGanttBarsSlots>()
 
-const { gantt, rowAttrs } = useGanttContext('GhostGanttBars')
+const { gantt, hooks, rowAttrs } = useGanttContext('GhostGanttBars')
 
 /*
  * Listeners of a bar or milestone that can be dragged. Others get none, so
@@ -49,6 +55,9 @@ function gestureListeners(task: GanttTask): Record<string, unknown> {
         "
         v-on="gantt.canDraw(entry.task) ? gestureListeners(entry.task) : {}"
       >
+        <template v-for="(hook, nth) in hooks" :key="nth">
+          <GanttDrawing v-if="hook.lane" :draw="() => hook.lane?.(entry)" />
+        </template>
         <template
           v-for="baseline in [gantt.getBaselineBar(entry.task)]"
           :key="baseline?.kind ?? 'none'"
@@ -83,7 +92,7 @@ function gestureListeners(task: GanttTask): Record<string, unknown> {
             data-kind="span"
             :data-clipped-start="flag(bar.clippedStart)"
             :data-clipped-finish="flag(bar.clippedFinish)"
-            :data-editable="flag(entry.task.editable)"
+            :data-editable="flag(gantt.canEditDates(entry.task))"
             :data-state="
               gantt.isPreviewing(entry.id) ? 'previewing' : undefined
             "
@@ -130,7 +139,7 @@ function gestureListeners(task: GanttTask): Record<string, unknown> {
             :ref="gantt.barRef(entry.id)"
             data-part="milestone"
             data-kind="milestone"
-            :data-editable="flag(entry.task.editable)"
+            :data-editable="flag(gantt.canEditDates(entry.task))"
             :data-state="
               gantt.isPreviewing(entry.id) ? 'previewing' : undefined
             "

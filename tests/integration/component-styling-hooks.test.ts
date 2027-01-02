@@ -926,6 +926,46 @@ const fixtures: Readonly<Record<string, Component>> = {
       }),
     ]
   }),
+  // A link that the application never answers.
+  'fixture/gantt-saving': defineComponent(() => {
+    const chart = shallowRef<headless.GanttExposed | null>(null)
+    const onClick = () => {
+      void chart.value?.request('link', [
+        {
+          kind: 'add-dependency',
+          beforeId: null,
+          dependency: {
+            id: 'design-build',
+            type: 'finish-to-start',
+            predecessorId: 'design',
+            successorId: 'build',
+          },
+        },
+      ])
+    }
+    const taskOn = (id: string, date: number): headless.GanttTask => ({
+      id,
+      title: id,
+      schedule: {
+        kind: 'span',
+        start: new CalendarDate(2027, 6, date),
+        finish: new CalendarDate(2027, 6, date),
+      },
+    })
+    const tasks = [taskOn('design', 7), taskOn('build', 8)]
+    return () => [
+      h('button', { id: 'add-link', type: 'button', onClick }, 'Link'),
+      h(headless.GhostGantt, {
+        ref: (instance) => {
+          chart.value = instance as headless.GanttExposed | null
+        },
+        'aria-label': 'Plan that is being saved',
+        range: ganttRange,
+        tasks,
+        requestChange: () => new Promise<never>(() => undefined),
+      }),
+    ]
+  }),
   'fixture/scheduler-timeline': scheduleWithEverything('timeline'),
   'fixture/scheduler-days': scheduleWithEverything('days'),
   'fixture/scheduler-agenda': scheduleWithEverything('agenda'),
@@ -960,6 +1000,7 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="edit-button"]'),
     click('#move-outside'),
   ],
+  'fixture/gantt-saving': [click('#add-link')],
   'fixture/scheduler-timeline': moveTheFirstEvent,
   'fixture/scheduler-days': moveTheFirstEvent,
   'fixture/scheduler-agenda': moveTheFirstEvent,

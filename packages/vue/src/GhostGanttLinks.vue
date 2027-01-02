@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { PRESS_THROUGH, useGanttContext } from './gantt-context'
+import { computed } from 'vue'
+
+import { flag, PRESS_THROUGH, useGanttContext } from './gantt-context'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 
 /* The lines between linked tasks, and the one that is being drawn. */
 defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
-const { gantt } = useGanttContext('GhostGanttLinks')
+const { gantt, hooks } = useGanttContext('GhostGanttLinks')
+
+/* A link that is not answered yet. */
+const pendingLinks = computed(
+  () =>
+    new Set(
+      gantt.requests.pending.value?.changes.map((change) =>
+        change.kind === 'add-dependency' ? change.dependency.id : undefined,
+      ),
+    ),
+)
 </script>
 
 <template>
@@ -13,8 +25,15 @@ const { gantt } = useGanttContext('GhostGanttLinks')
     <span
       v-for="connector in gantt.mountedConnectors.value"
       :key="connector.dependency.id"
+      v-bind="
+        Object.assign(
+          {},
+          ...hooks.map((hook) => hook.linkAttrs?.(connector.dependency)),
+        )
+      "
       data-part="connector"
       :data-type="connector.dependency.type"
+      :data-gantt-pending="flag(pendingLinks.has(connector.dependency.id))"
       :style="{
         '--ghost-gantt-from-day': String(connector.fromDay),
         '--ghost-gantt-from-row': String(connector.fromRow),

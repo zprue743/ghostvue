@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { GanttRowEntry } from '@ghostvue/core/gantt'
 import { computed, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import { flag, useGanttContext } from './gantt-context'
+import { flag, GanttDrawing, useGanttContext } from './gantt-context'
 import type {
   GanttColumn,
   GanttTaskId,
@@ -29,8 +30,18 @@ defineProps</* @vue-ignore */ GhostHostAttributes<'div'>>()
 
 const slots = defineSlots<GhostGanttTableSlots>()
 
-const { gantt, props, baseId, tableId, treegridAttrs, rowAttrs, warnOnce } =
-  useGanttContext('GhostGanttTable')
+const {
+  gantt,
+  hooks,
+  props,
+  baseId,
+  tableId,
+  treegridAttrs,
+  rowAttrs,
+  warnOnce,
+} = useGanttContext('GhostGanttTable')
+/* A table of a feature. It has the cells, and the rows stay those of the chart. */
+const table = hooks.value.find((hook) => hook.table)?.table
 const text = gantt.messages
 
 const {
@@ -109,6 +120,7 @@ const mergedAttrs = computed(() => {
       // Or the browser would take a sideways swipe for the timeline.
       touchAction: scrollWidth.value > 0 ? 'pan-y pinch-zoom' : undefined,
     },
+    ...table?.tableAttrs?.(),
   }
 })
 
@@ -136,6 +148,29 @@ const descriptionIds = (id: GanttTaskId) =>
   ]
     .filter(Boolean)
     .join(' ')
+
+/* In one object, because a feature can take any of them away. */
+const rowProps = (entry: GanttRowEntry, index: number) => ({
+  ...rowAttrs.value.get(entry.id),
+  role: 'row',
+  'data-part': 'row',
+  'aria-rowindex': rowIndex(index),
+  tabindex: gantt.tabTargetId.value === entry.id ? 0 : -1,
+  'aria-level': entry.level,
+  'aria-setsize': entry.setSize,
+  'aria-posinset': entry.posInSet,
+  'aria-expanded': gantt.isExpanded(entry),
+  'aria-selected': gantt.isSelected(entry.id),
+  'aria-labelledby': `${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`,
+  'aria-describedby': descriptionIds(entry.id),
+  onKeydown: (event: KeyboardEvent) => {
+    gantt.onRowKeydown(entry, event)
+  },
+  onFocus: (event: FocusEvent) => {
+    gantt.onRowFocus(entry.id, event)
+  },
+  ...table?.rowAttrs?.(entry),
+})
 
 // ---- Development diagnostics ----------------------------------------------------------
 
@@ -173,28 +208,31 @@ if (process.env.NODE_ENV !== 'production') {
     v-on="scrollWidth > 0 ? listeners : {}"
   >
     <div role="row" data-part="header" :aria-rowindex="rowIndex(-1)">
-      <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
-      <div role="columnheader" data-part="dates">{{ text.columnDates }}</div>
-      <template
-        v-for="column in listColumns.all"
-        :key="column === 'dependencies' ? column : column.id"
-      >
-        <div
-          v-if="column === 'dependencies'"
-          role="columnheader"
-          data-part="dependencies"
-          :style="dependenciesStyle"
+      <GanttDrawing v-if="table" :draw="table.header" />
+      <template v-else>
+        <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
+        <div role="columnheader" data-part="dates">{{ text.columnDates }}</div>
+        <template
+          v-for="column in listColumns.all"
+          :key="column === 'dependencies' ? column : column.id"
         >
-          {{ text.columnDependencies }}
-        </div>
-        <div
-          v-else
-          role="columnheader"
-          data-part="cell"
-          :data-column-id="column.id"
-        >
-          {{ column.header }}
-        </div>
+          <div
+            v-if="column === 'dependencies'"
+            role="columnheader"
+            data-part="dependencies"
+            :style="dependenciesStyle"
+          >
+            {{ text.columnDependencies }}
+          </div>
+          <div
+            v-else
+            role="columnheader"
+            data-part="cell"
+            :data-column-id="column.id"
+          >
+            {{ column.header }}
+          </div>
+        </template>
       </template>
     </div>
     <template v-if="gantt.visibleRows.value.length > 0">
@@ -204,111 +242,103 @@ if (process.env.NODE_ENV !== 'production') {
       >
         <div
           v-if="entry"
-          v-bind="rowAttrs.get(entry.id)"
           :ref="gantt.rowRef(entry.id)"
-          role="row"
-          data-part="row"
-          :aria-rowindex="rowIndex(index)"
-          :tabindex="gantt.tabTargetId.value === entry.id ? 0 : -1"
-          :aria-level="entry.level"
-          :aria-setsize="entry.setSize"
-          :aria-posinset="entry.posInSet"
-          :aria-expanded="gantt.isExpanded(entry)"
-          :aria-selected="gantt.isSelected(entry.id)"
-          :aria-labelledby="`${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`"
-          :aria-describedby="descriptionIds(entry.id)"
-          @keydown="gantt.onRowKeydown(entry, $event)"
-          @focus="gantt.onRowFocus(entry.id, $event)"
+          v-bind="rowProps(entry, index)"
         >
-          <div
-            :id="idFor(entry.id, 'title')"
-            role="rowheader"
-            data-part="title"
-          >
-            <span
-              v-if="entry.hasChildren"
-              aria-hidden="true"
-              data-part="toggle"
-              :data-expanded="flag(gantt.isExpanded(entry))"
-              @click="gantt.onToggleClick(entry, $event)"
-            />
-            <!-- An element, so that CSS can end a long title with an ellipsis. Its own
+          <GanttDrawing v-if="table" :draw="() => table?.cells(entry, slots)" />
+          <template v-else>
+            <div
+              :id="idFor(entry.id, 'title')"
+              role="rowheader"
+              data-part="title"
+            >
+              <span
+                v-if="entry.hasChildren"
+                aria-hidden="true"
+                data-part="toggle"
+                :data-expanded="flag(gantt.isExpanded(entry))"
+                @click="gantt.onToggleClick(entry, $event)"
+              />
+              <!-- An element, so that CSS can end a long title with an ellipsis. Its own
                  direction decides at which side that is. -->
-            <slot name="task" v-bind="gantt.getSlotProps(entry)"
-              ><span dir="auto">{{ entry.task.title }}</span></slot
+              <slot name="task" v-bind="gantt.getSlotProps(entry)"
+                ><span dir="auto">{{ entry.task.title }}</span></slot
+              >
+            </div>
+            <div
+              role="gridcell"
+              data-part="dates"
+              :aria-readonly="
+                gantt.canEditDates(entry.task) ? undefined : 'true'
+              "
             >
-          </div>
-          <div
-            role="gridcell"
-            data-part="dates"
-            :aria-readonly="entry.task.editable ? undefined : 'true'"
-          >
-            <span :id="idFor(entry.id, 'dates')">{{
-              gantt.getDatesText(entry.task)
-            }}</span>
-            <span
-              v-if="gantt.getDetailsText(entry.id) !== ''"
-              :id="idFor(entry.id, 'details')"
-              data-part="details"
-              >{{ gantt.getDetailsText(entry.id) }}</span
-            >
-            <button
-              v-if="entry.task.editable"
-              type="button"
-              tabindex="-1"
-              class="ghost-button"
-              data-part="edit-button"
-              data-tone="neutral"
-              data-size="sm"
-              :aria-label="text.editDatesButton(entry.task)"
-              @click="gantt.onEditButtonClick(entry.id)"
-            >
-              <!-- Short visible text so the button does not wrap in a narrow
+              <span :id="idFor(entry.id, 'dates')">{{
+                gantt.getDatesText(entry.task)
+              }}</span>
+              <span
+                v-if="gantt.getDetailsText(entry.id) !== ''"
+                :id="idFor(entry.id, 'details')"
+                data-part="details"
+                >{{ gantt.getDetailsText(entry.id) }}</span
+              >
+              <button
+                v-if="gantt.canEditDates(entry.task)"
+                type="button"
+                tabindex="-1"
+                class="ghost-button"
+                data-part="edit-button"
+                data-tone="neutral"
+                data-size="sm"
+                :aria-label="text.editDatesButton(entry.task)"
+                @click="gantt.onEditButtonClick(entry.id)"
+              >
+                <!-- Short visible text so the button does not wrap in a narrow
                  Dates cell; the aria-label carries the task title and
                  starts with this text (WCAG 2.5.3 Label in Name). -->
-              {{ text.editDatesButtonLabel }}
-            </button>
-            <span
-              v-if="gantt.getError(entry.id) !== undefined"
-              :id="idFor(entry.id, 'error')"
-              data-part="error"
-              >{{ gantt.getError(entry.id) }}</span
-            >
-          </div>
-          <template
-            v-for="column in listColumns.all"
-            :key="column === 'dependencies' ? column : column.id"
-          >
-            <div
-              v-if="column === 'dependencies'"
-              :id="idFor(entry.id, 'dependencies')"
-              role="gridcell"
-              data-part="dependencies"
-              :style="dependenciesStyle"
-            >
-              <template
-                v-for="(line, nth) in gantt.getDependencyLines(entry.id)"
-                :key="line.dependency.id + line.direction"
-              >
-                <template v-if="nth > 0">{{ ' ' }}</template>
-                <span :data-dangling="flag(line.dangling)">{{
-                  gantt.getDependencyText(line)
-                }}</span>
-              </template>
-            </div>
-            <div
-              v-else
-              role="gridcell"
-              data-part="cell"
-              :data-column-id="column.id"
-            >
-              <slot
-                name="cell"
-                v-bind="gantt.getSlotProps(entry)"
-                :column="column"
-                >{{ column.text(entry.task) }}</slot
+                {{ text.editDatesButtonLabel }}
+              </button>
+              <span
+                v-if="gantt.getError(entry.id) !== undefined"
+                :id="idFor(entry.id, 'error')"
+                data-part="error"
+                >{{ gantt.getError(entry.id) }}</span
               >
             </div>
+            <template
+              v-for="column in listColumns.all"
+              :key="column === 'dependencies' ? column : column.id"
+            >
+              <div
+                v-if="column === 'dependencies'"
+                :id="idFor(entry.id, 'dependencies')"
+                role="gridcell"
+                data-part="dependencies"
+                :style="dependenciesStyle"
+              >
+                <template
+                  v-for="(line, nth) in gantt.getDependencyLines(entry.id)"
+                  :key="line.dependency.id + line.direction"
+                >
+                  <template v-if="nth > 0">{{ ' ' }}</template>
+                  <span :data-dangling="flag(line.dangling)">{{
+                    gantt.getDependencyText(line)
+                  }}</span>
+                </template>
+              </div>
+              <div
+                v-else
+                role="gridcell"
+                data-part="cell"
+                :data-column-id="column.id"
+              >
+                <slot
+                  name="cell"
+                  v-bind="gantt.getSlotProps(entry)"
+                  :column="column"
+                  >{{ column.text(entry.task) }}</slot
+                >
+              </div>
+            </template>
           </template>
         </div>
         <div
@@ -322,7 +352,10 @@ if (process.env.NODE_ENV !== 'production') {
     </template>
     <div v-else role="row" data-part="row">
       <div :id="emptyId" role="gridcell" data-part="empty">
-        <slot name="empty" />
+        <span v-if="gantt.getError(null) !== undefined" data-part="error">{{
+          gantt.getError(null)
+        }}</span>
+        <slot v-else name="empty" />
       </div>
     </div>
     <div

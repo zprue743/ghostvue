@@ -33,6 +33,12 @@ const props = withDefaults(
     selectionMode: 'single',
     taskErrors: () => [],
     timeScale: 'day',
+    features: () => [],
+    calendars: () => [],
+    resources: () => [],
+    assignments: () => [],
+    // A boolean that is left out would be `false`.
+    linkHandles: undefined,
   },
 )
 
@@ -47,6 +53,9 @@ defineExpose<GanttExposed>({
   announce: (message) => {
     root.value?.announce(message)
   },
+  request: (action, changes) =>
+    root.value?.request(action, changes) ??
+    Promise.resolve({ status: 'canceled' }),
 })
 </script>
 

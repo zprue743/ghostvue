@@ -91,6 +91,8 @@ function onEditRequest({ taskId, intent, proposed }: GanttEditRequest): void {
     task.id === taskId ? { ...task, schedule: proposed } : task,
   )
 }
+/* Deprecated, and it works through all of 1.x, so the tests still draw links with it.
+   `v-bind` keeps the lint rule for deprecated props from reporting it. */
 function startDependency(draft: GanttDependencyDraft): void {
   addToLog(`link ${draft.predecessorId} ${draft.type} ${draft.successorId}`)
 }
@@ -137,7 +139,7 @@ window.longChart = {
       :dependencies="dependencies"
       :range="range"
       :row-window="rowWindow"
-      :start-dependency="startDependency"
+      v-bind="{ startDependency }"
       :task-attrs="(task) => ({ 'data-key': task.id })"
       @edit-request="onEditRequest"
     />

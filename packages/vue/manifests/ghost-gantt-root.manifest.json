@@ -12,6 +12,22 @@
   },
   "props": [
     {
+      "name": "assignments",
+      "type": "readonly GanttAssignment[]",
+      "default": "[]",
+      "required": false,
+      "description": "Who works on which task. Handed to the features and to `useGhostGantt`.",
+      "deprecated": false
+    },
+    {
+      "name": "calendars",
+      "type": "readonly GanttCalendar[]",
+      "default": "[]",
+      "required": false,
+      "description": "Working days of single tasks, which name one with `calendarId`. The chart counts\nthe `duration` of such a task in its calendar.",
+      "deprecated": false
+    },
+    {
       "name": "columns",
       "type": "readonly ('dependencies' | GanttColumn)[]",
       "default": "[\"dependencies\"]",
@@ -68,10 +84,25 @@
       "deprecated": false
     },
     {
+      "name": "features",
+      "type": "readonly GanttFeature[]",
+      "default": "[]",
+      "required": false,
+      "description": "What the chart can do besides showing tasks and their dates: pass what the\ncomposables of its features return, in any order. Read once, in the first render.",
+      "deprecated": false
+    },
+    {
       "name": "isNonWorkingDay",
       "type": "((date: CalendarDate) => boolean)",
       "required": false,
       "description": "Whether a date is not worked. The chart shades these days in the `day` and\n`week` scales and counts the others in each span's details; dragging and\n**Edit dates** still accept every date. Pure and synchronous, with the same\nanswers on the server and in the browser. Define it once: a new function on\neach render is asked again each time.",
+      "deprecated": false
+    },
+    {
+      "name": "linkHandles",
+      "type": "boolean",
+      "required": false,
+      "description": "Handles beside each bar and milestone, from which people draw a link to another\ntask. Without a value they are there with `startDependency`, and with\n`requestChange` when the table has a column to write links in. With `true` and no\nsuch column, also offer a form that adds a link, for people who cannot drag.",
       "deprecated": false
     },
     {
@@ -100,6 +131,21 @@
       "type": "GanttRange",
       "required": true,
       "description": "Inclusive visible dates. Required so server and client markup agree.",
+      "deprecated": false
+    },
+    {
+      "name": "requestChange",
+      "type": "((request: GanttChangeRequest) => GanttOutcome | PromiseLike<GanttOutcome>)",
+      "required": false,
+      "description": "Gets every change that a person makes, and answers whether it counts. Dates from a\ndrag or from **Edit dates**, links, and the changes of each feature come through it,\none action at a time. Update your data before you accept, and return `accepted`,\n`rejected` with a sentence, or `canceled`. Until a promise settles, the chart shows\nthe change as pending.\n\nWith it, `edit-request` is not emitted and `startDependency` is not called.",
+      "deprecated": false
+    },
+    {
+      "name": "resources",
+      "type": "readonly GanttResource[]",
+      "default": "[]",
+      "required": false,
+      "description": "People, teams, rooms or machines. Handed to the features and to `useGhostGantt`.",
       "deprecated": false
     },
     {
@@ -139,8 +185,8 @@
       "name": "startDependency",
       "type": "((link: GanttDependencyDraft) => void)",
       "required": false,
-      "description": "Turns on handles beside each bar and milestone, from which people draw a\nlink to another task. Called once for each link drawn; the chart keeps\nnone, so add it to `dependencies`. The pressed task is always the\npredecessor. Also offer a form that adds a link, for people who cannot drag.",
-      "deprecated": false
+      "description": "Use `requestChange` and `linkHandles`.",
+      "deprecated": true
     },
     {
       "name": "taskAttrs",
@@ -210,7 +256,7 @@
     {
       "name": "editRequest",
       "payloadType": "GanttEditRequest",
-      "description": "Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object."
+      "description": "Deprecated, use `requestChange`: with it, this event is not emitted. Proposes a completed, changed edit once: after Save in the Edit dates dialog (the dialog has closed and focus is back on the row), or on release of an activated bar or edge drag (the preview is removed first). The editor and a drag produce the same payload for the same dates. Not emitted for unchanged dates, Cancel, Escape, an interrupted drag, or when the task's dates change, it is removed, or it becomes read-only first. The intent is derived from the authoritative and proposed dates. Answer every request with revised tasks or a new taskErrors entry object."
     },
     {
       "name": "splitEnd",
@@ -238,6 +284,12 @@
       "kind": "method",
       "type": "(id: string) => boolean",
       "description": "Focuses a visible row and makes it the Tab target. `false` if hidden or absent."
+    },
+    {
+      "name": "request",
+      "kind": "method",
+      "type": "(action: GanttChangeAction, changes: readonly GanttChange[]) => Promise<GanttOutcome>",
+      "description": "Sends changes of your own controls through `requestChange`, as one request. They\nare shown at once, and the outcome is announced. Resolves with the outcome, once\nthe chart shows it. `canceled` while another change waits for its answer."
     }
   ],
   "host": {
@@ -266,7 +318,14 @@
     "GHOST082",
     "GHOST083",
     "GHOST086",
-    "GHOST310"
+    "GHOST305",
+    "GHOST306",
+    "GHOST310",
+    "GHOST311",
+    "GHOST312",
+    "GHOST313",
+    "GHOST314",
+    "GHOST315"
   ],
   "styling": {
     "parts": [
@@ -352,6 +411,11 @@
           "table"
         ],
         "description": "On the root while only one side is in view. Absent with both."
+      },
+      {
+        "name": "data-gantt-pending",
+        "values": [],
+        "description": "On the root while requestChange has not answered yet. No other change can start."
       },
       {
         "name": "data-ghost-gantt-editor",

@@ -3,6 +3,10 @@ import { computed, shallowRef, watch, type ComputedRef } from 'vue'
 import { useGanttContext } from './gantt-context'
 import { rangeDays } from './gantt-model'
 import type {
+  GanttChange,
+  GanttChangeAction,
+  GanttOutcome,
+  GanttProject,
   GanttRow,
   GanttTaskId,
   GanttTimelinePositions,
@@ -16,8 +20,20 @@ export interface UseGhostGanttReturn {
   mountedRows: ComputedRef<readonly GanttRow[]>
   /** Positions on the timeline. */
   timeline: GanttTimelinePositions
+  /** The data on the screen: with a drag or a pending request, as it would be after it. */
+  shown: ComputedRef<GanttProject>
+  /** Whether a request waits for its answer. No other can start until then. */
+  pending: ComputedRef<boolean>
   /** IDs of the selected tasks. Empty when rows have no selection state. */
   selected: ComputedRef<readonly GanttTaskId[]>
+  /**
+   * Sends changes through `requestChange`, as one request, and announces the outcome.
+   * Resolves once the chart shows it.
+   */
+  request: (
+    action: GanttChangeAction,
+    changes: readonly GanttChange[],
+  ) => Promise<GanttOutcome>
   /** Focuses a visible row and makes it the Tab target. `false` if hidden or absent. */
   focusTask: (id: GanttTaskId) => boolean
   /** Sends a polite message through the chart's status element. */
@@ -29,7 +45,7 @@ export interface UseGhostGanttReturn {
  * drawn. Call it in a component inside {@link GhostGanttRoot}.
  */
 export function useGhostGantt(): UseGhostGanttReturn {
-  const { gantt, props } = useGanttContext('useGhostGantt')
+  const { gantt } = useGanttContext('useGhostGantt')
 
   /* Read from the page, because CSS owns both widths. */
   const dayWidth = shallowRef(0)
@@ -41,12 +57,12 @@ export function useGhostGantt(): UseGhostGanttReturn {
     )
     if (plot) {
       dayWidth.value =
-        plot.getBoundingClientRect().width / rangeDays(props.range) || 0
+        plot.getBoundingClientRect().width / rangeDays(gantt.range.value) || 0
     }
     if (row) rowHeight.value = row.getBoundingClientRect().height
   }
   watch(
-    [gantt.plotElement, gantt.treegridElement, () => props.range],
+    [gantt.plotElement, gantt.treegridElement, gantt.range],
     ([plot, table], _, onCleanup) => {
       measure()
       if (typeof ResizeObserver === 'undefined') return
@@ -79,21 +95,24 @@ export function useGhostGantt(): UseGhostGanttReturn {
       ),
     ),
     timeline: {
-      xOf: (date) => date.compare(props.range.start) * dayWidth.value,
+      xOf: (date) => date.compare(gantt.range.value.start) * dayWidth.value,
       dateAtPoint(clientX) {
-        const { start, finish } = props.range
+        const { start, finish } = gantt.range.value
         const box = gantt.plotElement.value?.getBoundingClientRect()
         if (!box || box.width === 0) return start
         const isRtl = gantt.readDirection() === 'rtl'
         const share =
           (isRtl ? box.right - clientX : clientX - box.left) / box.width
-        const day = Math.floor(share * rangeDays(props.range))
+        const day = Math.floor(share * rangeDays(gantt.range.value))
         return start.add({
           days: Math.min(finish.compare(start), Math.max(0, day)),
         })
       },
     },
+    shown: gantt.shown,
+    pending: computed(() => gantt.requests.pending.value !== null),
     selected: computed(() => gantt.selectedIds.value ?? []),
+    request: (action, changes) => gantt.requests.request(action, changes),
     focusTask: gantt.focusTask,
     announce: gantt.announce,
   }

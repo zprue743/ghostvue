@@ -110,11 +110,11 @@
       },
       {
         "name": "link-start",
-        "description": "With startDependency: the handle in the lane from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off."
+        "description": "While links can be drawn: the handle in the lane from which a link from the task's start is drawn. Positioned like the bar or milestone it belongs to, with the same data-kind. Place it beside that bar, clear of the edge targets, at 24×24 CSS pixels or more. Absent on a start that range cuts off."
       },
       {
         "name": "link-finish",
-        "description": "With startDependency: the same handle for a link from the task's finish. Absent on a finish that range cuts off."
+        "description": "While links can be drawn: the same handle for a link from the task's finish. Absent on a finish that range cuts off."
       }
     ],
     "states": [
@@ -175,6 +175,11 @@
         "name": "data-invalid",
         "values": [],
         "description": "Present on rows and lanes with a taskErrors entry."
+      },
+      {
+        "name": "data-gantt-pending",
+        "values": [],
+        "description": "Present on rows and lanes with a change that requestChange has not answered yet."
       },
       {
         "name": "data-gantt-hover",

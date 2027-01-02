@@ -99,6 +99,8 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
       ].map(compact),
     )
     for (const rule of rules) {
+      // The steps of an animation select nothing.
+      if (rule.ancestors.at(-1)?.startsWith('@keyframes')) continue
       const nested = rule.ancestors.some((prelude) => !prelude.startsWith('@'))
       if (!nested) {
         expect(scopes.has(compact(rule.prelude)), rule.prelude).toBe(true)

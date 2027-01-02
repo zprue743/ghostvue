@@ -1,19 +1,31 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, useAttrs, watch } from 'vue'
+import {
+  computed,
+  mergeProps,
+  onMounted,
+  provide,
+  shallowRef,
+  useAttrs,
+  watch,
+} from 'vue'
 
 import GanttDatesEditor from './GanttDatesEditor.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
 import {
   errorText,
+  GanttDrawing,
+  flag,
   ganttContextKey,
   useGanttRowAttrs,
   type GanttContext,
 } from './gantt-context'
+import { ganttFeatures, type GanttFeatureHooks } from './gantt-features'
 import { readBaseline, readProgress } from './gantt-model'
 import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type {
   GanttExposed,
+  GanttProject,
   GhostGanttEmits,
   GhostGanttProps,
 } from './ghost-gantt'
@@ -39,6 +51,9 @@ const props = withDefaults(
   >(),
   {
     dependencies: () => [],
+    requestChange: undefined,
+    features: () => [],
+    linkHandles: undefined,
     startDependency: undefined,
     columns: () => ['dependencies'],
     expanded: undefined,
@@ -52,6 +67,9 @@ const props = withDefaults(
     split: undefined,
     defaultSplit: undefined,
     isNonWorkingDay: undefined,
+    calendars: () => [],
+    resources: () => [],
+    assignments: () => [],
     today: undefined,
     locale: undefined,
     dir: undefined,
@@ -81,12 +99,25 @@ function warnOnce(key: string, report: () => void): void {
   report()
 }
 
+/* Filled below, because a feature gets what is made from it. */
+const hooks = shallowRef<readonly GanttFeatureHooks[]>([])
+
+const project = computed<GanttProject>(() => ({
+  tasks: props.tasks,
+  dependencies: props.dependencies,
+  calendars: props.calendars,
+  resources: props.resources,
+  assignments: props.assignments,
+  ...(props.isNonWorkingDay && { isNonWorkingDay: props.isNonWorkingDay }),
+}))
+
 const gantt = useGanttController({
-  tasks: () => props.tasks,
-  dependencies: () => props.dependencies,
+  project: () => project.value,
+  requestChange: () => props.requestChange,
+  features: () => hooks.value,
+  linkHandles: () => props.linkHandles,
   range: () => props.range,
   timeScale: () => props.timeScale,
-  isNonWorkingDay: () => props.isNonWorkingDay,
   onNonWorkingDayError: (error) => {
     if (process.env.NODE_ENV === 'production') return
     warnOnce('non-working-day', () => {
@@ -108,6 +139,18 @@ const gantt = useGanttController({
   },
   rowWindow: () => props.rowWindow,
   startDependency: () => props.startDependency,
+  onLinkDrawn: () => {
+    if (process.env.NODE_ENV === 'production') return
+    if (
+      props.linkHandles === true &&
+      !hooks.value.some((hook) => hook.hasLinkColumn?.())
+    ) {
+      // The chart can't see if the app has a form, so this waits for a drawn link.
+      warnOnce('link-handles', () => {
+        logGhostCode('GHOST312')
+      })
+    }
+  },
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
   },
@@ -144,20 +187,28 @@ const sharedAttrs = computed(() => {
   }
 })
 
-provide<GanttContext>(ganttContextKey, {
+const context: GanttContext = {
   gantt,
+  hooks,
   split,
   props,
   treegridAttrs: computed(() => sharedAttrs.value.treegrid),
-  viewListeners: computed(() => sharedAttrs.value.view),
+  viewListeners: computed(() =>
+    mergeProps(
+      sharedAttrs.value.view,
+      ...hooks.value.map((hook) => hook.viewListeners ?? {}),
+    ),
+  ),
   baseId,
   tableId: computed(() =>
     typeof attrs['id'] === 'string' ? attrs['id'] : `${baseId.value}-table`,
   ),
   locale,
   warnOnce,
-  rowAttrs: useGanttRowAttrs(gantt, props, warnOnce),
-})
+  rowAttrs: useGanttRowAttrs(gantt, hooks, props, warnOnce),
+}
+provide(ganttContextKey, context)
+hooks.value = ganttFeatures.use(props.features, context)
 
 // ---- Development diagnostics ----------------------------------------------------------
 
@@ -243,6 +294,19 @@ if (process.env.NODE_ENV !== 'production') {
     },
     { immediate: true },
   )
+  watch(
+    () => props.requestChange !== undefined,
+    (isOn) => {
+      for (const { needsRequestChange: feature } of hooks.value) {
+        if (feature && !isOn) {
+          warnOnce(`request-change:${feature}`, () => {
+            logGhostCode('GHOST311', { feature })
+          })
+        }
+      }
+    },
+    { immediate: true },
+  )
   watch(gantt.lateWindow, (isLate) => {
     if (isLate) {
       warnOnce('late-window', () => {
@@ -272,6 +336,7 @@ if (process.env.NODE_ENV !== 'production') {
 defineExpose<GanttExposed>({
   focusTask: gantt.focusTask,
   announce: gantt.announce,
+  request: (action, changes) => gantt.requests.request(action, changes),
 })
 </script>
 
@@ -285,11 +350,15 @@ defineExpose<GanttExposed>({
     data-ghost-gantt
     :data-time-scale="timeScale"
     :data-gantt-split="split.only.value"
+    :data-gantt-pending="flag(gantt.requests.pending.value !== null)"
   >
     <slot />
     <GhostVisuallyHidden role="status" aria-live="polite" data-part="status">
       {{ gantt.statusMessage.value }}
     </GhostVisuallyHidden>
     <GanttDatesEditor />
+    <template v-for="(hook, nth) in hooks" :key="nth">
+      <GanttDrawing v-if="hook.root" :draw="hook.root" />
+    </template>
   </div>
 </template>
