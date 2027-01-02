@@ -4,7 +4,7 @@
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets), as one column for each day on a shared clock axis, or as a compact agenda of headed days. Read-only all-day events, such as a holiday, are banners over their days, a list above the hours, or the first items of a date in the agenda. With resources, such as rooms, the timeline has one column for each, and reassignable lets a drag or the editor's Resource field change it. Overlapping events sit side by side in lanes and each row says what it overlaps; events of different resources do not overlap, countsAsOverlap can narrow which events count further, and eventAttrs marks each event for application CSS. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "description": "Headless timeline, day or resource columns, rows for people or rooms, and agenda for draggable appointments.",
   "summary": "Headless timeline, day or resource columns and agenda for draggable appointments.",
   "relations": {
     "family": "scheduler",
@@ -14,6 +14,7 @@
       "GhostSchedulerTimeline",
       "GhostSchedulerDays",
       "GhostSchedulerAgenda",
+      "GhostSchedulerRows",
       "GhostSchedulerEditor"
     ]
   },
@@ -240,6 +241,7 @@
       "values": [
         "agenda",
         "days",
+        "rows",
         "timeline"
       ],
       "default": "timeline",
@@ -426,7 +428,8 @@
     "GHOST123",
     "GHOST285",
     "GHOST286",
-    "GHOST287"
+    "GHOST287",
+    "GHOST322"
   ],
   "styling": {
     "parts": [
@@ -464,7 +467,7 @@
       },
       {
         "name": "axis",
-        "description": "aria-hidden layer for hour labels, day starts, clock-change markers, the shaded intervals, the selected interval, the now marker and, with day columns, the clock times that a day does not have. Give it the timeline's height."
+        "description": "aria-hidden layer behind the rows. It has the hour labels, the day starts, the clock-change markers, the shaded intervals, the selected interval, the now marker and, with day columns, the clock times that a day does not have. Give it the timeline's height."
       },
       {
         "name": "hour",
@@ -500,7 +503,7 @@
       },
       {
         "name": "row",
-        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day or resource columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
+        "description": "A timeline event row (role=\"row\"), the roving focus target. Positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane, --ghost-scheduler-lanes and, with day or resource columns, --ghost-scheduler-column. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
       },
       {
         "name": "continuation",
@@ -508,7 +511,7 @@
       },
       {
         "name": "event",
-        "description": "The visual event block inside a timeline row or a continuation."
+        "description": "The visual event block inside a timeline row, a continuation or an event-cell."
       },
       {
         "name": "end-edge",
@@ -516,7 +519,7 @@
       },
       {
         "name": "title",
-        "description": "The event slot content: the row header in the timeline, the first line of an agenda item. In an all-day event, the allDayEvent slot content."
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item, and in rows the line in the bar. In an all-day event, the allDayEvent slot content. In a resource-heading, the resource slot content. In the open panel of rows, event.title."
       },
       {
         "name": "time",
@@ -650,7 +653,8 @@
         "values": [
           "timeline",
           "days",
-          "agenda"
+          "agenda",
+          "rows"
         ],
         "description": "On the root: the current view."
       },
@@ -1027,6 +1031,7 @@
     "scheduler/team-calendar",
     "scheduler/work-week",
     "scheduler/rooms",
+    "scheduler/people",
     "scheduler/all-day-events",
     "scheduler/month-overview",
     "scheduler/overnight-shift",

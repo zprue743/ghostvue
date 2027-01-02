@@ -1,10 +1,11 @@
 /** @vitest-environment node */
 
+import { execFile } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
-import { build, loadConfigFromFile } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
@@ -60,24 +61,24 @@ describe('single-component imports tree-shake against built packages', () => {
 
   beforeAll(async () => {
     // Build @ghostvue/vue with its real library config (ESM with one file per
-    // module, and externals) so the fixtures exercise the shipped artifact, not source.
-    const loaded = await loadConfigFromFile(
-      { command: 'build', mode: 'production' },
-      resolve(vuePackageDir, 'vite.config.ts'),
-      vuePackageDir,
-    )
-    if (!loaded) throw new Error('Expected packages/vue/vite.config.ts to load')
-
+    // module, and externals) so the fixtures exercise the shipped artifact, not
+    // source. In a process of its own, because Vitest sets NODE_ENV to `test`,
+    // and Vue then compiles templates for development.
     const cacheDir = resolve(vuePackageDir, '.cache')
     await mkdir(cacheDir, { recursive: true })
     outDir = await mkdtemp(join(cacheDir, 'bundle-tree-shaking-'))
-    await build({
-      ...loaded.config,
-      configFile: false,
-      root: vuePackageDir,
-      logLevel: 'silent',
-      build: { ...loaded.config.build, outDir, emptyOutDir: true },
-    })
+    await promisify(execFile)(
+      process.execPath,
+      [
+        resolve(repositoryRoot, 'node_modules/vite/bin/vite.js'),
+        'build',
+        ...['--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'],
+      ],
+      {
+        cwd: vuePackageDir,
+        env: { ...process.env, NODE_ENV: 'production' },
+      },
+    )
     builtVueEntry = join(outDir, 'ghostvue.js')
 
     vueComponents = await readComponentNames(repositoryRoot, {
@@ -141,6 +142,7 @@ describe('single-component imports tree-shake against built packages', () => {
       for (const other of [
         ...others,
         'GhostScheduler',
+        'SchedulerRowsGrid',
         'GhostSchedulerEditor',
         'GhostDialogContent',
         'GhostDatePickerRoot',
@@ -152,6 +154,35 @@ describe('single-component imports tree-shake against built packages', () => {
     },
     60_000,
   )
+
+  // docs/components/scheduler-spec.md#scheduler-0-12-size
+  it('the rows of the scheduler cost only the pages that use them', async () => {
+    const [ready, parts, withRows] = await Promise.all(
+      [
+        ['GhostScheduler'],
+        [
+          'GhostSchedulerRoot',
+          'GhostSchedulerRows',
+          'GhostSchedulerEditor',
+          'useGhostSchedulerRows',
+        ],
+        ['GhostScheduler', 'useGhostSchedulerRows'],
+      ].map((names) =>
+        bundleFixture({
+          source: `export { ${names.join(', ')} } from '@ghostvue/vue'\n`,
+          aliases: { '@ghostvue/vue': builtVueEntry },
+        }),
+      ),
+    )
+    if (!ready || !parts || !withRows) throw new Error('Nothing was bundled.')
+    const rowsIn = ({ bundledModules }: typeof ready) =>
+      bundledModules.filter((id) => /scheduler-?rows/i.test(basename(id)))
+    expect(rowsIn(ready)).toEqual([])
+    // Guards the scan itself.
+    expect(rowsIn(withRows)).not.toEqual([])
+    expect(withRows.gzipBytes - ready.gzipBytes).toBeLessThanOrEqual(16_000)
+    expect(parts.gzipBytes).toBeLessThanOrEqual(68_000)
+  }, 60_000)
 
   it('the resolver and the inspector load no component, without a bundler', async () => {
     // Guards the scan itself: the main entry does load components.

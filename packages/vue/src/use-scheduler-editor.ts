@@ -187,7 +187,6 @@ export function useSchedulerEditor<TEvent extends SchedulerEvent>(
     layout,
     resources,
     resourceOf,
-    resourceById,
     isEditable,
     isResizable,
     isReassignable,
@@ -255,11 +254,15 @@ export function useSchedulerEditor<TEvent extends SchedulerEvent>(
     resourceEdited: false,
   })
 
-  /** Whether the chosen resource has left `resources`. */
+  /** What the Resource field offers. */
+  const resourceChoices = computed(() =>
+    scheduler.resourceChoices(editorRecord.value),
+  )
+  /** Whether the chosen resource has left `resources`, or takes no events. */
   const choiceLeft = (state: SchedulerEditorState) =>
     state.resourceEdited &&
     resources.value !== undefined &&
-    !resourceById(state.resourceId)
+    !resourceChoices.value.some(({ id }) => id === state.resourceId)
 
   /*
    * A draft whose start is the authoritative one. An edited length in `kept`
@@ -1096,6 +1099,7 @@ export function useSchedulerEditor<TEvent extends SchedulerEvent>(
     onDurationBlur,
     setOccurrence,
     setDraftResource,
+    resourceChoices,
     save,
   }
 }

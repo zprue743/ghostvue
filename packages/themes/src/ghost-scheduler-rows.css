@@ -1,0 +1,330 @@
+/*
+ * Opt-in recipe for GhostSchedulerRows, published as
+ * `@ghostvue/themes/recipes/scheduler-rows.css`: a row for each person or room,
+ * with its heading, the dates and the bars. It is not part of `scheduler.css`. It
+ * comes after that one, or after `scheduler-base.css`, which has the events and
+ * the details panel (docs/components/scheduler-spec.md#scheduler-0-12-rows).
+ *
+ * Geometry: one element is as wide as the range, and everything in it has its
+ * place as a share of that width, so a zoom changes one length. A row is as high
+ * as its lanes, and a space for rows that are not mounted counts the same way, so
+ * nothing has to be measured to be in place. The component reads the height of a
+ * lane, the height of a heading and the padding from here.
+ *
+ * `--ghost-scheduler-resource-size` (the width of the headings, 12rem) belongs to
+ * the app, so this file only reads it. What there is a lot of is found by its
+ * `data-part`, never by `[style]` or `:has()`, which make a scroll with many
+ * events slow.
+ */
+@layer ghostvue-theme {
+  :where(
+      .ghost-theme [data-ghost-scheduler],
+      .ghost-themed-scope [data-ghost-scheduler]
+    )
+    :where([data-part='timeline'][data-view='rows']) {
+    /* Two lines of dates, and the lines of the all-day events. */
+    --_ghost-scheduler-head: calc((2 + var(--ghost-scheduler-lanes)) * 1.5rem);
+    --_ghost-scheduler-line: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-muted);
+
+    container: ghost-scheduler-timeline / inline-size;
+    /* An open panel has room over or under each row, also with few of them. */
+    min-block-size: 18rem;
+    overflow: auto;
+
+    /* As wide as the range, with the headings before it. */
+    & > :where(div) {
+      --_ghost-scheduler-heading: var(--ghost-scheduler-resource-size, 12rem);
+      /* Where the lanes of a row start. */
+      --_ghost-scheduler-top: 0px;
+
+      padding-inline-start: var(--_ghost-scheduler-heading);
+      position: relative;
+
+      /* The layer of the lines and bands, behind the rows. */
+      & > :where([data-part='time-header'] + div) {
+        inset: var(--_ghost-scheduler-head) 0 0;
+        inset-inline-start: var(--_ghost-scheduler-heading);
+        position: absolute;
+      }
+    }
+
+    /* Everything that has a place in time. */
+    &
+      :where(
+        [data-part='event-cell'],
+        [data-part='all-day-event'],
+        div[aria-hidden] > span
+      ) {
+      box-sizing: border-box;
+      inline-size: calc(
+        100% * var(--ghost-scheduler-length) /
+          var(--ghost-scheduler-range-minutes)
+      );
+      inset-block: 0;
+      inset-inline-start: calc(
+        100% * var(--ghost-scheduler-offset) /
+          var(--ghost-scheduler-range-minutes)
+      );
+      position: absolute;
+    }
+
+    & :where([data-part='resource-row'], [data-virtual-spacer]) {
+      block-size: calc(
+        var(--ghost-scheduler-rows, 1) *
+          (var(--_ghost-scheduler-top) + var(--ghost-border-hairline-width)) +
+          var(--ghost-scheduler-lanes) * var(--ghost-scheduler-row-lane)
+      );
+      border-block-end: var(--_ghost-scheduler-line);
+      box-sizing: border-box;
+      position: relative;
+    }
+
+    & :where([data-part='time-header']) {
+      background-color: var(--ghost-surface-bg);
+      block-size: var(--_ghost-scheduler-head);
+      border-block-end: var(--_ghost-scheduler-line);
+      box-sizing: border-box;
+      font-size: var(--ghost-type-size-xs);
+      inset-block-start: 0;
+      line-height: 1.5rem;
+      position: sticky;
+      z-index: 4;
+    }
+
+    /* The headings and the corner over them, in front of the events. */
+    & :where([data-part='resource-heading']) {
+      align-content: center;
+      background-color: var(--ghost-surface-bg);
+      block-size: 100%;
+      border-inline-end: var(--_ghost-scheduler-line);
+      box-sizing: border-box;
+      display: grid;
+      justify-items: start;
+      /* Without groups nothing has a level. */
+      padding-inline-start: calc(
+        min(var(--ghost-space-inset-2xs), var(--_ghost-scheduler-heading)) +
+          1.25rem * var(--ghost-scheduler-level, 0)
+      );
+      inline-size: var(--_ghost-scheduler-heading);
+      inset-inline-start: 0;
+      margin-inline-start: calc(var(--_ghost-scheduler-heading) * -1);
+      position: sticky;
+      z-index: 3;
+    }
+
+    /*
+     * Dates, lines and bands. A label that does not fit beside the empty box goes
+     * to the next line, and that line is cut off. So a label is there as a whole
+     * or not at all.
+     */
+    & :where(div[aria-hidden] > span) {
+      border-inline-start: var(--_ghost-scheduler-line);
+      display: flex;
+      flex-wrap: wrap;
+      overflow: clip;
+
+      &::before {
+        block-size: 100%;
+        content: '';
+      }
+    }
+
+    & :where([data-part='time-header'] > div > span) {
+      block-size: 1.5rem;
+    }
+
+    /* The second line. */
+    & :where([data-part='time-header'] > :nth-child(3) > span) {
+      color: var(--ghost-text-muted);
+      inset-block-start: 1.5rem;
+    }
+
+    /* Texts of one line, which stay in view with what they belong to. */
+    &
+      :where(
+        div[aria-hidden] > span > span,
+        [data-part$='event'] > [data-part='title'],
+        [data-part='resource-heading'] > span
+      ) {
+      overflow: hidden;
+      padding-inline-start: var(--ghost-space-inset-2xs);
+      text-overflow: ellipsis;
+      unicode-bidi: plaintext;
+      white-space: nowrap;
+    }
+
+    &
+      :where(
+        div[aria-hidden] > span > span,
+        [data-part$='event'] > [data-part='title']
+      ) {
+      inset-block-start: var(--_ghost-scheduler-head);
+      inset-inline-start: var(--_ghost-scheduler-heading);
+      position: sticky;
+    }
+
+    /* ---- Headings ------------------------------------------------------------------- */
+
+    & :where([data-part='resource-heading'] > span) {
+      max-inline-size: 100%;
+    }
+
+    & :where([data-part='group-toggle']) {
+      all: unset;
+      cursor: pointer;
+      display: grid;
+      font-size: 1.25rem;
+      inline-size: 1.5rem;
+      inset-block: 0;
+      inset-inline-start: calc(1.25rem * (var(--ghost-scheduler-level) - 1));
+      place-content: center;
+      position: absolute;
+
+      /* To the end of the line, in both directions, and down when it is open. */
+      &::before {
+        content: '›';
+      }
+
+      &:where([data-state='open'])::before {
+        direction: ltr;
+        rotate: 90deg;
+      }
+    }
+
+    & :where([data-part='group-summary'] > span) {
+      border: solid var(--ghost-border-primary);
+      border-width: 0 0 0.25rem;
+    }
+
+    /* ---- Lines and bands ------------------------------------------------------- */
+
+    & :where([data-part='now']) {
+      border-inline-start: 3px solid var(--ghost-border-primary);
+    }
+
+    & :where([data-part='clock-change']) {
+      border-inline-start: var(--_ghost-scheduler-marker) dashed
+        var(--ghost-border-warning);
+      color: var(--ghost-text-warning);
+
+      & > :where(span) {
+        writing-mode: vertical-rl;
+      }
+    }
+
+    & :where([data-part='shaded-interval']) {
+      background-image: repeating-linear-gradient(
+        135deg,
+        var(--ghost-border-muted) 0 1px,
+        transparent 0 0.5rem
+      );
+      border-inline-end: var(--_ghost-scheduler-line);
+    }
+
+    & :where([data-part='shaded-interval'], [data-part='group-summary']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+    }
+
+    & :where([data-part='selected-interval']) {
+      background-color: var(--_ghost-scheduler-event-fill);
+      border-inline: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-primary);
+    }
+
+    /* ---- Events ------------------------------------------------------------------ */
+
+    & :where([data-part='all-day-event']) {
+      block-size: calc(1.5rem - 2px);
+      inset-block-start: calc((2 + var(--ghost-scheduler-lane)) * 1.5rem);
+    }
+
+    & :where([data-part='event-cell']) {
+      block-size: var(--ghost-scheduler-row-lane);
+      inset-block-start: calc(
+        var(--_ghost-scheduler-top) + var(--ghost-scheduler-lane) *
+          var(--ghost-scheduler-row-lane)
+      );
+      padding-block: 2px;
+
+      &:where(:hover, :focus-within) {
+        z-index: 2;
+      }
+    }
+
+    & :where([data-part='event-cell'], [data-part='all-day-event']) {
+      container: ghost-scheduler-bar / inline-size;
+    }
+
+    & :where([data-part$='event']) {
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow: visible;
+      padding-block: 0;
+    }
+
+    & :where([role]:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: -2px;
+    }
+
+    & :where([data-part='event-details'][data-state='open']) {
+      background-color: var(--ghost-elevation-2-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-border-default);
+      border-radius: var(--ghost-radius-sm);
+      box-shadow: var(--ghost-elevation-2-shadow);
+      inline-size: max-content;
+      inset-block-start: 100%;
+      inset-inline-start: 0;
+      max-inline-size: 18rem;
+      padding: var(--ghost-space-inset-xs);
+      position: absolute;
+    }
+
+    /* The ends are at the sides here. */
+    & :where([data-clipped-start]) > :where([data-part='event']) {
+      border-block-style: solid;
+      border-inline-start-style: dashed;
+    }
+
+    & :where([data-clipped-end]) > :where([data-part='event']) {
+      border-block-style: solid;
+      border-inline-end-style: dashed;
+    }
+
+    /* Too narrow for a word, so the title is beside the bar if there is room. */
+    @container ghost-scheduler-bar (inline-size < 3rem) {
+      & :where([data-part$='event']) {
+        padding-inline: 0;
+      }
+
+      & :where([data-part$='event']) > :where([data-part='title']) {
+        inset-block: auto;
+        inset-inline-start: 100%;
+        max-inline-size: calc(
+          100cqi * var(--ghost-scheduler-room) / var(--ghost-scheduler-length)
+        );
+        position: absolute;
+      }
+    }
+
+    /* The heading is a line of its own over the lanes, as wide as the view. */
+    @container ghost-scheduler-timeline (inline-size < 40rem) {
+      & > :where(div) {
+        --_ghost-scheduler-heading: 0px;
+        --_ghost-scheduler-top: 1.75rem;
+      }
+
+      & :where([role='rowheader']) {
+        block-size: var(--_ghost-scheduler-top);
+        align-items: center;
+        display: flex;
+        inline-size: 100cqi;
+        /* Below an open panel of the row before. */
+        z-index: 1;
+      }
+    }
+  }
+}

@@ -33,6 +33,7 @@ const OPT_IN = [
   'query-builder',
   'scatter-chart',
   'scheduler',
+  'scheduler-rows',
   'sparkline',
 ]
 

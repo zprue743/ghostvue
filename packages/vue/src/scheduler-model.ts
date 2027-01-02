@@ -7,6 +7,7 @@ import {
   type SchedulerLayout,
   type SchedulerOutcome,
   type SchedulerOverlapPredicate,
+  type SchedulerResourceId,
 } from '@ghostvue/core/scheduler'
 import {
   type CalendarDate,
@@ -409,14 +410,20 @@ export function resolveSchedulerMessages(
   overrides: Partial<SchedulerMessages> | undefined,
   locale = 'en-US',
 ): SchedulerMessages {
-  const defaults = defaultSchedulerMessagesFor(locale)
-  if (!overrides) return defaults
-  const resolved: Record<string, unknown> = { ...defaults }
-  // An explicit `undefined` keeps the default.
-  for (const [key, value] of Object.entries(overrides) as [string, unknown][]) {
+  return withOverrides(defaultSchedulerMessagesFor(locale), overrides)
+}
+
+/** An explicit `undefined` keeps the default. */
+export function withOverrides<T extends object>(
+  defaults: T,
+  overrides: Partial<T> | undefined,
+): T {
+  const resolved = { ...defaults }
+  for (const key in overrides) {
+    const value = overrides[key]
     if (value !== undefined) resolved[key] = value
   }
-  return resolved as unknown as SchedulerMessages
+  return resolved
 }
 
 export interface SchedulerFormatOptions {
@@ -913,6 +920,8 @@ export function isSchedulerOutcome(value: unknown): value is SchedulerOutcome {
 export type SchedulerRecovery =
   | { readonly kind: 'event'; readonly id: SchedulerEventId }
   | { readonly kind: 'day'; readonly key: string }
+  /** The heading of a row, in a view that has them. */
+  | { readonly kind: 'heading'; readonly id: SchedulerResourceId }
   | { readonly kind: 'surface' }
 
 /**

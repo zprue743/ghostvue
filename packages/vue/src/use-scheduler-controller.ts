@@ -44,7 +44,6 @@ import {
   resolveTimeZone,
   type SchedulerOverlapProblem,
   type SchedulerRecovery,
-  type SchedulerRememberedPosition,
 } from './scheduler-model'
 import { useControllableState } from './use-controllable-state'
 
@@ -99,8 +98,19 @@ export interface SchedulerViewPart<TEvent extends SchedulerEvent> {
   readonly arrange?: (
     layout: SchedulerLayout<TEvent>,
   ) => SchedulerLayout<TEvent>
-  /** Brings an instant of `range` to the top. */
+  /** Brings an instant of `range` to the top, or to the start of its rows. */
   readonly scrollTo: (instant: ZonedDateTime) => void
+  /** Focuses a target, for a view that does not mount everything. */
+  readonly focus?: (target: SchedulerRecovery) => boolean
+  /**
+   * Where the focus goes after an event is gone, by what was shown before.
+   * Nothing for the order of the events.
+   */
+  readonly remember?: (
+    id: SchedulerEventId,
+  ) => (() => SchedulerRecovery | undefined) | undefined
+  /** The resource whose heading an element is. */
+  readonly resourceAt?: (element: Element) => SchedulerResourceId | undefined
   /** Whether an event is dragged or a span is drawn now. */
   readonly dragActive?: () => boolean
   /** Ends any drag or drawing silently, also one that has not begun to move. */
@@ -135,8 +145,10 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
 
 /** What held the focus before an update. */
 export interface CapturedFocus<TEvent extends SchedulerEvent> {
-  readonly kind: 'event' | 'surface' | 'day'
+  readonly kind: 'event' | 'surface' | 'day' | 'heading'
   readonly id?: SchedulerEventId
+  /** Of a heading. */
+  readonly resourceId?: SchedulerResourceId
   readonly element: HTMLElement
   readonly inContent?: boolean
   readonly view: SchedulerViewPart<TEvent> | undefined
@@ -280,7 +292,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         part.cancelDrag?.()
         const { value: surface } = part.surface
         gridScroll =
-          surface && !isAgenda()
+          surface && !isAgenda() && part.name !== 'rows'
             ? { scrollLeft: surface.scrollLeft, scrollTop: surface.scrollTop }
             : null
         // The next view gets the focus, and here the element is still there.
@@ -306,10 +318,6 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   /** Nothing without `eventResource`, which would leave every event out. */
   const resources = computed(() =>
     props.eventResource ? props.resources : undefined,
-  )
-  /** The resources by ID and order, not by title. */
-  const resourceIds = computed(() =>
-    JSON.stringify(resources.value?.map(({ id }) => id)),
   )
   // A draft and a drag preview ask the relation that the layout used, so an
   // error is reported once for all three.
@@ -359,6 +367,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     resources.value?.[schedule.value.columns.get(event.id) ?? -1]
   const resourceById = (id: SchedulerResourceId | undefined) =>
     resources.value?.find((resource) => resource.id === id)
+  /** The resources that an event can have. Its own also when it takes none. */
+  const resourceChoices = (event: SchedulerEvent | undefined) =>
+    resources.value?.filter(
+      (resource) =>
+        resource.acceptsEvents !== false ||
+        (event && resource === resourceOf(event)),
+    ) ?? []
   /** Without its resource, an interval would seem to be in all of them. */
   const isKnown = ({ resourceId }: SchedulerSelectedInterval) =>
     resourceId === undefined ||
@@ -530,8 +545,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   const isAgenda = () => view.value?.name === 'agenda'
 
+  /** The part that an event is in the view. */
+  const eventPart = () => {
+    const name = view.value?.name
+    return name === 'agenda' ? 'item' : name === 'rows' ? 'event-cell' : 'row'
+  }
+
   const eventElement = (id: SchedulerEventId) =>
-    findPart(isAgenda() ? 'item' : 'row', 'eventId', id)
+    findPart(eventPart(), 'eventId', id)
 
   const dayElement = (key: string) => findPart('day', 'day', key)
 
@@ -557,6 +578,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         return focusTargetOf(target.id)
       case 'day':
         return dayElement(target.key) ?? surface
+      case 'heading': {
+        // Another view has no headings: the first event of the resource.
+        const entry = layout.value.entries.find(
+          ({ event }) => resourceOf(event)?.id === target.id,
+        )
+        return entry ? focusTargetOf(entry.id) : surface
+      }
       case 'surface':
         return isAgenda() || tabTargetId.value === null
           ? surface
@@ -566,6 +594,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   /** Focuses a target, which becomes the Tab stop of a grid. */
   function focusTarget(target: SchedulerRecovery): boolean {
+    if (view.value?.focus) return view.value.focus(target)
     const element = resolveTarget(target)
     if (!element) return false
     const id = element.dataset['eventId']
@@ -592,18 +621,30 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    */
   let left: {
     readonly title: string
-    readonly position: SchedulerRememberedPosition | undefined
+    readonly recover: () => SchedulerRecovery
   } | null = null
 
   /** Read by the dialog of the built-in editor when it restores focus. */
   const editorReturnElement = () => resolveTarget(returnTarget)
 
-  const recoverFrom = (
-    position: SchedulerRememberedPosition | undefined,
-  ): SchedulerRecovery =>
-    position
-      ? recoveryTarget(position, layout.value, view.value?.name ?? 'timeline')
-      : { kind: 'surface' }
+  const SURFACE: SchedulerRecovery = { kind: 'surface' }
+
+  /**
+   * Called when an event left the shown set, with the layout before that. What
+   * it returns is worked out later, from what is shown by then.
+   */
+  function remember(
+    previous: SchedulerLayout<TEvent>,
+    id: SchedulerEventId,
+  ): () => SchedulerRecovery {
+    const position = rememberPosition(previous, id)
+    const recover = view.value?.remember?.(id)
+    return () =>
+      recover?.() ??
+      (position
+        ? recoveryTarget(position, layout.value, view.value?.name ?? 'timeline')
+        : SURFACE)
+  }
 
   function openReschedule(id: SchedulerEventId): boolean {
     if (editing.value !== null || isDisposed()) return false
@@ -639,7 +680,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       endEditing({ kind: 'event', id })
       return
     }
-    endEditing(recoverFrom(left?.position))
+    endEditing(left?.recover() ?? SURFACE)
     if (left) announce(messages.value.noLongerShown(left.title))
   }
 
@@ -736,7 +777,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const canStay = entry !== undefined && isEditable(entry.event)
     const title = left?.title ?? waiting.event.title
     const stopEditing = () => {
-      endEditing(entry ? { kind: 'event', id } : recoverFrom(left?.position))
+      endEditing(entry ? { kind: 'event', id } : (left?.recover() ?? SURFACE))
     }
 
     if (outcome.status === 'accepted') {
@@ -814,7 +855,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       !(durationMs > 0) ||
       !(edits.start || edits.duration || edits.resource) ||
       (edits.duration && !isResizable(event)) ||
-      (edits.resource && !(isReassignable(event) && resourceById(resourceId)))
+      (edits.resource &&
+        !(
+          isReassignable(event) &&
+          resourceChoices(event).some(({ id }) => id === resourceId)
+        ))
     )
       return canceled
     return issueRequest(
@@ -848,12 +893,12 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     const title = (entry ?? previous.entryById.get(id))?.event.title ?? id
     if (unsettled.has(id)) {
       if (entry) left = null
-      else left ??= { title, position: rememberPosition(previous, id) }
+      else left ??= { title, recover: remember(previous, id) }
       return
     }
     if (!entry) {
       // The editor owned focus: recover against the order before the update.
-      endEditing(recoverFrom(rememberPosition(previous, id)))
+      endEditing(remember(previous, id)())
       announce(messages.value.noLongerShown(title))
       announce(messages.value.moveCanceled)
     } else if (!isEditable(entry.event)) {
@@ -894,7 +939,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }
     const element = active
     const owner = active.closest<HTMLElement>(
-      '[data-part="row"][data-event-id], [data-part="item"][data-event-id]',
+      '[data-part="row"][data-event-id], [data-part="item"][data-event-id], [data-part="event-cell"]',
     )
     const id = owner?.dataset['eventId']
     if (id !== undefined) {
@@ -909,6 +954,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         view: view.value,
       }
     }
+    const resourceId = view.value?.resourceAt?.(active)
+    if (resourceId !== undefined)
+      return { kind: 'heading', resourceId, element, view: view.value }
     if (active.closest('[data-part="day"]')) {
       return { kind: 'day', element, view: view.value }
     }
@@ -939,7 +987,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       ) {
         // Focus elsewhere: removal only updates the remembered row.
         const position = rememberPosition(previous, removedActive)
-        const target = position && recoveryTarget(position, current, 'timeline')
+        const target =
+          shownView?.remember?.(removedActive)?.() ??
+          (position && recoveryTarget(position, current, 'timeline'))
         activeId.value = target?.kind === 'event' ? target.id : null
       }
       // The next view may come later, for example when it is loaded on demand.
@@ -953,7 +1003,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       const { id } = focus
       if (focus.view !== shownView) {
         // View change (spec "Focus behavior").
-        if (id === undefined) focusTarget({ kind: 'surface' })
+        if (focus.resourceId !== undefined)
+          focusTarget({ kind: 'heading', id: focus.resourceId })
+        else if (id === undefined) focusTarget(SURFACE)
         else if (current.entryById.has(id)) focusTarget({ kind: 'event', id })
         return
       }
@@ -984,7 +1036,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         return
       }
       // An event that held focus left: recover once, against the old order.
-      focusTarget(recoverFrom(rememberPosition(previous, id)))
+      focusTarget(remember(previous, id)())
       announce(
         messages.value.noLongerShown(
           previous.entryById.get(id)?.event.title ?? id,
@@ -1056,9 +1108,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     schedule,
     layout,
     resources,
-    resourceIds,
     resourceOf,
     resourceById,
+    resourceChoices,
     isKnown,
     selectedInterval,
     inRange,

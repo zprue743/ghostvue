@@ -487,7 +487,7 @@ function onOccurrenceKeydown(event: KeyboardEvent): void {
               @change="onResourceChange"
             >
               <option
-                v-for="option in scheduler.resources.value"
+                v-for="option in editor.resourceChoices.value"
                 :key="option.id"
                 :value="option.id"
                 :selected="option.id === draft.resourceId"

@@ -185,6 +185,8 @@ export function useSchedulerDraw(options: SchedulerDrawOptions) {
             event.clientX > sides.right
           )
             return false
+          if (options.resources.value?.[column]?.acceptsEvents === false)
+            return false
         }
         // Nothing to read a time from (a hidden or unstyled timeline).
         return hourSize > 0

@@ -503,6 +503,7 @@
     "ghost-scheduler-base.css",
     "ghost-scheduler-timeline.css",
     "ghost-scheduler-agenda.css",
+    "ghost-scheduler-rows.css",
     "ghost-sparkline.css"
   ],
   "themesCssVariants": {
@@ -772,6 +773,11 @@
       {
         "recipe": "ghost-radio-group.css",
         "when": "GhostSchedulerEditor"
+      }
+    ],
+    "ghost-scheduler-rows.css": [
+      {
+        "recipe": "ghost-scheduler-base.css"
       }
     ],
     "ghost-scheduler-timeline.css": [

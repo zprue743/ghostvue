@@ -1,0 +1,596 @@
+{
+  "schemaVersion": "1.4.0",
+  "source": "generated",
+  "name": "GhostSchedulerRows",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "One view of a GhostSchedulerRoot: a row for each of the resources of the root, in groups if they have them, and time from left to right. Events that share time are stacked. It can be zoomed from hours to months, and only the rows and events near the visible ones are in the page. It needs useGhostSchedulerRows in the features of the root.",
+  "summary": "Timeline of a Scheduler with a row per person or room.",
+  "relations": {
+    "family": "scheduler",
+    "root": "GhostScheduler"
+  },
+  "typeParameters": [
+    {
+      "name": "TEvent",
+      "constraint": "SchedulerEvent",
+      "description": "Type parameter `TEvent`."
+    }
+  ],
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "allDayEvent",
+      "receivesBindings": true,
+      "bindingType": "SchedulerAllDayEventSlotProps",
+      "props": [
+        {
+          "name": "event",
+          "type": "SchedulerAllDayEvent",
+          "description": "The app's record, unchanged."
+        }
+      ],
+      "description": "The title of an all-day event, in every view. Default: `event.title`. It may hold the app's own links and buttons. The dates follow it."
+    },
+    {
+      "name": "empty",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Content when the range is invalid or no events intersect it."
+    },
+    {
+      "name": "event",
+      "receivesBindings": true,
+      "bindingType": "SchedulerEventSlotProps<TEvent>",
+      "props": [
+        {
+          "name": "event",
+          "type": "TEvent",
+          "description": "The app's event record, unchanged."
+        },
+        {
+          "name": "overlaps",
+          "type": "readonly string[]",
+          "description": "Titles of the other shown events that overlap the shown times, as `countsAsOverlap` decides."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "`true` while a request for this event is outstanding."
+        },
+        {
+          "name": "preview",
+          "type": "SchedulerInterval | undefined",
+          "description": "Proposed times while this event is being dragged."
+        },
+        {
+          "name": "rescheduleError",
+          "type": "string | undefined",
+          "description": "The reason from a rejection that the editor did not show: one that arrived after the editor closed, or one that closed a pending editor because the event is no longer editable."
+        },
+        {
+          "name": "resource",
+          "type": "SchedulerResource | undefined",
+          "description": "The event's resource, or the proposed one while this event is dragged. `undefined` without `resources`."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "description": "Whether the event is selected; `undefined` when events cannot be selected."
+        },
+        {
+          "name": "view",
+          "type": "SchedulerView",
+          "description": "The view that renders the event."
+        }
+      ],
+      "description": "Event content in every view. Bindings: `SchedulerEventSlotProps<TEvent>` (`event`, `view`, `preview`, `resource`, `overlaps`, `selected`, `pending`, `rescheduleError`). Default: `event.title`. In the timeline it must not contain focusable content, because the row is the focus unit; in the agenda it may hold the app's own links and buttons."
+    },
+    {
+      "name": "resource",
+      "receivesBindings": true,
+      "bindingType": "SchedulerResourceSlotProps",
+      "props": [
+        {
+          "name": "expanded",
+          "type": "boolean | undefined",
+          "description": "Whether a group is open; `undefined` without children, as for a column."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "From 1. A column is always 1."
+        },
+        {
+          "name": "resource",
+          "type": "SchedulerResource",
+          "description": "The app's record, unchanged."
+        }
+      ],
+      "description": "The heading of a column, when the timeline has one for each resource. Default: `resource.title`. Text, without controls: it is hidden from assistive technology, which gets the title with each event."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "timeline"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSchedulerRoot"
+        ],
+        "required": true,
+        "description": "Events, range, time zone and everything else the parts share."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST097",
+    "GHOST109",
+    "GHOST110",
+    "GHOST320",
+    "GHOST322"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "shaded-list",
+        "description": "Named list of shaded intervals, in time order. In the agenda, each day that some of them meet has its own, between the heading and the events. In the other views there is one for the whole range after the zone label, visually hidden, because the bands show the same labels."
+      },
+      {
+        "name": "all-day-list",
+        "description": "The list of the all-day events, named by messages.allDayEvents. Visually hidden with an inline style, because the banners show the same titles."
+      },
+      {
+        "name": "timeline",
+        "description": "The named role=\"treegrid\" scroll surface. It is a role=\"grid\" when no resource is in a group. Attributes of the part land here, after those of the root other than class and style. Its only child is as wide as the range, in pixels."
+      },
+      {
+        "name": "time-header",
+        "description": "aria-hidden header at the top of the timeline. It has an empty resource-heading as the corner, two lines with a cell for each step of time, then the all-day events. Keep it in view with position: sticky."
+      },
+      {
+        "name": "all-day-event",
+        "description": "One all-day event: a banner over its days. It is in the time-header, placed by offset, length and lane."
+      },
+      {
+        "name": "hour",
+        "description": "A line at a step of an hour or more. It is behind the rows, positioned by --ghost-scheduler-offset."
+      },
+      {
+        "name": "day-start",
+        "description": "A line at the start of a day, or of a longer step of the time-header."
+      },
+      {
+        "name": "clock-change",
+        "description": "A clock-change marker with its sentence; data-direction is forward or back."
+      },
+      {
+        "name": "shaded-interval",
+        "description": "One shaded interval, clipped to the range (offset and length), with its label as text. It is behind all rows, or in the row of its resource."
+      },
+      {
+        "name": "selected-interval",
+        "description": "The app-supplied selected interval, clipped to the range (offset and length). It is behind all rows, or in the row of its resource."
+      },
+      {
+        "name": "now",
+        "description": "The current-time marker when now is inside the range."
+      },
+      {
+        "name": "resource-row",
+        "description": "The row of a resource (role=\"row\"). Its height is the number of its lanes, in --ghost-scheduler-lanes, times the height of a lane."
+      },
+      {
+        "name": "resource-heading",
+        "description": "The heading of a row (role=\"rowheader\"), which can have the focus. Keep it at the inline start with position: sticky. The corner of the time-header has one too, without content."
+      },
+      {
+        "name": "group-toggle",
+        "description": "Native button that opens or closes a group, for a pointer (tabindex=\"-1\"). Its name is openGroup or closeGroup. It has no content, so a stylesheet draws it."
+      },
+      {
+        "name": "group-summary",
+        "description": "Only in a closed group: what it hides. One is the text in its heading. The other is an aria-hidden layer with a child for each time in which a hidden row has an event (offset and length)."
+      },
+      {
+        "name": "event-cell",
+        "description": "An event (role=\"gridcell\"), which can have the focus. Positioned by --ghost-scheduler-offset, --ghost-scheduler-length and --ghost-scheduler-lane. It also carries the class and data-* attributes from eventAttrs."
+      },
+      {
+        "name": "event",
+        "description": "The visual event block inside a timeline row, a continuation or an event-cell."
+      },
+      {
+        "name": "title",
+        "description": "The event slot content: the row header in the timeline, the first line of an agenda item, and in rows the line in the bar. In an all-day event, the allDayEvent slot content. In a resource-heading, the resource slot content. In the open panel of rows, event.title."
+      },
+      {
+        "name": "event-details",
+        "description": "The details panel of an event. It has the date, the times, the status, the buttons and the overlaps. Closed, it is visually hidden with an inline style, and read as the name of the event. An event that comes into view in a scroll gets it when the scroll has come to rest."
+      },
+      {
+        "name": "time",
+        "description": "Event time text: the Time cell in the timeline (with the pending text, rejection reason and buttons), a line in the agenda. In day columns the cell can hold two texts: the visible one without the date of its column, and the full one for assistive technology."
+      },
+      {
+        "name": "event-status",
+        "description": "Pending text while a request is outstanding, or a rejection that arrived after the editor closed. Part of the row's or button's description."
+      },
+      {
+        "name": "reschedule-button",
+        "description": "Native Reschedule button of an editable event (tabindex=\"-1\" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
+        "name": "select-button",
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound or defaultSelectedEvents is supplied (tabindex=\"-1\" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
+        "name": "overlaps",
+        "description": "The Overlaps cell or line: the titles of the other shown events that overlap, as countsAsOverlap decides."
+      },
+      {
+        "name": "empty",
+        "description": "Content of the empty slot: no events in the range, or an invalid range."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "On data-state of an open group-toggle, and of event-details while the panel is shown."
+      },
+      {
+        "name": "closed",
+        "description": "On data-state of the group-toggle of a closed group, and of event-details while the panel is hidden."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-scheduler-resource-size",
+        "description": "Set by your stylesheet: the width of the headings, as a CSS length. Read by the scheduler-rows recipe; 12rem when unset. Under 40rem the headings are lines of their own."
+      },
+      {
+        "name": "--ghost-scheduler-row-lane-size",
+        "description": "Set by your stylesheet: the height of a lane, as a CSS length. 2.5rem when unset, and 1.75rem while events are drawn over whole days."
+      },
+      {
+        "name": "--ghost-scheduler-row-lane",
+        "description": "Set on the timeline: --ghost-scheduler-row-lane-size or its default at this zoom. Give each lane this height."
+      },
+      {
+        "name": "--ghost-scheduler-range-minutes",
+        "description": "Set on the timeline: elapsed minutes in the range. A place in time is a share of it, in percent, so a zoom changes one width."
+      },
+      {
+        "name": "--ghost-scheduler-offset",
+        "description": "Set on everything with a place in time: elapsed minutes from range.start, clipped to the range. Under 160 pixels for a day, an event starts with its first day."
+      },
+      {
+        "name": "--ghost-scheduler-length",
+        "description": "Set where --ghost-scheduler-offset is, except on lines: elapsed minutes shown in the range. Under 160 pixels for a day, an event has whole days."
+      },
+      {
+        "name": "--ghost-scheduler-lane",
+        "description": "Set on events and banners: the lane, from 0."
+      },
+      {
+        "name": "--ghost-scheduler-lanes",
+        "description": "Set on a resource-row and on a spacer: how many lanes it has. On the timeline: the lanes of the banners."
+      },
+      {
+        "name": "--ghost-scheduler-room",
+        "description": "Set on events and banners: the minutes between its end and the next one in its lane, or the end of the range. A title that does not fit inside can use them."
+      },
+      {
+        "name": "--ghost-scheduler-level",
+        "description": "Set on a resource-row when there are groups: its level, from 1."
+      },
+      {
+        "name": "--ghost-scheduler-rows",
+        "description": "Set on a spacer: how many rows it stands for."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-view",
+        "values": [
+          "rows"
+        ],
+        "description": "On the timeline. It tells it from the one of the other views."
+      },
+      {
+        "name": "data-virtual-spacer",
+        "values": [],
+        "description": "On the aria-hidden elements that take the place of rows outside the page. Two more measure a lane. Give them the height of a resource-row, times --ghost-scheduler-rows."
+      },
+      {
+        "name": "data-event-id",
+        "values": [],
+        "description": "On rows and agenda items: the event ID."
+      },
+      {
+        "name": "data-editable",
+        "values": [],
+        "description": "Present on events that offer Reschedule."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on selected events when selectedEvents is bound or defaultSelectedEvents is supplied."
+      },
+      {
+        "name": "data-pending",
+        "values": [],
+        "description": "Present on an event while a request for it is outstanding."
+      },
+      {
+        "name": "data-reschedule-error",
+        "values": [],
+        "description": "Present on an event with a rejection the editor did not show."
+      },
+      {
+        "name": "data-overlapping",
+        "values": [],
+        "description": "Present on events that overlap another shown event, as countsAsOverlap decides."
+      },
+      {
+        "name": "data-clipped-start",
+        "values": [],
+        "description": "Present on events, and on banners of all-day events, that start before the range."
+      },
+      {
+        "name": "data-clipped-end",
+        "values": [],
+        "description": "Present on events, and on banners of all-day events, that end after the range."
+      },
+      {
+        "name": "data-direction",
+        "values": [
+          "forward",
+          "back"
+        ],
+        "description": "On clock-change markers."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "treegrid",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/",
+    "keyboard": {
+      "Tab": "Into the grid: the remembered event or heading, or on first entry the first heading, or the named empty grid. From there, leaves the grid.",
+      "Shift+Tab": "The same order backward.",
+      "ArrowRight": "On a heading, opens a closed group, otherwise the first event of the row. On an event, the next one in time order. ArrowLeft in RTL.",
+      "ArrowLeft": "On a heading, closes an open group, otherwise the heading of its group. On an event, the previous one, or the heading. ArrowRight in RTL.",
+      "ArrowDown": "On a heading, the heading of the next row. On an event, the one in the next row that starts nearest in time, or its heading without events. A run of up and down remembers the time.",
+      "ArrowUp": "The same in the previous row.",
+      "Home": "On an event, the heading of its row.",
+      "End": "The last event of the row.",
+      "Ctrl+Home": "The first row, in the same way as ArrowUp.",
+      "Ctrl+End": "The last row, in the same way as ArrowDown.",
+      "PageDown": "As many rows down as are in view, in the same way as ArrowDown.",
+      "PageUp": "As many rows up as are in view, in the same way as ArrowUp.",
+      "Enter": "On the heading of a group, opens or closes it. On an editable event, opens Reschedule.",
+      "F2": "Same as Enter.",
+      "Space": "On an event, when selectedEvents is bound or defaultSelectedEvents is supplied, toggles its selection (single mode selects it, or clears it when it is the selected event).",
+      "Insert": "With startCreate, calls it for a new event in the row: on a heading at the middle of the view, on an event at its end.",
+      "Ctrl+Enter": "Same as Insert. Also Cmd with Enter.",
+      "Alt+Plus": "Zooms in, unless zoomable is false, and says what is in view.",
+      "Alt+Minus": "Zooms out, in the same way.",
+      "Alt+0": "Zooms so that the whole range is in view, as far as the limits allow.",
+      "Escape": "Hides the open details panel. Otherwise not handled, so an enclosing dialog may close."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-rowcount",
+      "aria-rowindex",
+      "aria-colcount",
+      "aria-colindex",
+      "aria-level",
+      "aria-setsize",
+      "aria-posinset",
+      "aria-expanded",
+      "aria-selected",
+      "aria-multiselectable",
+      "aria-readonly"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys, Enter and F2 open and close groups, and Enter on an event opens Reschedule @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys turn around from right to left, and the headings are at the right @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys, Enter and F2 open and close groups, and Enter on an event opens Reschedule @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys turn around from right to left, and the headings are at the right @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Home": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+End": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › keys reach each row and event: Tab, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys, Enter and F2 open and close groups, and Enter on an event opens Reschedule @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "F2": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › arrow keys, Enter and F2 open and close groups, and Enter on an event opens Reschedule @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Space selects, and Insert and Ctrl+Enter start a new event in the row",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Insert": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Space selects, and Insert and Ctrl+Enter start a new event in the row",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Ctrl+Enter": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Space selects, and Insert and Ctrl+Enter start a new event in the row",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Alt+Plus": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Alt with Plus, Minus and 0 zooms around the event with the focus, and says what is in view @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Alt+Minus": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Alt with Plus, Minus and 0 zooms around the event with the focus, and says what is in view @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Alt+0": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › Alt with Plus, Minus and 0 zooms around the event with the focus, and says what is in view @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/scheduler-rows.spec.ts",
+              "title": "Scheduler rows @component:GhostScheduler › the details of an event open with the mouse, stay in view, and Escape hides them @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/scheduler-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-06, accepting each of the decisions S1–S16 as written, after independent reviews whose recommended changes were all applied; recorded in PR #804: https://github.com/zprue743/ghostvue/pull/804. Design approval only; not merge approval of any implementation. No implementation release is assigned by this approval. On 2026-12-27 zprue743 approved the 0.10.0 additions with S23–S29 as written; recorded in PR #1323: https://github.com/zprue743/ghostvue/pull/1323. Design approval only; not merge approval of any implementation. On 2026-12-30 zprue743 approved the amendment for shaded times in the agenda, as written in PR #1437: https://github.com/zprue743/ghostvue/pull/1437. Design approval only; not merge approval of any implementation. On 2027-01-01 zprue743 approved the 0.12.0 additions with S34–S40, as written in PR #1483: https://github.com/zprue743/ghostvue/pull/1483. Design approval only; not merge approval of any implementation."
+  }
+}

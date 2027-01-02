@@ -7,6 +7,7 @@ components:
   - GhostSchedulerTimeline
   - GhostSchedulerDays
   - GhostSchedulerAgenda
+  - GhostSchedulerRows
   - GhostSchedulerEditor
 packages:
   - '@ghostvue/vue'
@@ -19,6 +20,7 @@ manifests:
   - packages/vue/manifests/ghost-scheduler-timeline.manifest.json
   - packages/vue/manifests/ghost-scheduler-days.manifest.json
   - packages/vue/manifests/ghost-scheduler-agenda.manifest.json
+  - packages/vue/manifests/ghost-scheduler-rows.manifest.json
   - packages/vue/manifests/ghost-scheduler-editor.manifest.json
 sections:
   purpose:
@@ -4223,7 +4225,7 @@ a planner then has to open it and match each line with its day.
 ## 0.12.0 additions: a row for each person or room, and parts (approved) {#scheduler-additions-0-12}
 
 > [!IMPORTANT]
-> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1483](https://github.com/zprue743/ghostvue/pull/1483), with decisions S34 to S40. Built so far: the [parts](#scheduler-0-12-parts) of the three views of today with `useGhostScheduler()` (without `check`), `features`, `request`, the `resource` slot, and the [recipes](#scheduler-0-12-styles) except `scheduler-rows.css`. Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
+> **Approved 2027-01-01 for 0.12.0** by @zprue743 in [PR #1483](https://github.com/zprue743/ghostvue/pull/1483), with decisions S34 to S40. Built so far: the [parts](#scheduler-0-12-parts) with `useGhostScheduler()` (without `check`), `features`, `request`, the `resource` slot, the [rows](#scheduler-0-12-rows) without [changing events](#scheduler-0-12-gestures) by dragging, and the [recipes](#scheduler-0-12-styles), still in the look of 0.11.0. Where this section differs from the [non-goals](#non-goals), [S2, S9, S12, S16](#scheduler-decisions),
 > [S18](#scheduler-additions-decisions) or the [0.10.0 answers](#scheduler-additions-0-10-answers), this section applies.
 > Each part ships as its own change.
 

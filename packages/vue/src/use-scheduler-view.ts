@@ -222,3 +222,7 @@ export function useSchedulerView<TEvent extends SchedulerEvent>(
     slotProps,
   }
 }
+
+export type SchedulerView<TEvent extends SchedulerEvent> = ReturnType<
+  typeof useSchedulerView<TEvent>
+>

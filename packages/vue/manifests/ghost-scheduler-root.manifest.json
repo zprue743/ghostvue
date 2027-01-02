@@ -335,7 +335,8 @@
         "values": [
           "timeline",
           "days",
-          "agenda"
+          "agenda",
+          "rows"
         ],
         "description": "On the root: the current view."
       }

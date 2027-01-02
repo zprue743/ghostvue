@@ -8,13 +8,11 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef } from 'vue'
 
-import type {
-  UseGhostTimelineOptions,
-  UseGhostTimelineReturn,
-} from './ghost-timeline'
+import type { UseGhostTimelineOptions } from './ghost-timeline'
 import {
   useGhostTimeline,
   useTimelineAxis,
+  type TimelineAxis,
   type TimelineSurface,
 } from './use-ghost-timeline'
 
@@ -32,7 +30,7 @@ function mountAxis<TDate = CalendarDate>(
   surface?: TimelineSurface,
 ) {
   const scroller = shallowRef<HTMLElement | null>(null)
-  let axis!: UseGhostTimelineReturn<TDate>
+  let axis!: TimelineAxis<TDate>
   const wrapper = mount(
     defineComponent(() => {
       const all: UseGhostTimelineOptions<TDate> = {
@@ -40,7 +38,10 @@ function mountAxis<TDate = CalendarDate>(
         scroller,
         ...options,
       }
-      axis = surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
+      // Only a test with a surface uses what a chart gets.
+      axis = (
+        surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
+      ) as TimelineAxis<TDate>
       return () =>
         h('div', {
           ref: (element) => {
@@ -213,6 +214,65 @@ describe('useTimelineAxis', () => {
     await nextTick()
     expect(axis.visible.value).toEqual({ from: 0, to: 50 })
     expect(axis.dateAtPoint(200).toString()).toBe('2027-01-01')
+  })
+
+  it('brings a date to the start, beside a table that was just measured', async () => {
+    const inset = shallowRef(0)
+    const { axis, element } = mountAxis(
+      { defaultZoom: 20 },
+      { inset: () => inset.value },
+    )
+    await nextTick()
+    // Nothing has rendered since, as in `onMounted` of an application.
+    inset.value = 200
+    axis.scrollTo(day(7, 1), true)
+    await nextTick()
+    expect(element.scrollLeft).toBe(year.positionOf(day(7, 1)) * 20)
+  })
+
+  it.each([
+    ['before', ['zoom', 'scroll']],
+    ['after', ['scroll', 'zoom']],
+  ])(
+    'keeps that date at the start when its zoom changes just %s',
+    async (_when, steps) => {
+      // The whole year fits, so there is nothing to scroll yet.
+      const zoom = shallowRef(1)
+      const { axis, element } = mountAxis({ zoom }, {})
+      await nextTick()
+      for (const step of steps) {
+        if (step === 'zoom') zoom.value = 40
+        else axis.scrollTo(day(7, 1), true)
+      }
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(element.scrollLeft).toBe(year.positionOf(day(7, 1)) * 40)
+
+      // A later zoom is around the middle again.
+      zoom.value = 80
+      await new Promise((resolve) => setTimeout(resolve))
+      const middle = year.positionOf(day(7, 1)) + WIDTH / 2 / 40
+      expect(element.scrollLeft).toBeCloseTo(middle * 80 - WIDTH / 2)
+    },
+  )
+
+  it('keeps the place of the pointer when the app accepts the zoom', async () => {
+    const zoom = shallowRef(20)
+    const { axis, element } = mountAxis(
+      {
+        zoom,
+        onZoomChange: (value) => {
+          zoom.value = value
+        },
+      },
+      {},
+    )
+    await nextTick()
+    const before = axis.dateAtPoint(100).toString()
+    axis.zoomTo(40, { clientX: 100 })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(axis.zoom.value).toBe(40)
+    expect(element.scrollLeft).toBe(100)
+    expect(axis.dateAtPoint(100).toString()).toBe(before)
   })
 
   it('takes the units of the header from the chart', async () => {

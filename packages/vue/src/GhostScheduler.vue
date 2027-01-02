@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="TEvent extends SchedulerEvent">
 import type { SchedulerEvent } from '@ghostvue/core/scheduler'
 import type { ZonedDateTime } from '@internationalized/date'
-import { computed, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 
+import { logGhostCode } from './dev-codes'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostSchedulerEmits,
@@ -11,12 +12,14 @@ import type {
   GhostSchedulerSlots,
   SchedulerChange,
   SchedulerExposed,
+  SchedulerView,
 } from './ghost-scheduler'
 import GhostSchedulerAgenda from './GhostSchedulerAgenda.vue'
 import GhostSchedulerDays from './GhostSchedulerDays.vue'
 import GhostSchedulerEditor from './GhostSchedulerEditor.vue'
 import GhostSchedulerRoot from './GhostSchedulerRoot.vue'
 import GhostSchedulerTimeline from './GhostSchedulerTimeline.vue'
+import { findRowsView } from './scheduler-context'
 
 /*
  * Headless GhostScheduler (docs/components/scheduler-spec.md). App-owned,
@@ -56,11 +59,38 @@ defineSlots<GhostSchedulerSlots<TEvent>>()
 
 const root = useTemplateRef<SchedulerExposed>('root')
 
+// Read once, as the root does with its features.
+const rowsView = findRowsView(props.features)
+/* Rows that can't be shown are the agenda, so nobody gets an empty page. */
+const toShown = (view: SchedulerView) =>
+  view === 'rows' && !(rowsView && props.resources && props.eventResource)
+    ? 'agenda'
+    : view
+const shownView = computed(() => toShown(props.view))
+
 const rootProps = computed(() => {
   const { view, ...rest } = props
   // The root writes the view on its element; see `rootAttrs` there.
-  return { ...rest, 'data-view': view } as GhostSchedulerRootProps<TEvent>
+  return {
+    ...rest,
+    'data-view': toShown(view),
+  } as GhostSchedulerRootProps<TEvent>
 })
+
+if (process.env.NODE_ENV !== 'production') {
+  watch(
+    () => props.view !== shownView.value,
+    (isMissing) => {
+      if (isMissing) {
+        logGhostCode('GHOST322', {
+          component: 'GhostScheduler',
+          effect: 'shows the agenda',
+        })
+      }
+    },
+    { immediate: true },
+  )
+}
 
 defineExpose<SchedulerExposed>({
   focusEvent: (id) => root.value?.focusEvent(id) ?? false,
@@ -80,7 +110,7 @@ defineExpose<SchedulerExposed>({
     @update:selected-events="emit('update:selectedEvents', $event)"
   >
     <!-- @vue-generic {TEvent} -->
-    <GhostSchedulerTimeline v-if="view === 'timeline'">
+    <GhostSchedulerTimeline v-if="shownView === 'timeline'">
       <template v-if="$slots['event']" #event="event">
         <slot name="event" v-bind="event" />
       </template>
@@ -95,7 +125,7 @@ defineExpose<SchedulerExposed>({
       </template>
     </GhostSchedulerTimeline>
     <!-- @vue-generic {TEvent} -->
-    <GhostSchedulerDays v-else-if="view === 'days'">
+    <GhostSchedulerDays v-else-if="shownView === 'days'">
       <template v-if="$slots['event']" #event="event">
         <slot name="event" v-bind="event" />
       </template>
@@ -106,6 +136,20 @@ defineExpose<SchedulerExposed>({
         <slot name="empty" />
       </template>
     </GhostSchedulerDays>
+    <component :is="rowsView" v-else-if="shownView === 'rows'">
+      <template v-if="$slots['event']" #event="event">
+        <slot name="event" v-bind="event" />
+      </template>
+      <template v-if="$slots['allDayEvent']" #allDayEvent="event">
+        <slot name="allDayEvent" v-bind="event" />
+      </template>
+      <template v-if="$slots['resource']" #resource="heading">
+        <slot name="resource" v-bind="heading" />
+      </template>
+      <template v-if="$slots['empty']" #empty>
+        <slot name="empty" />
+      </template>
+    </component>
     <!-- @vue-generic {TEvent} -->
     <GhostSchedulerAgenda v-else>
       <template v-if="$slots['event']" #event="event">
