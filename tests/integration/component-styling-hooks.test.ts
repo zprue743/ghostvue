@@ -651,13 +651,19 @@ const giveTheChartASize: readonly ExampleStep[] = [
   },
 ]
 
-/** Presses an element and moves the pointer down the page, without a release. */
+/** Presses an element and moves the pointer, mostly down, without a release. */
 async function pressAndMove(
   selector: string,
   from: number,
   to: number,
+  toX = 100,
 ): Promise<void> {
-  const pointer = (type: string, clientY: number, target: EventTarget) => {
+  const pointer = (
+    type: string,
+    clientX: number,
+    clientY: number,
+    target: EventTarget,
+  ) => {
     target.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
@@ -667,24 +673,24 @@ async function pressAndMove(
         buttons: 1,
         pointerType: 'mouse',
         pointerId: 1,
-        clientX: 100,
+        clientX,
         clientY,
       }),
     )
   }
-  pointer('pointerdown', from, find(selector))
-  pointer('pointermove', to, window)
+  pointer('pointerdown', 100, from, find(selector))
+  pointer('pointermove', toX, to, window)
   await new Promise((resolve) => {
     requestAnimationFrame(resolve)
   })
 }
 
 /*
- * Draws a span on an empty timeline and leaves the pointer down, when the
- * draft shows. jsdom has no layout, so an hour is given
- * a height and a day column a width.
+ * Draws a span on an empty timeline, or drags an event, and leaves the pointer
+ * down, when the draft or the new place shows. jsdom has no layout, so an hour
+ * is given a height and a day column a width.
  */
-const drawASpan: readonly ExampleStep[] = [
+const dragDown = (selector: string): readonly ExampleStep[] => [
   async () => {
     Object.defineProperty(find('[data-part="timeline"]'), 'clientHeight', {
       value: 4000,
@@ -695,11 +701,26 @@ const drawASpan: readonly ExampleStep[] = [
         return new DOMRect(0, 100, 640, probe ? 48 : 0)
       },
     )
-    await pressAndMove('[data-part="axis"]', 196, 292)
+    await pressAndMove(selector, 196, 292)
   },
   () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     vi.restoreAllMocks()
+  },
+]
+const drawASpan = dragDown('[data-part="axis"]')
+
+/* Drags an event in rows, or draws a span from `from`, and cancels it. */
+const dragInRows = (from: string, toY: number): readonly ExampleStep[] => [
+  async () => {
+    Object.defineProperties(find('[data-part="timeline"]'), {
+      clientHeight: { value: 4000, configurable: true },
+      clientWidth: { value: 4000, configurable: true },
+    })
+    await pressAndMove(from, toY - 20, toY, 200)
+  },
+  () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
   },
 ]
 
@@ -860,6 +881,8 @@ const scheduleWithEverything = (view: headless.SchedulerView) => () =>
     ],
     selectedInterval: { start: day('07T12:00'), end: day('07T13:00') },
     requestReschedule: () => new Promise<never>(() => undefined),
+    checkReschedule: (_, { title }) =>
+      title === 'Demo' ? 'The demo stays.' : undefined,
   })
 
 /* One group is closed, and the clocks go forward on Sunday, March 14. */
@@ -874,6 +897,17 @@ const scheduleWithRows = defineComponent(() => {
     { id: 'mei', title: 'Mei', parentId: 'people' },
   ]
   const rows = headless.useGhostSchedulerRows({ defaultExpanded: ['people'] })
+  // Rows of 44 pixels, so that there is a place to drag to.
+  const spy = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      const lanes = this.style.getPropertyValue('--ghost-scheduler-lanes')
+      const isProbe = this.hasAttribute('data-virtual-spacer')
+      return new DOMRect(0, 0, 1920, isProbe ? 4 + Number(lanes) * 40 : 0)
+    })
+  onUnmounted(() => {
+    spy.mockRestore()
+  })
   const events = ['a', 'people', 'people', 'mei'].map((who, index) => ({
     id: String(index),
     title: who,
@@ -906,7 +940,11 @@ const scheduleWithRows = defineComponent(() => {
         { label: 'Closed', start: at('13T18:00'), end: at('13T20:00') },
       ],
       selectedInterval: { start: at('13T12:00'), end: at('13T13:00') },
+      reassignable: true,
+      startCreate: () => undefined,
       requestReschedule: () => new Promise<never>(() => undefined),
+      checkReschedule: (_, { id }) =>
+        id === '2' ? 'This one stays.' : undefined,
     })
 })
 
@@ -1069,10 +1107,20 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('#move-outside'),
   ],
   'fixture/gantt-saving': [click('#add-link')],
-  'fixture/scheduler-timeline': moveTheFirstEvent,
-  'fixture/scheduler-days': moveTheFirstEvent,
+  'fixture/scheduler-timeline': [
+    ...moveTheFirstEvent,
+    ...dragDown('[data-event-id="Demo"]'),
+  ],
+  'fixture/scheduler-days': [
+    ...moveTheFirstEvent,
+    ...dragDown('[data-event-id="Demo"]'),
+  ],
   'fixture/scheduler-agenda': moveTheFirstEvent,
-  'fixture/scheduler-rows': moveTheFirstEvent,
+  'fixture/scheduler-rows': [
+    ...moveTheFirstEvent,
+    ...dragInRows('[data-event-id="2"]', 160),
+    ...dragInRows('[data-part="resource-row"]', 64),
+  ],
   'fixture/scheduler-empty-days': drawASpan,
   // Its own loading indicator shows only during a save.
   'button/marked-parts': [click('.sync')],

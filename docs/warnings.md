@@ -1950,6 +1950,14 @@ The resource "{id}" is shown without a group, because its `parentId` is not the 
 
 Related: [./components/scheduler.md#groups](./components/scheduler.md#groups)
 
+## GHOST324
+
+**Warning:** checkReschedule returned an empty text
+
+`checkReschedule` of GhostScheduler returned an empty text, which allows the change. Return a sentence to refuse it, or `undefined` to allow it.
+
+Related: [./components/scheduler.md#check-a-change](./components/scheduler.md#check-a-change)
+
 ## Retired codes
 
 These numbers remain reserved and must not be reassigned.

@@ -1,116 +1,28 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
+import {
+  bar,
+  boxOf,
+  event,
+  grid,
+  heading,
+  openRows,
+  row,
+  scrollTo,
+  settled,
+  type Plan,
+} from '../support/scheduler-rows'
+
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
 /*
  * GhostScheduler with a row for each resource, in a browser
  * (docs/components/scheduler-spec.md#scheduler-0-12-rows). The page is
  * `apps/playground/src/SchedulerRows.vue`, which explains its address.
  */
-
-declare global {
-  interface Window {
-    /** From `apps/playground/src/SchedulerRows.vue`. */
-    schedulerRows: {
-      events: { value: readonly { id: string }[] }
-      resources: { value: readonly { id: string }[] }
-      expanded: { value: readonly string[] }
-      setDates: (from: string, to: string) => void
-      show: (zoom: number, time: string) => void
-    }
-  }
-}
-
-type Resource = [id: string, parentId?: string | null, acceptsEvents?: boolean]
-type Booking = [id: string, start: string, end: string, resource: string]
-
-interface Plan {
-  resources?: Resource[]
-  events?: Booking[]
-  shaded?: [start: string, end: string, resource?: string][]
-  allDay?: [title: string, first: string, last: string][]
-  open?: string[]
-  [name: string]: string | number | readonly unknown[] | undefined
-}
-
-const RESOURCES: Resource[] = [
-  ['Rooms', null, false],
-  ['Room A', 'Rooms'],
-  ['Room B', 'Rooms'],
-  ['People'],
-  ['Mei', 'People'],
-  ['Van'],
-  ['Projector'],
-]
-
-/* June 7, 2027 is a Monday. */
-const EVENTS: Booking[] = [
-  ['Class', '2027-06-07T09:00', '2027-06-07T10:30', 'Room A'],
-  ['Talk', '2027-06-07T10:00', '2027-06-07T11:00', 'Room A'],
-  ['Late', '2027-06-09T16:00', '2027-06-09T17:00', 'Room A'],
-  ['Tour', '2027-06-07T13:00', '2027-06-07T14:00', 'Room B'],
-  ['Trip', '2027-06-07T10:15', '2027-06-08T12:00', 'Van'],
-  ['Lesson', '2027-06-07T08:00', '2027-06-07T09:00', 'Mei'],
-]
-
-async function open(page: Page, playgroundUrl: string, plan: Plan = {}) {
-  const query = new URLSearchParams()
-  const all: Plan = {
-    ...(plan['large'] === undefined && {
-      resources: RESOURCES,
-      events: EVENTS,
-    }),
-    ...plan,
-  }
-  for (const [name, value] of Object.entries(all))
-    query.set(
-      name,
-      typeof value === 'object' ? JSON.stringify(value) : String(value),
-    )
-  await page.goto(`${playgroundUrl}/scheduler-rows.html?${query.toString()}`)
-  await expect(grid(page)).toBeVisible()
-  await settled(page)
-}
-
-const grid = (page: Page) =>
-  page.locator('[data-part="timeline"][data-view="rows"]')
-const event = (page: Page, id: string) =>
-  grid(page).locator(`[data-part="event-cell"][data-event-id="${id}"]`)
-const bar = (page: Page, id: string) =>
-  event(page, id).locator('> [data-part="event"]')
-/* By its title only: a closed group and an empty row say more. */
-const headings = (page: Page, name: string) =>
-  page.getByRole('rowheader').filter({
-    has: page.locator('[data-part="title"]').getByText(name, { exact: true }),
-  })
-const heading = (page: Page, name: string) =>
-  grid(page).locator(headings(page, name))
-const row = (page: Page, name: string) =>
-  grid(page)
-    .locator('[data-part="resource-row"]')
-    .filter({ has: headings(page, name) })
-
-/** After the page has said what is in view, which is once a scroll is at rest. */
-async function settled(page: Page) {
-  await expect(page.getByTestId('visible')).not.toBeEmpty()
-  await page.evaluate(async () => {
-    for (let frame = 0; frame < 3; frame += 1)
-      await new Promise((resolve) => requestAnimationFrame(resolve))
-  })
-}
-
-async function boxOf(element: Locator) {
-  const box = await element.boundingBox()
-  if (!box) throw new Error('Not in the page.')
-  return box
-}
-
-const scrollTo = (page: Page, place: { left?: number; top?: number }) =>
-  grid(page).evaluate((surface, { left, top }) => {
-    if (left !== undefined) surface.scrollLeft = left
-    if (top !== undefined) surface.scrollTop = top
-  }, place)
 
 /** The title of what has the focus, in the grid only. */
 const focused = (page: Page) =>
@@ -139,7 +51,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, {
+    await openRows(page, playgroundUrl, {
       from: '2027-03-13',
       to: '2027-03-16',
       resources: [['mei'], ['tom']],
@@ -190,7 +102,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { large: 200 })
+    await openRows(page, playgroundUrl, { large: 200 })
     await grid(page).hover()
     await page.mouse.wheel(600, 0)
     await expect
@@ -259,7 +171,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { large: 1000 })
+    await openRows(page, playgroundUrl, { large: 1000 })
     await expect(grid(page)).toHaveAttribute('aria-rowcount', '1000')
     const count = () =>
       grid(page).evaluate((surface) => ({
@@ -303,7 +215,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
       page,
       playgroundUrl,
     }) => {
-      await open(page, playgroundUrl, {
+      await openRows(page, playgroundUrl, {
         from: '2027-06-01',
         to: '2027-07-01',
         zoom: size,
@@ -333,7 +245,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl)
+    await openRows(page, playgroundUrl)
     await page.getByRole('button', { name: 'Last event' }).focus()
     expect(await press(page, 'Tab')).toEqual(['Rooms'])
     // Along a row, and back to its heading.
@@ -388,7 +300,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl)
+    await openRows(page, playgroundUrl)
     await heading(page, 'Room A').focus()
     expect(await press(page, 'ArrowLeft', 'ArrowLeft')).toEqual([
       'Rooms',
@@ -429,7 +341,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { select: 1, create: 1 })
+    await openRows(page, playgroundUrl, { select: 1, create: 1 })
     await event(page, 'Talk').focus()
     await page.keyboard.press('Space')
     await expect(event(page, 'Talk')).toHaveAttribute('aria-selected', 'true')
@@ -458,7 +370,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { dir: 'rtl' })
+    await openRows(page, playgroundUrl, { dir: 'rtl' })
     await heading(page, 'Room A').focus()
     expect(
       await press(page, 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight'),
@@ -481,7 +393,8 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { time: '2027-06-07T08:00' })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await openRows(page, playgroundUrl, { time: '2027-06-07T08:00' })
     /** From the headings to the start of an event. */
     const distance = async (id: string) => {
       const { x, width } = await boxOf(heading(page, 'Mei'))
@@ -505,7 +418,8 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await openRows(page, playgroundUrl)
     const width = () =>
       grid(page)
         .locator('> div')
@@ -537,7 +451,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { large: 1000 })
+    await openRows(page, playgroundUrl, { large: 1000 })
     await heading(page, 'Group 0').focus()
     expect(await press(page, 'Control+End')).toEqual(['Person 999'])
     const last = page.locator('[data-part="event-cell"]:focus')
@@ -566,7 +480,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { open: ['Rooms', 'People'] })
+    await openRows(page, playgroundUrl, { open: ['Rooms', 'People'] })
     const remove = (name: string) =>
       page.evaluate((name) => {
         const { events } = window.schedulerRows
@@ -607,7 +521,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, { large: 200 })
+    await openRows(page, playgroundUrl, { large: 200 })
     await scrollTo(page, { top: 2000 })
     await settled(page)
     /** The first row under the header, and where its rows and events are wrong. */
@@ -683,7 +597,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, {
+    await openRows(page, playgroundUrl, {
       resources: [['mei'], ['tom']],
       events: [
         ['First', '2027-06-07T00:00', '2027-06-07T00:30', 'mei'],
@@ -749,7 +663,7 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl)
+    await openRows(page, playgroundUrl)
     await page.addStyleTag({
       content: `[data-room='Van'] > [data-part='event'],
         [data-room='Van'][data-part='item'] { border-color: rgb(1, 2, 3) }`,
@@ -784,10 +698,10 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
       select: 1,
     } satisfies Plan
     for (const mode of ['light', 'dark']) {
-      await open(page, playgroundUrl, { ...content, mode })
+      await openRows(page, playgroundUrl, { ...content, mode })
       await expectNoAxeViolations(page)
     }
-    await open(page, playgroundUrl, { resources: [], events: [] })
+    await openRows(page, playgroundUrl, { resources: [], events: [] })
     await expectNoAxeViolations(page)
     await page.getByRole('button', { name: 'Last event' }).focus()
     await page.keyboard.press('Tab')
@@ -802,7 +716,7 @@ test.describe('Scheduler rows on a phone @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl)
+    await openRows(page, playgroundUrl)
     const view = await boxOf(grid(page))
     const lane = await boxOf(event(page, 'Class'))
     const title = await boxOf(heading(page, 'Room A'))
@@ -824,7 +738,7 @@ test.describe('Scheduler rows on a phone @component:GhostScheduler', () => {
     page,
     playgroundUrl,
   }) => {
-    await open(page, playgroundUrl, {
+    await openRows(page, playgroundUrl, {
       from: '2027-06-01',
       to: '2027-07-01',
       zoom: 24,

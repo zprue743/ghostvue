@@ -5,9 +5,16 @@ import type {
   SchedulerResourceId,
 } from '@ghostvue/core/scheduler'
 import type { ZonedDateTime } from '@internationalized/date'
-import { computed, useTemplateRef, type CSSProperties, type Slot } from 'vue'
+import {
+  computed,
+  useTemplateRef,
+  watch,
+  type CSSProperties,
+  type Slot,
+} from 'vue'
 
 import { useSchedulerContext } from './scheduler-context'
+import { DRAG_STYLE } from './scheduler-gesture'
 import { clipToRange, instantMs } from './scheduler-model'
 import { dayBounds, inLanes, type LaneBand } from './scheduler-rows'
 import { createTickLabels, joinHours } from './scheduler-rows-header'
@@ -20,8 +27,10 @@ import {
 } from './scheduler-rows-state'
 import SchedulerRowsRow from './SchedulerRowsRow.vue'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { crossFade } from './use-scheduler-motion'
 import { useSchedulerRowsDetails } from './use-scheduler-rows-details'
 import { useSchedulerRowsFocus } from './use-scheduler-rows-focus'
+import { useSchedulerRowsGestures } from './use-scheduler-rows-gestures'
 import {
   useSchedulerRowsWindow,
   type SchedulerRowsWindow,
@@ -80,23 +89,6 @@ const details = useSchedulerRowsDetails({
   targetAt: focus.targetAt,
 })
 
-const shown = scheduler.addView({
-  name: 'rows',
-  surface,
-  scrollTo: (instant) => {
-    axis.scrollTo(instant, true)
-  },
-  focus: focus.focus,
-  remember: focus.remember,
-  resourceAt: (element) => {
-    const target = focus.targetAt(element)
-    return target?.kind === 'heading' ? target.id : undefined
-  },
-})
-state.focusResource = focus.focusResource
-const view = useSchedulerView(scheduler, surface)
-const { shaded, allDay } = view
-
 // ---- Places on the axis ------------------------------------------------------------------
 
 const position = (from: number, length?: number): Record<string, string> => ({
@@ -112,6 +104,39 @@ const laneStyle = ({ from, to, lane, room }: LaneBand) => ({
   // For a title that does not fit in its bar.
   '--ghost-scheduler-room': String(room),
 })
+
+const gestures = useSchedulerRowsGestures({
+  scheduler,
+  state,
+  header,
+  content,
+  rowsWindow,
+  position,
+  laneStyle,
+})
+
+// ---- The view ----------------------------------------------------------------------------
+
+const shown = scheduler.addView({
+  name: 'rows',
+  surface,
+  scrollTo: (instant) => {
+    axis.scrollTo(instant, true)
+  },
+  focus: focus.focus,
+  remember: focus.remember,
+  dragActive: gestures.dragActive,
+  cancelDrag: gestures.cancelDrag,
+  resourceAt: (element) => {
+    const target = focus.targetAt(element)
+    return target?.kind === 'heading' ? target.id : undefined
+  },
+})
+state.focusResource = focus.focusResource
+const view = useSchedulerView(scheduler, surface, () => models.value)
+const { shaded, allDay } = view
+
+// ---- Bands and lines ----------------------------------------------------------------------
 
 /* Without a resource, a time belongs to all rows. */
 function bandsOf(resourceId: SchedulerResourceId | undefined): TimeMark[] {
@@ -162,6 +187,7 @@ const ticks = computed(() => {
   const toCells = (row: typeof top, isTop: boolean) =>
     row.map((tick) => ({
       key: String(tick.from),
+      unit: tick.unit,
       label: labelOf.value(tick, isTop, zoom),
       style: position(
         toMinutes(tick.from),
@@ -173,6 +199,16 @@ const ticks = computed(() => {
     bottom: toCells(joinHours(bottom, zoom), false),
   }
 })
+
+/* Units of time take each other's place at some zoom. */
+watch(
+  () => [ticks.value.top, ticks.value.bottom].map((row) => row[0]?.unit).join(),
+  () => {
+    const { value: dates } = header
+    if (surface.value && dates)
+      crossFade(surface.value, content.value, () => [dates])
+  },
+)
 
 /* What is behind the rows. */
 const marks = computed<TimeMark[]>(() => {
@@ -244,6 +280,7 @@ const surfaceStyle = computed<CSSProperties>(() => ({
   })`,
   // The first visible row is kept in place here, and not by the browser.
   overflowAnchor: 'none',
+  ...(gestures.canDraw.value ? DRAG_STYLE : {}),
 }))
 
 /* As high as these rows, which are not mounted. */
@@ -258,6 +295,11 @@ const spaceOf = (rows: readonly { readonly lanes: number }[]) => ({
   },
 })
 
+function onPointerdown(event: PointerEvent): void {
+  focus.endRun()
+  gestures.onPointerdown(event)
+}
+
 /* What every row needs. The same object for all renders. */
 const grid: SchedulerRowsGrid = {
   scheduler,
@@ -265,6 +307,7 @@ const grid: SchedulerRowsGrid = {
   view,
   focus,
   details,
+  gestures,
   shownTime: rowsWindow.shownTime,
   isSettled: rowsWindow.isSettled,
   position,
@@ -328,7 +371,9 @@ const grid: SchedulerRowsGrid = {
       @keydown="focus.onKeydown"
       @focusin="focus.onFocusin"
       @focusout="focus.onFocusout"
-      @pointerdown="focus.endRun"
+      @pointerdown="onPointerdown"
+      @touchmove="gestures.onTouchmove"
+      @contextmenu="gestures.onContextmenu"
       @pointerover="details.onPointerover"
       @pointerleave="details.onPointerleave"
     >

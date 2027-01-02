@@ -15,12 +15,14 @@ import type {
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useSchedulerContext } from './scheduler-context'
 import type { SchedulerDayColumns } from './scheduler-days'
+import { DRAG_STYLE } from './scheduler-gesture'
 import {
   dayStartMarks,
   hourMarks,
   instantMs,
   repeatedOccurrence,
 } from './scheduler-model'
+import { OffsetText } from './scheduler-offset-text'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 import { useSchedulerGrid } from './use-scheduler-grid'
 import {
@@ -94,19 +96,6 @@ watch(
   },
   { flush: 'sync' },
 )
-
-/*
- * Behavioral inline styles of an event body with a drag target (spec
- * "Touch", "Rendering and customization"): scrolling stays available before
- * activation, and a long press selects no text and opens no callout. Not
- * theming hooks.
- */
-const DRAG_STYLE: Readonly<Record<string, string>> = {
-  'touch-action': 'pan-x pan-y',
-  'user-select': 'none',
-  '-webkit-user-select': 'none',
-  '-webkit-touch-callout': 'none',
-}
 
 // ---- Axis -----------------------------------------------------------------------------
 
@@ -325,7 +314,7 @@ const rowAttrs = (entry: SchedulerEntry<TEvent>) => ({
   ...view.consumerAttrs(entry),
   ...view.stateAttrs(entry, grid.overlapsOf(entry)),
   'data-state': drag.previewOf(entry.id) ? 'previewing' : undefined,
-  'data-resizable': flag(drag.hasEndEdge(entry)),
+  'data-resizable': flag(drag.hasEdge(entry, 'end')),
   'data-gesture': drag.previewGesture(entry.id),
 })
 
@@ -366,7 +355,7 @@ const drawListeners = computed(() =>
 /* The span being drawn (spec "Drawing a new event"). */
 const draftBand = computed(() => {
   const interval = draw.interval.value
-  const [style] = bandsOf(interval && { ...interval, ...draw.context.value })
+  const [style] = bandsOf(interval)
   if (!interval || !style) return undefined
   return {
     style,
@@ -519,7 +508,7 @@ const resourceStyle = computed(() =>
             :key="piece"
             data-part="shaded-interval"
             :style="band"
-            >{{ interval.label }}</span
+            ><span>{{ interval.label }}</span></span
           >
         </template>
         <span
@@ -536,9 +525,10 @@ const resourceStyle = computed(() =>
           data-part="hour"
           :data-repeated="flag(hour.repeated)"
           :style="hour.style"
-          ><span v-if="columns.length > 0">{{ hour.label }}</span
-          ><template v-else>{{ hour.label }}</template></span
-        >
+          ><span v-if="columns.length > 0"
+            ><OffsetText :text="hour.label" /></span
+          ><OffsetText v-else :text="hour.label"
+        /></span>
         <span
           v-for="day in dayStarts"
           :key="day.key"
@@ -552,8 +542,8 @@ const resourceStyle = computed(() =>
           data-part="clock-change"
           :data-direction="change.direction"
           :style="change.style"
-          >{{ change.text }}</span
-        >
+          ><span><OffsetText :text="change.text" /></span
+        ></span>
         <span
           v-for="(band, index) in bandsOf(scheduler.selectedInterval.value)"
           :key="index"
@@ -564,7 +554,7 @@ const resourceStyle = computed(() =>
           v-if="draftBand"
           data-part="draft-interval"
           :style="draftBand.style"
-          >{{ draftBand.text }}</span
+          ><span>{{ draftBand.text }}</span></span
         >
         <span v-if="nowPlace" data-part="now" :style="position(nowPlace)" />
       </div>
@@ -594,6 +584,15 @@ const resourceStyle = computed(() =>
               }}</slot>
             </div>
             <div data-part="event-details">
+              <!-- Here the event itself is at its place, so this is in it. A
+                   release announces it. -->
+              <strong
+                v-if="drag.previewOf(entry.id)?.refusal"
+                aria-hidden="true"
+                data-part="drop-place"
+                data-refused
+                >{{ drag.previewOf(entry.id)?.refusal }}</strong
+              >
               <div
                 role="gridcell"
                 data-part="time"
@@ -601,13 +600,14 @@ const resourceStyle = computed(() =>
                   scheduler.isEditable(entry.event) ? undefined : 'true'
                 "
               >
-                <span v-if="seenTime === time" :id="idFor(entry, 'time')">{{
-                  time
-                }}</span>
+                <span v-if="seenTime === time" :id="idFor(entry, 'time')"
+                  ><OffsetText :text="time"
+                /></span>
                 <!-- One box for both texts, so a stylesheet finds the time in
                      the same place. -->
                 <span v-else
-                  ><span aria-hidden="true">{{ seenTime }}</span
+                  ><span aria-hidden="true"
+                    ><OffsetText :text="seenTime" /></span
                   >{{ ' '
                   }}<span
                     :id="idFor(entry, 'time')"
@@ -683,7 +683,7 @@ const resourceStyle = computed(() =>
                path is the editor's Duration field (spec "Changing the
                length"), so the edge is not focusable and not exposed. -->
           <div
-            v-if="later.length === 0 && drag.hasEndEdge(entry)"
+            v-if="later.length === 0 && drag.hasEdge(entry, 'end')"
             aria-hidden="true"
             data-part="end-edge"
           />
@@ -703,7 +703,7 @@ const resourceStyle = computed(() =>
             <div data-part="title">{{ entry.event.title }}</div>
           </div>
           <div
-            v-if="index === later.length - 1 && drag.hasEndEdge(entry)"
+            v-if="index === later.length - 1 && drag.hasEdge(entry, 'end')"
             data-part="end-edge"
           />
         </div>

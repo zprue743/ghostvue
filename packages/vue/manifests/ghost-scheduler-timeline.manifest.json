@@ -198,6 +198,10 @@
         "description": "The span being drawn while startCreate is bound (offset and length), with its times as text. Removed on release, before startCreate is called."
       },
       {
+        "name": "drop-place",
+        "description": "aria-hidden. In rows, the place where a dragged event would go (offset, length and lane), with the times as text. Where checkReschedule refuses a place, it has the sentence, and it is in the event-details of the other two grids then."
+      },
+      {
         "name": "now",
         "description": "The current-time marker when now is inside the range."
       },
@@ -211,7 +215,7 @@
       },
       {
         "name": "end-edge",
-        "description": "aria-hidden pointer target at the end of a timeline row's block, or of its last continuation, rendered when resizable allows an editable, draggable event whose end is inside the range. A press on it drags the end; the editor's Duration field is the keyboard path. Not focusable."
+        "description": "aria-hidden pointer target at the end of an event, rendered when resizable allows an editable, draggable event whose end is inside the range. In day columns it is on the last day, and in rows there is none on a bar under 32 pixels. A drag of it changes the end; the editor's Duration field is the keyboard path. Not focusable."
       },
       {
         "name": "title",
@@ -253,13 +257,17 @@
     "states": [
       {
         "name": "previewing",
-        "description": "Applied on data-state of a timeline row while it is dragged: it is drawn at the preview times, and its Time and Overlaps cells read them. Removed on release or cancellation."
+        "description": "On data-state of an event while it is dragged. In the timeline and day columns it is drawn at the preview times; in rows it follows the pointer, and a drop-place shows them. Its text reads them. Removed on release or cancellation."
       }
     ],
     "cssProperties": [
       {
         "name": "--ghost-scheduler-hour-size",
         "description": "Consumer-set height of one elapsed hour on the timeline, in any CSS unit. PageUp and PageDown read it (48px when unset); a drag measures it when it activates and does not start when it is unset."
+      },
+      {
+        "name": "--ghost-scheduler-event-color",
+        "description": "Set by your stylesheet on an event: its color. Name the event with a class or data-* attribute from eventAttrs. The scheduler recipes make the fill and the edge from it, with text that stays readable on any color; the primary color when unset."
       },
       {
         "name": "--ghost-scheduler-gutter",
@@ -312,14 +320,19 @@
       {
         "name": "data-resizable",
         "values": [],
-        "description": "Present on a timeline row that has an end edge."
+        "description": "Present on an event that has an edge to drag."
       },
       {
         "name": "data-gesture",
         "values": [
           "resize"
         ],
-        "description": "On a timeline row whose end edge is dragged, beside data-state=\"previewing\"."
+        "description": "On an event while an edge of it is dragged, beside data-state=\"previewing\"."
+      },
+      {
+        "name": "data-refused",
+        "values": [],
+        "description": "Present on a drop-place where checkReschedule refuses the event."
       },
       {
         "name": "data-selected",

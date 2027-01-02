@@ -10,6 +10,8 @@ import type {
 import {
   at,
   cleanUp,
+  drag,
+  drop,
   event,
   part,
   parts,
@@ -21,6 +23,7 @@ import {
   cell,
   EVENTS,
   heading,
+  mountLaidOutRows,
   mountRows,
   RESOURCES,
   shownRows,
@@ -416,5 +419,21 @@ describe('GhostSchedulerRows', () => {
     mountRows({ resources: undefined })
     expect(parts('agenda')).toHaveLength(1)
     expect(EVENTS).toHaveLength(5)
+  })
+
+  it('keeps the moment of a dragged event when the zone changes, until the pointer moves', async () => {
+    const { props, requestReschedule } = await mountLaidOutRows({
+      snapMinutes: 60,
+    })
+    // An hour is 40 pixels. Kathmandu is 45 minutes away from a full hour.
+    await drag(cell('van-trip'), [420, 200], [460, 200])
+    const text = () => part('drop-place').textContent
+    expect(text()).toBe('11:00 AM to 12:45 PM')
+    props.timeZone = 'Asia/Kathmandu'
+    await settle()
+    expect(text()).toBe('9:45 PM to 11:30 PM')
+    await drop([460, 200])
+    const [request] = requestReschedule.mock.calls[0] ?? []
+    expect(request?.proposed.start.compare(at('2027-06-08T11:00'))).toBe(0)
   })
 })

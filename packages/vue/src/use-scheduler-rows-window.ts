@@ -332,6 +332,9 @@ export function useSchedulerRowsWindow(options: RowsWindowOptions) {
     shownTime,
     visibleRows,
     visibleTime,
+    /** By the distance from the first row. */
+    rowAt: (offset: number): RowModel | undefined =>
+      models.value[index.value.indexAt(Math.max(0, offset))],
     reveal,
     waitForRest,
   }

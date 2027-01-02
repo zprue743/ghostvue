@@ -65,13 +65,18 @@
       grid-column: 3;
     }
 
+    /* On an event all text is ink, also on a color of the application. */
     &
       :where([data-part='item'][data-event-id])
       > :where(
         [data-part='time'],
         [data-part='resource'],
         [data-part='overlaps']
-      ),
+      ) {
+      color: inherit;
+      font-size: var(--ghost-type-size-xs);
+    }
+
     & :where([data-part='day']) > :where([data-part='empty-day']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-type-size-xs);

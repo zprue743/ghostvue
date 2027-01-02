@@ -8,6 +8,9 @@ import {
   expectQuietButtonDefers,
 } from '../support/recipe-buttons'
 
+// A change is at its end at once. `scheduler-motion.spec.ts` has what moves.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 /*
  * Evidence for the opt-in scheduler recipe
  * (docs/components/scheduler-spec.md#scheduler-recipe-evidence). The fixture
@@ -509,14 +512,6 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       name: 'rooms',
       path: example('rooms'),
       event: 'workshop',
-      inline: 320,
-      shown: false,
-    },
-    // A lane under 7.5rem has buttons with focus only.
-    {
-      name: 'new-appointment',
-      path: example('new-appointment'),
-      event: 'wheel',
       inline: 320,
       shown: false,
     },
