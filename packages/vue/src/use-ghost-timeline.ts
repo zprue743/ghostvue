@@ -72,13 +72,19 @@ function readSpring(
   return duration > 0 ? { duration, easing } : undefined
 }
 
+/** What only a GhostVue chart uses. */
+export interface TimelineAxis<TDate> extends UseGhostTimelineReturn<TDate> {
+  /** To the middle of the visible part, or to its inline start. */
+  scrollTo: (date: TDate, isAtStart?: boolean) => void
+}
+
 /**
  * {@link useGhostTimeline} with what a chart adds to it.
  */
 export function useTimelineAxis<TDate>(
   options: UseGhostTimelineOptions<TDate>,
   surface: TimelineSurface = {},
-): UseGhostTimelineReturn<TDate> {
+): TimelineAxis<TDate> {
   const getTimeline = () => toValue(options.timeline)
   const getScroller = () => toValue(options.scroller)
   // `|| 0` turns NaN into the smallest zoom instead of an empty chart.
@@ -224,8 +230,18 @@ export function useTimelineAxis<TDate>(
     else show(view, target, end)
   }
 
-  /** How to get to a zoom that `onZoomChange` just asked for. */
-  let asked: { anchor: Anchor | undefined; isGliding: boolean } | undefined
+  /** How to get to a zoom that comes in this tick. */
+  let asked: { anchor: Anchor | undefined; isGliding?: boolean } | undefined
+  function ask(next: typeof asked): void {
+    asked = next
+    // A value that comes later is not the answer to this. The render that brings
+    // the answer may not be planned yet, so this waits for the one after.
+    void nextTick()
+      .then(() => nextTick())
+      .then(() => {
+        if (asked === next) asked = undefined
+      })
+  }
 
   function request(
     zoom: number,
@@ -239,12 +255,8 @@ export function useTimelineAxis<TDate>(
       if (isNew) options.onZoomChange?.(target)
       return
     }
-    asked = { anchor, isGliding }
+    ask({ anchor, isGliding })
     options.onZoomChange?.(target)
-    // A value that comes later is not the answer to this.
-    void nextTick(() => {
-      asked = undefined
-    })
   }
 
   watch(getProp, (next, previous) => {
@@ -368,15 +380,20 @@ export function useTimelineAxis<TDate>(
         true,
       )
     },
-    scrollTo(date) {
+    scrollTo(date, isAtStart) {
       const view = look()
       if (!view) return
-      const position =
-        getTimeline().positionOf(date) + (hasHours.value ? 0 : 0.5)
-      const x = view.width / 2
-      show(view, zoom.value, position * zoom.value - x)
-      // A zoom that is still going goes on from there, around the new date.
-      if (stopGlide) move(goal, { position, x }, true)
+      const anchor = {
+        position:
+          getTimeline().positionOf(date) +
+          (isAtStart || hasHours.value ? 0 : 0.5),
+        x: isAtStart ? 0 : view.width / 2,
+      }
+      show(view, zoom.value, anchor.position * zoom.value - anchor.x)
+      // A zoom that is still going goes on from there, around the new date. So
+      // does one that the app sets together with it.
+      if (stopGlide) move(goal, anchor, true)
+      ask({ anchor })
     },
     dateAtPoint(clientX) {
       const view = look()

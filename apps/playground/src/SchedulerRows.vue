@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, useTemplateRef, type Ref } from 'vue'
+import { onMounted, ref, shallowRef, useTemplateRef, type Ref } from 'vue'
 
 import {
   GhostScheduler,
@@ -27,6 +27,7 @@ import {
  * - `shaded`: a JSON list of `[start, end, resource]`.
  * - `allDay`: a JSON list of `[title, first date, last date]`.
  * - `zoom`, `open` (a JSON list), `now`, `create`, `select`, `view`: what their names say.
+ * - `time`: what the page scrolls to when it mounts.
  * - `styles`: `all`, `base` or `none`; see `scheduler-rows-main.ts`.
  */
 declare global {
@@ -36,6 +37,8 @@ declare global {
       resources: Ref<readonly SchedulerResource[]>
       expanded: Ref<readonly string[]>
       setDates: (from: string, to: string) => void
+      /** Another zoom and another time at once, as a button of an app does. */
+      show: (zoom: number, time: string) => void
     }
   }
 }
@@ -189,7 +192,15 @@ window.schedulerRows = {
   setDates: (from, to) => {
     range.value = between(from, to)
   },
+  show: (size, time) => {
+    zoom.value = size
+    scheduler.value?.scrollToTime(at(time))
+  },
 }
+const opensAt = params.get('time')
+onMounted(() => {
+  if (opensAt) scheduler.value?.scrollToTime(at(opensAt))
+})
 
 /* Not in the template, which would make new ones each time the page renders, and
  * then all events are arranged again. */

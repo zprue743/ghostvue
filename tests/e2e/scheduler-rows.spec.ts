@@ -17,6 +17,7 @@ declare global {
       resources: { value: readonly { id: string }[] }
       expanded: { value: readonly string[] }
       setDates: (from: string, to: string) => void
+      show: (zoom: number, time: string) => void
     }
   }
 }
@@ -474,6 +475,30 @@ test.describe('Scheduler rows @component:GhostScheduler', () => {
       .poll(() => grid(page).evaluate((surface) => surface.scrollLeft))
       .toBeLessThan(-4000)
     expect((await boxOf(heading(page, 'Room A'))).x).toBeCloseTo(title.x, 0)
+  })
+
+  test('opens at the time that its page asks for, and glides to it with another zoom @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl, { time: '2027-06-07T08:00' })
+    /** From the headings to the start of an event. */
+    const distance = async (id: string) => {
+      const { x, width } = await boxOf(heading(page, 'Mei'))
+      return (await boxOf(event(page, id))).x - x - width
+    }
+    expect(Math.abs(await distance('Lesson'))).toBeLessThanOrEqual(1.5)
+
+    await page.getByRole('button', { name: '24 pixels' }).click()
+    await settled(page)
+    await page.evaluate(() => {
+      window.schedulerRows.show(960, '2027-06-07T13:00')
+    })
+    await expect
+      .poll(async () => Math.abs(await distance('Tour')))
+      .toBeLessThanOrEqual(1.5)
+    await settled(page)
+    expect(Math.abs(await distance('Tour'))).toBeLessThanOrEqual(1.5)
   })
 
   test('Alt with Plus, Minus and 0 zooms around the event with the focus, and says what is in view @cross-browser', async ({

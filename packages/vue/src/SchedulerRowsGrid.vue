@@ -84,13 +84,7 @@ const shown = scheduler.addView({
   name: 'rows',
   surface,
   scrollTo: (instant) => {
-    const { from, to } = axis.visible.value
-    // `timeline` brings a date to the middle, and this one goes to the start.
-    axis.scrollTo(
-      timeline.value.dateAt(
-        timeline.value.positionOf(instant) + (to - from) / 2,
-      ),
-    )
+    axis.scrollTo(instant, true)
   },
   focus: focus.focus,
   remember: focus.remember,
