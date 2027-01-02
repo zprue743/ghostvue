@@ -19,6 +19,24 @@ import { expect, playgroundTest as test } from '../support/playground'
  * order, so each page here swaps them for the published text, in both orders.
  */
 
+/** A day that is in view as a whole, so that the rows mount all of it. */
+const peopleDay = new URLSearchParams({
+  from: '2027-06-07',
+  to: '2027-06-08',
+  zoom: '720',
+  now: '2027-06-07T10:20',
+  select: '1',
+  open: '["Team"]',
+  resources:
+    '[["Team"],["Mara","Team"],["Jon","Team"],["Rooms"],["A","Rooms"]]',
+  events: JSON.stringify([
+    ['Standup', '2027-06-07T09:00', '2027-06-07T10:00', 'Mara'],
+    ['Review', '2027-06-07T09:30', '2027-06-07T11:30', 'Mara'],
+    ['Class', '2027-06-07T08:00', '2027-06-07T09:30', 'A'],
+  ]),
+  shaded: '[["2027-06-07T12:00","2027-06-07T13:00"]]',
+}).toString()
+
 /** A page that shows what each opt-in recipe styles. */
 const pages: Record<string, string> = {
   'bar-chart': '/chart-recipe.html?chart=bar',
@@ -38,7 +56,7 @@ const pages: Record<string, string> = {
   scheduler: '/scheduler-recipe.html',
   'scheduler-agenda': '/examples.html?id=scheduler/month-overview',
   'scheduler-base': '/scheduler-recipe.html',
-  'scheduler-rows': '/scheduler-rows.html?large=20',
+  'scheduler-rows': `/scheduler-rows.html?${peopleDay}`,
   'scheduler-timeline': '/scheduler-recipe.html',
   sparkline: '/chart-recipe.html?chart=sparkline',
 }
@@ -252,6 +270,34 @@ for (const [name, path] of [
     }
   })
 }
+
+test('the rows look the same with the recipes of the other views, before or after them', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const { defaultCss, optIn } = await readPublished()
+  const sheet = (slug: string) => optIn[`scheduler${slug}`] ?? ''
+  const rows = sheet('-rows')
+  await page.goto(new URL(pages['scheduler-rows'] ?? '', playgroundUrl).href)
+  await expect(page.locator('[data-event-id]').first()).toBeVisible()
+  await removeTheme(page)
+  for (const media of ['screen', 'print'] as const) {
+    await page.emulateMedia({ media })
+    const alone = await readStyles(page, [defaultCss, sheet('-base'), rows])
+    for (const others of [
+      [sheet('')],
+      [sheet('-base'), sheet('-timeline'), sheet('-agenda')],
+    ]) {
+      for (const sheets of [
+        [defaultCss, ...others, rows],
+        [rows, ...others, defaultCss],
+      ]) {
+        const styles = await readStyles(page, sheets)
+        expect.soft(difference(alone, styles), media).toEqual([])
+      }
+    }
+  }
+})
 
 for (const [name, chart, count] of [
   ['on one page', 'all', 8],

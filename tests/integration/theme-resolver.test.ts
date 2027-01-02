@@ -171,6 +171,25 @@ describe('layers of the published recipes', () => {
     )
   })
 
+  it('put a recipe under the ones that build on a piece of it', () => {
+    const layer = createRecipeLayers([
+      ...recipes,
+      { ...recipe('grid-all', []), includedInDefault: false },
+      {
+        ...recipe('grid-base', []),
+        includedInDefault: false,
+        partOf: specifier('grid-all'),
+      },
+      {
+        ...recipe('grid-rows', [{ slug: 'grid-base' }]),
+        includedInDefault: false,
+      },
+    ])
+    // It has the rules of the piece too, and would win with them over the rows.
+    expect(layerOf(layer('grid-all', css))).toBe('ghostvue-theme.opt-in')
+    expect(layer('grid-rows', css)).toBe(css)
+  })
+
   it('leave out a block marked as direct, which has to win over a palette', () => {
     const direct = '@layer ghostvue-theme /* direct */ {\n  b {}\n}\n'
     for (const text of [layerBase(css + direct), layerDefault(css + direct)])

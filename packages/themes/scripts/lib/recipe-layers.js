@@ -14,7 +14,8 @@
  * `default.css` is one layer above those, so its own order stays. An opt-in
  * recipe is never in it and has no layer, so it wins over `default.css` also
  * when it loads first. Only one that another opt-in recipe requires, such as
- * `scheduler-base.css`, has a layer of its own, between the two.
+ * `scheduler-base.css`, has a layer of its own, between the two. So has the
+ * recipe that contains it as a piece, here `scheduler.css`.
  *
  * A block that opens with `@layer ghostvue-theme /* direct *\/ {` gets none of
  * these layers. It has to win over a palette sheet such as `calm.css` or the
@@ -67,7 +68,7 @@ const OPT_IN_ORDER = ORDER.replace(';', `, ${LAYER}.default, ${LAYER}.opt-in;`)
 export const layerBase = (css) => inLayer(css, 'base', 'base.css')
 
 /**
- * @param {readonly { specifier: string, includedInDefault: boolean, requires: readonly { specifier: string }[] }[]} recipes
+ * @param {readonly { specifier: string, includedInDefault: boolean, partOf?: string, requires: readonly { specifier: string }[] }[]} recipes
  *   The records of `readThemeStylesheets`, each after the ones it requires.
  * @returns {(slug: string, css: string) => string}
  */
@@ -78,17 +79,23 @@ export function createRecipeLayers(recipes) {
   const ranks = new Map()
   const required = new Set()
   const optIn = new Set()
-  for (const { specifier, includedInDefault, requires } of recipes) {
+  /** @type {Map<string, string>} */
+  const wholes = new Map()
+  for (const { specifier, includedInDefault, partOf, requires } of recipes) {
     const below = requires
       .map((entry) => slugOf(entry.specifier))
       .filter((slug) => ranks.has(slug))
     for (const slug of below) required.add(slug)
     if (!includedInDefault) optIn.add(slugOf(specifier))
+    if (partOf) wholes.set(slugOf(specifier), slugOf(partOf))
     ranks.set(
       slugOf(specifier),
       Math.max(-1, ...below.map((slug) => ranks.get(slug) ?? 0)) + 1,
     )
   }
+  // The whole recipe has the rules of each piece, and those stay below too.
+  for (const [piece, whole] of wholes)
+    if (required.has(piece)) required.add(whole)
   return (slug, css) => {
     // Nothing builds on it, so it can stay above all layers.
     if (!required.has(slug)) return css

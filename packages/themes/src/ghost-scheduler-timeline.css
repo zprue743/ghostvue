@@ -34,9 +34,10 @@
 
     /*
      * The vertical scroll region. An inline-size container, so hour lines
-     * span it with `cqi`; the page never scrolls sideways.
+     * span it with `cqi`; the page never scrolls sideways. The rows have
+     * `data-view` there, and scroll both ways.
      */
-    & :where([data-part='timeline']) {
+    & :where([data-part='timeline']:not([data-view])) {
       container: ghost-scheduler-timeline / inline-size;
       overflow-x: hidden;
       position: relative;
@@ -512,11 +513,9 @@
         border-color: Highlight;
       }
 
-      & :where([data-part='axis']) > :where([data-part='now']) {
-        border-block-start-color: CanvasText;
-      }
-
-      & :where([data-part='axis']) > :where([data-part='day-start']) {
+      &
+        :where([data-part='axis'])
+        > :where([data-part='now'], [data-part='day-start']) {
         border-block-start-color: CanvasText;
       }
 
@@ -528,7 +527,7 @@
     }
 
     @media print {
-      & :where([data-part='head'], [data-part='timeline']) {
+      & :where([data-part='head'], [data-part='timeline']:not([data-view])) {
         /* Every day column on the page. */
         --ghost-scheduler-column-min-size: 0px;
 
