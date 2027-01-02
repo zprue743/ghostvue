@@ -200,13 +200,16 @@
       {
         "name": "loading",
         "description": "Applied on data-state of the confirm button while the action runs."
-      },
-      {
-        "name": "pending",
-        "description": "Applied as data-pending on the surface while the action runs."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-pending",
+        "values": [],
+        "description": "Applied as data-pending on the surface while the action runs."
+      }
+    ]
   },
   "accessibility": {
     "role": "alertdialog",

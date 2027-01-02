@@ -23,11 +23,11 @@
     "parts": [
       {
         "name": "trigger",
-        "description": "ghost-select-trigger surface aligned to control tokens. Takes its content width, fills a GhostField, and fills any container with the trigger's block prop (data-block)."
+        "description": "ghost-select-trigger surface aligned to control tokens. Takes its content width, fills a GhostField, and fills any container with the trigger's block prop (data-block). It has a danger border with aria-invalid='true', set from the root or a GhostField."
       },
       {
         "name": "value",
-        "description": "Selected label or placeholder; fills the trigger and ends long labels with an ellipsis."
+        "description": "Selected label or placeholder; fills the trigger and ends long labels with an ellipsis. It has data-state='checked' with a value, and no data-state while it shows the placeholder, which is muted."
       },
       {
         "name": "content",
@@ -39,14 +39,6 @@
       }
     ],
     "states": [
-      {
-        "name": "placeholder",
-        "description": "Muted value text while nothing is selected."
-      },
-      {
-        "name": "invalid",
-        "description": "Danger border when the trigger has aria-invalid, from the root or a GhostField."
-      },
       {
         "name": "disabled",
         "description": "Disabled action tokens on the trigger; disabled options are muted."

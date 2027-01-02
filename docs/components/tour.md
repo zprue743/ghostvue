@@ -173,22 +173,22 @@ The server renders nothing. A tour with `defaultOpen` opens after mount.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component   | Hook                      | Description                                                                                                                          |
-| ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostTour` | `data-part="content"`     | The dialog, with class ghost-tour-content. Consumer attributes land here, and data-placement says which side of the target it is on. |
-| `GhostTour` | `data-part="overlay"`     | The backdrop, with class ghost-tour-overlay.                                                                                         |
-| `GhostTour` | `data-part="highlight"`   | A box in the overlay with the place and size of the target. Rendered while there is one.                                             |
-| `GhostTour` | `data-part="position"`    | Which step it is, such as "Step 2 of 4".                                                                                             |
-| `GhostTour` | `data-part="title"`       | Heading of the step.                                                                                                                 |
-| `GhostTour` | `data-part="description"` | Text of the step.                                                                                                                    |
-| `GhostTour` | `data-part="body"`        | Wrapper of the default slot, rendered only when it is used.                                                                          |
-| `GhostTour` | `data-part="actions"`     | Wrapper of the buttons.                                                                                                              |
-| `GhostTour` | `data-part="skip"`        | The button that ends the tour early.                                                                                                 |
-| `GhostTour` | `data-part="back"`        | The button to the previous step. Not rendered on the first one.                                                                      |
-| `GhostTour` | `data-part="next"`        | The button to the next step, and on the last one the button that ends the tour.                                                      |
-| `GhostTour` | `data-state="open"`       | Applied on data-state of the dialog and the overlay while the tour is open.                                                          |
-| `GhostTour` | `data-state="closed"`     | Applied on data-state of the dialog and the overlay while their exit motion runs.                                                    |
-| `GhostTour` | `data-state="anchored"`   | Applied as data-anchored on the dialog and the overlay while a target is highlighted.                                                |
+| Component   | Hook                       | Description                                                                                                                          |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostTour` | `data-part="content"`      | The dialog, with class ghost-tour-content. Consumer attributes land here, and data-placement says which side of the target it is on. |
+| `GhostTour` | `data-part="overlay"`      | The backdrop, with class ghost-tour-overlay.                                                                                         |
+| `GhostTour` | `data-part="highlight"`    | A box in the overlay with the place and size of the target. Rendered while there is one.                                             |
+| `GhostTour` | `data-part="position"`     | Which step it is, such as "Step 2 of 4".                                                                                             |
+| `GhostTour` | `data-part="title"`        | Heading of the step.                                                                                                                 |
+| `GhostTour` | `data-part="description"`  | Text of the step.                                                                                                                    |
+| `GhostTour` | `data-part="body"`         | Wrapper of the default slot, rendered only when it is used.                                                                          |
+| `GhostTour` | `data-part="actions"`      | Wrapper of the buttons.                                                                                                              |
+| `GhostTour` | `data-part="skip"`         | The button that ends the tour early.                                                                                                 |
+| `GhostTour` | `data-part="back"`         | The button to the previous step. Not rendered on the first one.                                                                      |
+| `GhostTour` | `data-part="next"`         | The button to the next step, and on the last one the button that ends the tour.                                                      |
+| `GhostTour` | `data-state="open"`        | Applied on data-state of the dialog and the overlay while the tour is open.                                                          |
+| `GhostTour` | `data-state="closed"`      | Applied on data-state of the dialog and the overlay while their exit motion runs.                                                    |
+| `GhostTour` | `data-anchored` (presence) | Present on the dialog and the overlay while a target is highlighted.                                                                 |
 
 <!-- @generated docs-api:styling/ghost-tour end -->
 

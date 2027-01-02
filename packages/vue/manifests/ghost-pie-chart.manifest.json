@@ -149,32 +149,7 @@
         "description": "Shown instead of the drawing and the table when there are no slices."
       }
     ],
-    "states": [
-      {
-        "name": "data-shape",
-        "description": "On the root: `donut` or `pie`."
-      },
-      {
-        "name": "data-series-index",
-        "description": "On a slice and its sample: its position, from 0."
-      },
-      {
-        "name": "data-pattern",
-        "description": "On a slice and its sample: the name of the fill pattern."
-      },
-      {
-        "name": "data-highlighted",
-        "description": "On a slice and its row while the mouse is over either one."
-      },
-      {
-        "name": "data-missing",
-        "description": "On the row of a part without a value."
-      },
-      {
-        "name": "data-incomplete",
-        "description": "On the total row and the outline, which is then dashed: at least one part has no value."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-pie-chart-size",
@@ -182,6 +157,50 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-shape",
+        "values": [
+          "donut",
+          "pie"
+        ],
+        "description": "On the root: `donut` or `pie`."
+      },
+      {
+        "name": "data-series-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On a slice and its sample: its position, from 0. Any index; the first three are listed."
+      },
+      {
+        "name": "data-pattern",
+        "values": [
+          "solid",
+          "diagonal",
+          "dots",
+          "crosshatch",
+          "reverse-diagonal",
+          "stripes"
+        ],
+        "description": "On a slice and its sample: the name of the fill pattern."
+      },
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "On a slice and its row while the mouse is over either one."
+      },
+      {
+        "name": "data-missing",
+        "values": [],
+        "description": "On the row of a part without a value."
+      },
+      {
+        "name": "data-incomplete",
+        "values": [],
+        "description": "On the total row and the outline, which is then dashed: at least one part has no value."
+      },
       {
         "name": "data-ghost-pie-chart",
         "values": [],

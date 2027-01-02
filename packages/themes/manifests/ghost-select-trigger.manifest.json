@@ -71,14 +71,14 @@
         "description": "Consumer opt-in: decorative artwork placed as a direct child of the trigger with this data-part replaces the default chevron. Mark it aria-hidden."
       }
     ],
-    "states": [
-      {
-        "name": "block",
-        "description": "data-block fills the container's inline size."
-      }
-    ],
+    "states": [],
     "cssProperties": [],
     "attributes": [
+      {
+        "name": "data-block",
+        "values": [],
+        "description": "Present with block: it fills the container's inline size."
+      },
       {
         "name": "data-size",
         "values": [

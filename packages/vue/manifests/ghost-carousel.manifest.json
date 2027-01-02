@@ -217,17 +217,20 @@
         "description": "Visually hidden status that names the slide the user went to."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
-        "name": "current",
+        "name": "data-current",
+        "values": [],
         "description": "Applied to the current slide."
       },
       {
-        "name": "playing",
+        "name": "data-playing",
+        "values": [],
         "description": "Applied to the root while slides advance by themselves, also while that waits."
       }
-    ],
-    "cssProperties": []
+    ]
   },
   "accessibility": {
     "role": "region",

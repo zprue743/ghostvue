@@ -77,13 +77,19 @@ CSS has one predictable attribute to target.
   (`data-part`), `states` (`data-state`), `attributes` (other `data-*` hooks
   with their values), and `cssProperties`. The generated component
   reference pages render the same lists.
-  `tests/integration/component-styling-hooks.test.ts` mounts every example,
-  opens its collapsed controls, and fails when a component renders a
-  `data-part` or `data-state` value its manifest does not list, or when a
-  manifest lists a part that no example renders. Components whose manifests
-  are not yet reconciled are listed as pending in that test.
+  `tests/integration/component-styling-hooks.test.ts` mounts every example and
+  its own fixtures, opens their collapsed controls, and holds both directions.
+  It fails when a component renders a `data-part` or `data-state` value that its
+  manifest does not list, and when a manifest lists a part, a `data-state`
+  value, or an attribute that nothing renders. For a hook that only a real
+  browser or a long interaction reaches, and for a part that the consumer
+  writes, the test names the test or the theme file that covers it. The Gantt
+  and Scheduler families are not yet checked for listed hooks that nothing
+  renders.
 - Renaming or removing a documented hook value is a breaking change, the same
-  as renaming a prop. Adding a part, state, or attribute is additive.
+  as renaming a prop. Adding a part, state, or attribute is additive. Taking a
+  name out of a manifest when no component ever rendered it is a correction and
+  not a breaking change, because no selector could have matched it.
 - Undocumented `data-*` attributes (for example internal `data-ghost-*`
   markers) and class names are not part of this contract and may change.
 - Hooks render the same during SSR and hydration, so attribute selectors do

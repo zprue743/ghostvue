@@ -86,6 +86,8 @@ Every manifest lists:
   `data-disabled` or `data-orientation` (name, values, description; an empty
   value list means a presence attribute). The contract is in
   [styling](./styling.md#styling-hooks).
+  `styling.states` holds values of `data-state` only, so a name there that
+  starts with `data-` fails `pnpm manifests`.
   A presence attribute lists no values; `values: [""]` is invalid and fails
   `pnpm manifests`:
 

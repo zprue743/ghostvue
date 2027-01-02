@@ -153,30 +153,30 @@ color. The target's `stroke` sets it off from the bar. Set it to your background
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component          | Hook                                 | Description                                                                                              |
-| ------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `GhostBulletChart` | `data-part="root"`                   | The whole chart.                                                                                         |
-| `GhostBulletChart` | `data-part="bar"`                    | The drawing, hidden from assistive technology. 24 pixels high until CSS sets its `block-size`.           |
-| `GhostBulletChart` | `data-part="range"`                  | A shaded area behind the bar.                                                                            |
-| `GhostBulletChart` | `data-part="segment"`                | The bar of one segment that is above 0.                                                                  |
-| `GhostBulletChart` | `data-part="incomplete-mark"`        | A dashed line at the end of the bar when a segment is missing.                                           |
-| `GhostBulletChart` | `data-part="target"`                 | The svg of the target mark. Its `stroke` is the casing that sets it off from the bar.                    |
-| `GhostBulletChart` | `data-part="table"`                  | The table with every number.                                                                             |
-| `GhostBulletChart` | `data-part="row"`                    | The table row of a segment, the target or a range.                                                       |
-| `GhostBulletChart` | `data-part="sample"`                 | The swatch next to a segment’s name, with its fill pattern.                                              |
-| `GhostBulletChart` | `data-part="total"`                  | The row of the total, with two or more segments.                                                         |
-| `GhostBulletChart` | `data-part="comparison"`             | The row that compares the total with the target.                                                         |
-| `GhostBulletChart` | `data-part="empty"`                  | Shown instead of the bar and the table when there are no segments.                                       |
-| `GhostBulletChart` | `data-state="data-comparison"`       | On the root: `remaining`, `over` or `reached`, when there is a target to compare with.                   |
-| `GhostBulletChart` | `data-state="data-clipped"`          | On the bar: the total is above a given `max`, so the bar is cut off.                                     |
-| `GhostBulletChart` | `data-state="data-series-index"`     | On a segment and its sample: its position, from 0.                                                       |
-| `GhostBulletChart` | `data-state="data-pattern"`          | On a segment and its sample: the name of the fill pattern.                                               |
-| `GhostBulletChart` | `data-state="data-range-index"`      | On a range and its row: its position, from 0.                                                            |
-| `GhostBulletChart` | `data-state="data-current"`          | On the row of the range that holds the total.                                                            |
-| `GhostBulletChart` | `data-state="data-missing"`          | On the row of a segment without a value.                                                                 |
-| `GhostBulletChart` | `data-state="data-incomplete"`       | On the total row: at least one segment has no value.                                                     |
-| `GhostBulletChart` | `data-ghost-bullet-chart` (presence) | Present on the root. The recipe starts at it.                                                            |
-| `GhostBulletChart` | `--ghost-bullet-chart-bar-height`    | Set by your stylesheet, for the recipes/bullet-chart.css recipe: the height of the bar. Default 1.75rem. |
+| Component          | Hook                                                                                     | Description                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GhostBulletChart` | `data-part="root"`                                                                       | The whole chart.                                                                                         |
+| `GhostBulletChart` | `data-part="bar"`                                                                        | The drawing, hidden from assistive technology. 24 pixels high until CSS sets its `block-size`.           |
+| `GhostBulletChart` | `data-part="range"`                                                                      | A shaded area behind the bar.                                                                            |
+| `GhostBulletChart` | `data-part="segment"`                                                                    | The bar of one segment that is above 0.                                                                  |
+| `GhostBulletChart` | `data-part="incomplete-mark"`                                                            | A dashed line at the end of the bar when a segment is missing.                                           |
+| `GhostBulletChart` | `data-part="target"`                                                                     | The svg of the target mark. Its `stroke` is the casing that sets it off from the bar.                    |
+| `GhostBulletChart` | `data-part="table"`                                                                      | The table with every number.                                                                             |
+| `GhostBulletChart` | `data-part="row"`                                                                        | The table row of a segment, the target or a range.                                                       |
+| `GhostBulletChart` | `data-part="sample"`                                                                     | The swatch next to a segment’s name, with its fill pattern.                                              |
+| `GhostBulletChart` | `data-part="total"`                                                                      | The row of the total, with two or more segments.                                                         |
+| `GhostBulletChart` | `data-part="comparison"`                                                                 | The row that compares the total with the target.                                                         |
+| `GhostBulletChart` | `data-part="empty"`                                                                      | Shown instead of the bar and the table when there are no segments.                                       |
+| `GhostBulletChart` | `data-comparison`: `remaining`, `over`, `reached`                                        | On the root: `remaining`, `over` or `reached`, when there is a target to compare with.                   |
+| `GhostBulletChart` | `data-clipped` (presence)                                                                | On the bar: the total is above a given `max`, so the bar is cut off.                                     |
+| `GhostBulletChart` | `data-series-index`: `0`, `1`, `2`                                                       | On a segment and its sample: its position, from 0. Any index; the first three are listed.                |
+| `GhostBulletChart` | `data-pattern`: `solid`, `diagonal`, `dots`, `crosshatch`, `reverse-diagonal`, `stripes` | On a segment and its sample: the name of the fill pattern.                                               |
+| `GhostBulletChart` | `data-range-index`: `0`, `1`, `2`                                                        | On a range and its row: its position, from 0. Any index; the first three are listed.                     |
+| `GhostBulletChart` | `data-current` (presence)                                                                | On the row of the range that holds the total.                                                            |
+| `GhostBulletChart` | `data-missing` (presence)                                                                | On the row of a segment without a value.                                                                 |
+| `GhostBulletChart` | `data-incomplete` (presence)                                                             | On the total row: at least one segment has no value.                                                     |
+| `GhostBulletChart` | `data-ghost-bullet-chart` (presence)                                                     | Present on the root. The recipe starts at it.                                                            |
+| `GhostBulletChart` | `--ghost-bullet-chart-bar-height`                                                        | Set by your stylesheet, for the recipes/bullet-chart.css recipe: the height of the bar. Default 1.75rem. |
 
 <!-- @generated docs-api:styling/ghost-bullet-chart end -->
 

@@ -521,80 +521,7 @@
         "description": "Focusable (tabindex=\"-1\") empty state when points or series are empty. Holds the empty slot."
       }
     ],
-    "states": [
-      {
-        "name": "data-layout",
-        "description": "On root: wide, or narrow when the plot is narrower than narrowBelow."
-      },
-      {
-        "name": "data-dir",
-        "description": "On root: ltr or rtl, the plot and arrow direction."
-      },
-      {
-        "name": "data-series-index",
-        "description": "On series, area, legend-item, readout-row, direct-label and row: 0-based position in the full series list, also while others are hidden, for coloring series."
-      },
-      {
-        "name": "data-hidden",
-        "description": "On legend-item: the series is hidden. Show it by more than a color."
-      },
-      {
-        "name": "data-dimmed",
-        "description": "On series, area and direct-label: a legend button of another shown series has the pointer or visible focus. Fade it."
-      },
-      {
-        "name": "data-marker",
-        "description": "On series, legend-item, readout-row and direct-label: the series marker shape."
-      },
-      {
-        "name": "data-dash",
-        "description": "On series, legend-item, readout-row and direct-label: the series dash pattern."
-      },
-      {
-        "name": "data-reference-index",
-        "description": "On the reference parts of the drawing: 0-based position in referenceLines, referenceBands or referencePoints after dropped entries."
-      },
-      {
-        "name": "data-missing",
-        "description": "On cell: the observation has no value."
-      },
-      {
-        "name": "data-activatable",
-        "description": "On cell and marker: the value can be activated."
-      },
-      {
-        "name": "data-opened",
-        "description": "On cell and table-button: the observation is openedPoint (also aria-current=\"true\")."
-      },
-      {
-        "name": "data-inspected",
-        "description": "On cell: the observation shown in the readout."
-      },
-      {
-        "name": "data-focus-visible",
-        "description": "On cell: focused and the browser reports :focus-visible."
-      },
-      {
-        "name": "data-isolated",
-        "description": "On marker: a measured value between gaps, drawn without a segment."
-      },
-      {
-        "name": "data-clipped",
-        "description": "On marker: the value is outside a fixed yDomain and is drawn at the plot edge."
-      },
-      {
-        "name": "data-press-activates",
-        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
-      },
-      {
-        "name": "data-side",
-        "description": "On readout: start or end, the half of the plot the guide line is in."
-      },
-      {
-        "name": "data-open",
-        "description": "On table-toggle: the table is open."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-line-chart-y-axis-width",
@@ -626,6 +553,125 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-layout",
+        "values": [
+          "wide",
+          "narrow"
+        ],
+        "description": "On root: wide, or narrow when the plot is narrower than narrowBelow."
+      },
+      {
+        "name": "data-dir",
+        "values": [
+          "ltr",
+          "rtl"
+        ],
+        "description": "On root: ltr or rtl, the plot and arrow direction."
+      },
+      {
+        "name": "data-series-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On series, area, legend-item, readout-row, direct-label and row: 0-based position in the full series list, also while others are hidden, for coloring series. Any index; the first three are listed."
+      },
+      {
+        "name": "data-hidden",
+        "values": [],
+        "description": "On legend-item: the series is hidden. Show it by more than a color."
+      },
+      {
+        "name": "data-dimmed",
+        "values": [],
+        "description": "On series, area and direct-label: a legend button of another shown series has the pointer or visible focus. Fade it."
+      },
+      {
+        "name": "data-marker",
+        "values": [
+          "circle",
+          "square",
+          "triangle",
+          "diamond",
+          "cross",
+          "ring"
+        ],
+        "description": "On series, legend-item, readout-row and direct-label: the series marker shape."
+      },
+      {
+        "name": "data-dash",
+        "values": [
+          "solid",
+          "dashed",
+          "dotted",
+          "dash-dot"
+        ],
+        "description": "On series, legend-item, readout-row and direct-label: the series dash pattern."
+      },
+      {
+        "name": "data-reference-index",
+        "values": [
+          "0",
+          "1",
+          "2"
+        ],
+        "description": "On the reference parts of the drawing: 0-based position in referenceLines, referenceBands or referencePoints after dropped entries. Any index; the first three are listed."
+      },
+      {
+        "name": "data-missing",
+        "values": [],
+        "description": "On cell: the observation has no value."
+      },
+      {
+        "name": "data-activatable",
+        "values": [],
+        "description": "On cell and marker: the value can be activated."
+      },
+      {
+        "name": "data-opened",
+        "values": [],
+        "description": "On cell and table-button: the observation is openedPoint (also aria-current=\"true\")."
+      },
+      {
+        "name": "data-inspected",
+        "values": [],
+        "description": "On cell: the observation shown in the readout."
+      },
+      {
+        "name": "data-focus-visible",
+        "values": [],
+        "description": "On cell: focused and the browser reports :focus-visible."
+      },
+      {
+        "name": "data-isolated",
+        "values": [],
+        "description": "On marker: a measured value between gaps, drawn without a segment."
+      },
+      {
+        "name": "data-clipped",
+        "values": [],
+        "description": "On marker: the value is outside a fixed yDomain and is drawn at the plot edge."
+      },
+      {
+        "name": "data-press-activates",
+        "values": [],
+        "description": "On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer."
+      },
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On readout: start or end, the half of the plot the guide line is in."
+      },
+      {
+        "name": "data-open",
+        "values": [],
+        "description": "On table-toggle: the table is open."
+      },
       {
         "name": "data-ghost-line-chart",
         "values": [],

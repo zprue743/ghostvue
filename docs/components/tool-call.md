@@ -189,6 +189,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostToolCall` | `data-part="footer"`                                                                                    | Wrapper of the footer slot. Absent while the slot is empty.                                  |
 | `GhostToolCall` | `data-state="open"`                                                                                     | data-state on the root while the details are open.                                           |
 | `GhostToolCall` | `data-state="closed"`                                                                                   | data-state on the root while the details are closed. Absent until there is a details button. |
+| `GhostToolCall` | `data-state="disabled"`                                                                                 | On the approve and reject buttons once the request is decided.                               |
 | `GhostToolCall` | `data-status`: `pending`, `awaiting-approval`, `running`, `complete`, `failed`, `rejected`, `cancelled` | The status, on the root.                                                                     |
 | `GhostToolCall` | `data-decision`: `approve`, `reject`                                                                    | The decision, on the approval group once the request is settled.                             |
 

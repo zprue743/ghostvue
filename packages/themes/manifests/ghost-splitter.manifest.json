@@ -164,31 +164,35 @@
     ],
     "states": [
       {
-        "name": "horizontal",
-        "description": "Applied on data-orientation when the panels are side by side."
-      },
-      {
-        "name": "vertical",
-        "description": "Applied on data-orientation when the panels are stacked."
-      },
-      {
         "name": "expanded",
         "description": "Applied on data-state while both panels are shown."
       },
       {
         "name": "collapsed",
         "description": "Applied on data-state while the primary panel is collapsed."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-orientation",
+        "values": [
+          "horizontal",
+          "vertical"
+        ],
+        "description": "Applied on data-orientation when the panels are side by side."
       },
       {
-        "name": "dragging",
+        "name": "data-dragging",
+        "values": [],
         "description": "Applied during a drag."
       },
       {
-        "name": "disabled",
+        "name": "data-disabled",
+        "values": [],
         "description": "Applied while disabled."
       }
-    ],
-    "cssProperties": []
+    ]
   },
   "accessibility": {
     "role": "generic",

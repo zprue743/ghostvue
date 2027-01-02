@@ -136,19 +136,19 @@ characters, which are hidden from assistive technology.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                   | Description                                                                    |
-| --------------- | ---------------------- | ------------------------------------------------------------------------------ |
-| `GhostCarousel` | `data-part="root"`     | The section, with class ghost-carousel. Not rendered without slides.           |
-| `GhostCarousel` | `data-part="controls"` | The buttons and the position, before the slides. Not rendered for one slide.   |
-| `GhostCarousel` | `data-part="play"`     | The autoplay button. Rendered while autoplay is set.                           |
-| `GhostCarousel` | `data-part="previous"` | The previous button.                                                           |
-| `GhostCarousel` | `data-part="next"`     | The next button.                                                               |
-| `GhostCarousel` | `data-part="position"` | The visible position, such as 2 / 6. Hidden from assistive technology.         |
-| `GhostCarousel` | `data-part="viewport"` | The scroll container of the slides.                                            |
-| `GhostCarousel` | `data-part="slide"`    | One slide, as wide as the viewport.                                            |
-| `GhostCarousel` | `data-part="status"`   | Visually hidden status that names the slide the user went to.                  |
-| `GhostCarousel` | `data-state="current"` | Applied to the current slide.                                                  |
-| `GhostCarousel` | `data-state="playing"` | Applied to the root while slides advance by themselves, also while that waits. |
+| Component       | Hook                      | Description                                                                    |
+| --------------- | ------------------------- | ------------------------------------------------------------------------------ |
+| `GhostCarousel` | `data-part="root"`        | The section, with class ghost-carousel. Not rendered without slides.           |
+| `GhostCarousel` | `data-part="controls"`    | The buttons and the position, before the slides. Not rendered for one slide.   |
+| `GhostCarousel` | `data-part="play"`        | The autoplay button. Rendered while autoplay is set.                           |
+| `GhostCarousel` | `data-part="previous"`    | The previous button.                                                           |
+| `GhostCarousel` | `data-part="next"`        | The next button.                                                               |
+| `GhostCarousel` | `data-part="position"`    | The visible position, such as 2 / 6. Hidden from assistive technology.         |
+| `GhostCarousel` | `data-part="viewport"`    | The scroll container of the slides.                                            |
+| `GhostCarousel` | `data-part="slide"`       | One slide, as wide as the viewport.                                            |
+| `GhostCarousel` | `data-part="status"`      | Visually hidden status that names the slide the user went to.                  |
+| `GhostCarousel` | `data-current` (presence) | Applied to the current slide.                                                  |
+| `GhostCarousel` | `data-playing` (presence) | Applied to the root while slides advance by themselves, also while that waits. |
 
 <!-- @generated docs-api:styling/ghost-carousel end -->
 

@@ -133,10 +133,6 @@
       {
         "name": "closed",
         "description": "Applied to trigger while closed."
-      },
-      {
-        "name": "side",
-        "description": "data-side on trigger, overlay, and content selects the anchored edge."
       }
     ],
     "cssProperties": [
@@ -215,6 +211,18 @@
       {
         "name": "--ghost-motion-easing-standard",
         "description": "Opacity-only entry easing under prefers-reduced-motion: reduce."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start",
+          "end",
+          "top",
+          "bottom"
+        ],
+        "description": "On trigger, overlay, and content: selects the anchored edge."
       }
     ]
   },

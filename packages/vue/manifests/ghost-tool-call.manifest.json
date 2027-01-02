@@ -289,6 +289,10 @@
       {
         "name": "closed",
         "description": "data-state on the root while the details are closed. Absent until there is a details button."
+      },
+      {
+        "name": "disabled",
+        "description": "On the approve and reject buttons once the request is decided."
       }
     ],
     "cssProperties": [],

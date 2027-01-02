@@ -1595,8 +1595,27 @@ export async function validateManifestSchemas(repositoryRoot, files) {
   const violations = []
   for (const file of files) {
     const manifest = await readJsonObject(join(repositoryRoot, file))
-    if (!validate(manifest))
+    if (!validate(manifest)) {
       violations.push(`${file}: ${ajv.errorsText(validate.errors)}`)
+      continue
+    }
+    violations.push(...attributesListedAsStates(file, manifest))
   }
   return violations
+}
+
+/*
+ * `styling.states` holds values of `data-state`, so an attribute written there
+ * is published as `data-state="data-…"`, which nothing renders. The published
+ * schema allows the name, so this is a rule of the repository and not of the
+ * format.
+ */
+function attributesListedAsStates(file, manifest) {
+  return (manifest.styling?.states ?? []).flatMap(({ name }, index) =>
+    name.startsWith('data-')
+      ? [
+          `${file}: data/styling/states/${index}/name "${name}" is an attribute, not a data-state value; list it in styling.attributes`,
+        ]
+      : [],
+  )
 }

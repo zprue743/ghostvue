@@ -107,17 +107,17 @@ Escape, Up, and Down retain their native behavior.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component        | Hook                    | Description                            |
-| ---------------- | ----------------------- | -------------------------------------- |
-| `GhostTagsInput` | `data-part="root"`      | Widget container.                      |
-| `GhostTagsInput` | `data-part="list"`      | List of committed tags.                |
-| `GhostTagsInput` | `data-part="tag"`       | A committed tag.                       |
-| `GhostTagsInput` | `data-part="remove"`    | Native remove button.                  |
-| `GhostTagsInput` | `data-part="input"`     | Native text input.                     |
-| `GhostTagsInput` | `data-part="status"`    | Persistent polite status region.       |
-| `GhostTagsInput` | `data-state="disabled"` | The field is disabled.                 |
-| `GhostTagsInput` | `data-state="readonly"` | The field is read-only.                |
-| `GhostTagsInput` | `data-state="invalid"`  | The consumer marked the field invalid. |
+| Component        | Hook                       | Description                            |
+| ---------------- | -------------------------- | -------------------------------------- |
+| `GhostTagsInput` | `data-part="root"`         | Widget container.                      |
+| `GhostTagsInput` | `data-part="list"`         | List of committed tags.                |
+| `GhostTagsInput` | `data-part="tag"`          | A committed tag.                       |
+| `GhostTagsInput` | `data-part="remove"`       | Native remove button.                  |
+| `GhostTagsInput` | `data-part="input"`        | Native text input.                     |
+| `GhostTagsInput` | `data-part="status"`       | Persistent polite status region.       |
+| `GhostTagsInput` | `data-disabled` (presence) | The field is disabled.                 |
+| `GhostTagsInput` | `data-readonly` (presence) | The field is read-only.                |
+| `GhostTagsInput` | `data-invalid` (presence)  | The consumer marked the field invalid. |
 
 <!-- @generated docs-api:styling/ghost-tags-input end -->
 

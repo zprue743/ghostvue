@@ -226,12 +226,7 @@
         "description": "Navigation landmark hosting scroll measurement and CSS custom properties."
       }
     ],
-    "states": [
-      {
-        "name": "travel",
-        "description": "Present as data-travel=\"up\" | \"down\" while the scroll container is moving."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-scroll-spy-progress",
@@ -240,6 +235,16 @@
       {
         "name": "--ghost-scroll-spy-section-progress",
         "description": "Interpolated marker position between registered sections (0..1)."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-travel",
+        "values": [
+          "up",
+          "down"
+        ],
+        "description": "On the root while the scroll container is moving."
       }
     ]
   },

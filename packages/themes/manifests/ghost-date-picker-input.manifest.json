@@ -67,14 +67,14 @@
         "description": "The text field."
       }
     ],
-    "states": [
-      {
-        "name": "block",
-        "description": "data-block fills the container's inline size."
-      }
-    ],
+    "states": [],
     "cssProperties": [],
     "attributes": [
+      {
+        "name": "data-block",
+        "values": [],
+        "description": "Present with block: it fills the container's inline size."
+      },
       {
         "name": "data-size",
         "values": [

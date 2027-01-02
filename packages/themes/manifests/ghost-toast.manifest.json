@@ -108,20 +108,8 @@
     ],
     "states": [
       {
-        "name": "state",
+        "name": "closed",
         "description": "data-state='closed' fades the toast back toward its edge, or where a swipe released it."
-      },
-      {
-        "name": "tone",
-        "description": "data-tone='accent' | 'danger' tints the surface; solid fills it. data-tone='success' | 'warning' paints the status fg/bg pair; solid swaps it."
-      },
-      {
-        "name": "swiping",
-        "description": "data-swiping while swipeToDismiss is on and a finger or pen moves the toast. It follows by --ghost-toast-swipe-x and slides back after a cancel."
-      },
-      {
-        "name": "variant",
-        "description": "data-variant='solid' fills the toast with the tone color."
       }
     ],
     "cssProperties": [
@@ -140,6 +128,30 @@
       {
         "name": "--ghost-elevation-3-bg",
         "description": "Toast surface background."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-tone",
+        "values": [
+          "accent",
+          "danger",
+          "success",
+          "warning"
+        ],
+        "description": "On the root: accent and danger tint the surface, and solid fills it. success and warning paint the status fg/bg pair, and solid swaps it. Absent for neutral."
+      },
+      {
+        "name": "data-swiping",
+        "values": [],
+        "description": "On the root while swipeToDismiss is on and a finger or pen moves the toast. It follows by --ghost-toast-swipe-x and slides back after a cancel."
+      },
+      {
+        "name": "data-variant",
+        "values": [
+          "solid"
+        ],
+        "description": "On the root: solid fills the toast with the tone color."
       }
     ]
   },

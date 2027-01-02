@@ -63,13 +63,16 @@
       {
         "name": "checked",
         "description": "data-state=\"checked\" on the root while the option is selected. Omitted otherwise."
-      },
-      {
-        "name": "disabled",
-        "description": "data-disabled on the root when the card or the group is disabled. A <fieldset disabled> ancestor does not set it; match :has(> input:disabled) for that case."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "data-disabled on the root when the card or the group is disabled. A <fieldset disabled> ancestor does not set it; match :has(> input:disabled) for that case."
+      }
+    ]
   },
   "accessibility": {
     "role": "radio",

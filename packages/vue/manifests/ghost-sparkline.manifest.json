@@ -103,12 +103,7 @@
         "description": "A dot for a value with no measured value on either side."
       }
     ],
-    "states": [
-      {
-        "name": "data-empty",
-        "description": "On the root: no value is measured, so nothing is drawn."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-sparkline-width",
@@ -120,6 +115,11 @@
       }
     ],
     "attributes": [
+      {
+        "name": "data-empty",
+        "values": [],
+        "description": "On the root: no value is measured, so nothing is drawn."
+      },
       {
         "name": "data-ghost-sparkline",
         "values": [],
