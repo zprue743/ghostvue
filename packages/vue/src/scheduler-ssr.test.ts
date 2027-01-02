@@ -27,6 +27,13 @@ import GhostSchedulerRows from './GhostSchedulerRows.vue'
 import type { SchedulerAllDayEvent, SchedulerView } from './ghost-scheduler'
 import { useGhostSchedulerRows } from './use-ghost-scheduler-rows'
 
+/** Without the elements that keep an offset such as "UTC-6" in one piece. */
+const withWholeOffsets = (html: string) =>
+  withoutVueComments(html).replace(
+    /<span style="white-space:nowrap;">([^<]*)<\/span>/gu,
+    '$1',
+  )
+
 const chicago = (local: string, offset: string) =>
   parseZonedDateTime(`${local}${offset}[America/Chicago]`)
 const june8 = (time: string) => chicago(`2027-06-08T${time}`, '-05:00')
@@ -242,7 +249,7 @@ describe('GhostScheduler SSR', () => {
   })
 
   it('renders the day columns on the server', async () => {
-    const html = await render('week', 'days')
+    const html = withWholeOffsets(await render('week', 'days'))
     expect(html.match(/data-part="column-heading"/g)).toHaveLength(7)
     expect(html).toMatch(/data-today[^>]*>\s*Mon, Mar 8\s*</)
     expect(html.match(/data-part="continuation"/g)).toHaveLength(1)
@@ -324,11 +331,11 @@ describe('GhostScheduler SSR', () => {
   })
 
   it('renders the clock changes and repeated hours on the server', async () => {
-    const spring = await render('spring')
+    const spring = withWholeOffsets(await render('spring'))
     expect(spring).toContain(
       'Clocks go forward 1 hour at 2:00 AM on Sunday, March 14 (UTC-6 to UTC-5).',
     )
-    const fall = await render('fall')
+    const fall = withWholeOffsets(await render('fall'))
     expect(fall).toContain('1:00 AM (UTC-5, first)')
     expect(fall).toContain('1:00 AM (UTC-6, second)')
   })

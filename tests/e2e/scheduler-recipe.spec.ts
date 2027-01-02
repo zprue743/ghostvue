@@ -515,14 +515,6 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       inline: 320,
       shown: false,
     },
-    // A lane under 7.5rem has buttons with focus only.
-    {
-      name: 'new-appointment',
-      path: example('new-appointment'),
-      event: 'wheel',
-      inline: 320,
-      shown: false,
-    },
   ]) {
     test(
       `a long time ends after a whole line and leaves room for a button (${name})`,

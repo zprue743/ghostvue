@@ -201,7 +201,9 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
   })
 
   it('uses tokens for color, system colors only under forced colors', () => {
-    const literal = /#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)a?\(/i
+    // A color made from another one, as in `oklch(from var(--x) l c h)`, is fine.
+    const literal =
+      /#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)a?\((?!\s*from var\()/i
     const system =
       /\b(?:CanvasText|Canvas|Highlight|HighlightText|Mark|GrayText|ButtonText|ButtonFace)\b/
     for (const rule of rules) {

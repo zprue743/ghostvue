@@ -21,6 +21,7 @@ import {
   instantMs,
   repeatedOccurrence,
 } from './scheduler-model'
+import { OffsetText } from './scheduler-offset-text'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 import { useSchedulerGrid } from './use-scheduler-grid'
 import {
@@ -519,7 +520,7 @@ const resourceStyle = computed(() =>
             :key="piece"
             data-part="shaded-interval"
             :style="band"
-            >{{ interval.label }}</span
+            ><span>{{ interval.label }}</span></span
           >
         </template>
         <span
@@ -552,8 +553,8 @@ const resourceStyle = computed(() =>
           data-part="clock-change"
           :data-direction="change.direction"
           :style="change.style"
-          >{{ change.text }}</span
-        >
+          ><span><OffsetText :text="change.text" /></span
+        ></span>
         <span
           v-for="(band, index) in bandsOf(scheduler.selectedInterval.value)"
           :key="index"
@@ -564,7 +565,7 @@ const resourceStyle = computed(() =>
           v-if="draftBand"
           data-part="draft-interval"
           :style="draftBand.style"
-          >{{ draftBand.text }}</span
+          ><span>{{ draftBand.text }}</span></span
         >
         <span v-if="nowPlace" data-part="now" :style="position(nowPlace)" />
       </div>
@@ -601,13 +602,14 @@ const resourceStyle = computed(() =>
                   scheduler.isEditable(entry.event) ? undefined : 'true'
                 "
               >
-                <span v-if="seenTime === time" :id="idFor(entry, 'time')">{{
-                  time
-                }}</span>
+                <span v-if="seenTime === time" :id="idFor(entry, 'time')"
+                  ><OffsetText :text="time"
+                /></span>
                 <!-- One box for both texts, so a stylesheet finds the time in
                      the same place. -->
                 <span v-else
-                  ><span aria-hidden="true">{{ seenTime }}</span
+                  ><span aria-hidden="true"
+                    ><OffsetText :text="seenTime" /></span
                   >{{ ' '
                   }}<span
                     :id="idFor(entry, 'time')"

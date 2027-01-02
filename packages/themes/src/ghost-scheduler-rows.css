@@ -81,11 +81,12 @@
     }
 
     & :where([data-part='time-header']) {
-      background-color: var(--ghost-surface-bg);
+      background-color: var(--ghost-surface-muted-bg);
       block-size: var(--_ghost-scheduler-head);
       border-block-end: var(--_ghost-scheduler-line);
       box-sizing: border-box;
       font-size: var(--ghost-type-size-xs);
+      font-weight: var(--ghost-type-weight-semibold);
       inset-block-start: 0;
       line-height: 1.5rem;
       position: sticky;
@@ -137,6 +138,7 @@
     /* The second line. */
     & :where([data-part='time-header'] > :nth-child(3) > span) {
       color: var(--ghost-text-muted);
+      font-weight: var(--ghost-type-weight-regular);
       inset-block-start: 1.5rem;
     }
 
@@ -165,6 +167,16 @@
     }
 
     /* ---- Headings ------------------------------------------------------------------- */
+
+    /* Of a group, and the corner over them. */
+    &
+      :where(
+        [data-part='resource-heading'][aria-expanded],
+        [data-part='time-header'] > [data-part='resource-heading']
+      ) {
+      background-color: var(--ghost-surface-muted-bg);
+      font-weight: var(--ghost-type-weight-semibold);
+    }
 
     & :where([data-part='resource-heading'] > span) {
       max-inline-size: 100%;
@@ -228,7 +240,7 @@
     }
 
     & :where([data-part='selected-interval']) {
-      background-color: var(--_ghost-scheduler-event-fill);
+      background-color: var(--_ghost-scheduler-band);
       border-inline: var(--ghost-border-hairline-width) solid
         var(--ghost-border-primary);
     }
@@ -262,6 +274,13 @@
       flex-wrap: nowrap;
       overflow: visible;
       padding-block: 0;
+      /* The title has its own at the start, where it stays in view. */
+      padding-inline: 0 var(--ghost-space-inset-2xs);
+
+      /* The time after it. */
+      & > * > :where([aria-hidden]) {
+        font-weight: var(--ghost-type-weight-regular);
+      }
     }
 
     & :where([role]:focus-visible) {

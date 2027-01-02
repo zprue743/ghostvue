@@ -5,6 +5,7 @@ import { computed, type Ref, type Slot } from 'vue'
 
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { inZone } from './scheduler-model'
+import { OffsetText } from './scheduler-offset-text'
 import type { PlacedEvent, RowBand } from './scheduler-rows'
 import {
   SlotContent,
@@ -267,12 +268,15 @@ const cellAttrs = (placed: PlacedEvent, at: number) => {
           </div>
           <!-- In the same places as in the timeline, for the same styles. -->
           <div data-part="time">
-            <span :id="idOfPart(placed, 'time')">{{
-              scheduler.timeText(
-                placed.entry.event,
-                toCalendarDate(startOf(placed)),
-              )
-            }}</span>
+            <span :id="idOfPart(placed, 'time')"
+              ><OffsetText
+                :text="
+                  scheduler.timeText(
+                    placed.entry.event,
+                    toCalendarDate(startOf(placed)),
+                  )
+                "
+            /></span>
             <template v-if="statusOf(placed) !== undefined"
               >{{ ' '
               }}<span

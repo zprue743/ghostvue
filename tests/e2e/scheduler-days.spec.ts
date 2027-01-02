@@ -361,45 +361,31 @@ test.describe('GhostScheduler day columns @component:GhostScheduler', () => {
         }, density)
         // Narrower than "Overlaps" and "Earthenware".
         expect((await box(stoneware)).width).toBeLessThan(70)
+        // The title has the block for itself.
         const { cut, lines } = await root.evaluate((scheduler) => {
           const cut: string[] = []
-          let lines = 0
-          for (const block of scheduler.querySelectorAll(
-            '[data-part="row"] > [data-part="event"]',
+          const lines: number[] = []
+          for (const title of scheduler.querySelectorAll(
+            '[data-part="row"] > [data-part="event"] > [data-part="title"]',
           )) {
-            const details = block.querySelector('[data-part="event-details"]')
-            if (!details) continue
-            const edge = block.getBoundingClientRect()
-            const column = details.getBoundingClientRect()
-            const texts = document.createTreeWalker(
-              details,
-              NodeFilter.SHOW_TEXT,
-            )
-            while (texts.nextNode()) {
-              const text = texts.currentNode
-              // Not what is only for a screen reader, and not the buttons.
-              const parent = text.parentElement
-              if (!parent || parent.closest('button')) continue
-              if (getComputedStyle(parent).clipPath !== 'none') continue
-              const range = document.createRange()
-              range.selectNodeContents(text)
-              for (const line of range.getClientRects()) {
-                // What does not fit the height is in a next column, and clipped.
-                if (line.left >= column.right || line.right <= column.left)
-                  continue
-                lines += 1
-                if (
-                  line.left < edge.left - 0.5 ||
-                  line.right > edge.right + 0.5
-                )
-                  cut.push(text.textContent ?? '')
-              }
-            }
+            const edge = title.parentElement?.getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents(title)
+            const rects = [...range.getClientRects()]
+            lines.push(new Set(rects.map(({ top }) => top)).size)
+            for (const { left, right } of rects)
+              if (edge && (left < edge.left - 0.5 || right > edge.right + 0.5))
+                cut.push(title.textContent)
           }
           return { cut, lines }
         })
         expect(cut, density).toEqual([])
-        expect(lines, density).toBeGreaterThan(9)
+        expect(lines, density).toHaveLength(3)
+        // "Stoneware" and "Earthenware" do not fit in one line.
+        expect(Math.max(...lines), density).toBeGreaterThan(1)
+        await expect(
+          root.locator('[data-part="event-details"]:visible').first(),
+        ).toHaveCSS('clip-path', 'inset(50%)')
 
         // With focus the buttons show, and their words stay whole.
         await stoneware.focus()

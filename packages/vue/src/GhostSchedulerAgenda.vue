@@ -10,6 +10,7 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSchedulerAgendaSlots } from './ghost-scheduler'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { useSchedulerContext } from './scheduler-context'
+import { OffsetText } from './scheduler-offset-text'
 import { childPart, scrollToTop } from './use-scheduler-controller'
 import { useSchedulerView } from './use-scheduler-view'
 
@@ -136,7 +137,7 @@ const days = computed(() => {
               }}</slot>
             </div>
             <div data-part="time">
-              {{ scheduler.timeText(entry.event, day.date) }}
+              <OffsetText :text="scheduler.timeText(entry.event, day.date)" />
             </div>
             <div v-if="resources" data-part="resource">
               {{ scheduler.resourceOf(entry.event)?.title }}

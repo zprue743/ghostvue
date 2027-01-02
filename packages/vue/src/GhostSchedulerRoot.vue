@@ -22,6 +22,7 @@ import type {
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { provideSchedulerContext, schedulerFeatures } from './scheduler-context'
 import { instantMs, isEnglishLocale, isValidTimeZone } from './scheduler-model'
+import { OffsetText } from './scheduler-offset-text'
 import { useGhostId } from './use-ghost-id'
 import { useSchedulerController } from './use-scheduler-controller'
 import { errorText } from './use-scheduler-view'
@@ -347,8 +348,8 @@ defineExpose<SchedulerExposed>({
   <div ref="root" v-bind="rootAttrs" data-part="root" data-ghost-scheduler>
     <div :id="idOf('zone')" data-part="time-zone">
       <template v-for="(line, index) in zoneTexts" :key="index"
-        >{{ index > 0 ? ' ' : '' }}<span>{{ line }}</span></template
-      >
+        >{{ index > 0 ? ' ' : '' }}<span><OffsetText :text="line" /></span
+      ></template>
     </div>
     <slot />
     <GhostVisuallyHidden role="status" aria-live="polite" data-part="status">{{

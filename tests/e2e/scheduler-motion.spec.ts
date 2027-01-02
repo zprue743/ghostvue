@@ -43,10 +43,7 @@ async function open(
     time: '2027-06-07T07:00',
     ...plan,
   }))
-    query.set(
-      name,
-      typeof value === 'object' ? JSON.stringify(value) : String(value),
-    )
+    query.set(name, typeof value === 'string' ? value : JSON.stringify(value))
   await page.goto(`${playgroundUrl}/scheduler-rows.html?${query.toString()}`)
   await expect(page.locator('[data-ghost-scheduler]')).toBeVisible()
   await page.evaluate(async () => {
