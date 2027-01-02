@@ -76,6 +76,8 @@ function readSpring(
 export interface TimelineAxis<TDate> extends UseGhostTimelineReturn<TDate> {
   /** To the middle of the visible part, or to its inline start. */
   scrollTo: (date: TDate, isAtStart?: boolean) => void
+  /** From where the last zoom goes to, not from where its glide is now. */
+  zoomBy: (factor: number, options?: { clientX?: number }) => void
 }
 
 /**
@@ -349,6 +351,9 @@ export function useTimelineAxis<TDate>(
     const x = placeIn(view, clientX)
     request(target, { position: (view.scroll + x) / zoom.value, x }, true)
   }
+  const zoomBy: TimelineAxis<TDate>['zoomBy'] = (factor, options) => {
+    zoomTo(goal * factor, options)
+  }
 
   return {
     zoom,
@@ -362,11 +367,12 @@ export function useTimelineAxis<TDate>(
       ),
     ),
     zoomTo,
+    zoomBy,
     zoomIn() {
-      zoomTo(goal * ZOOM_STEP)
+      zoomBy(ZOOM_STEP)
     },
     zoomOut() {
-      zoomTo(goal / ZOOM_STEP)
+      zoomBy(1 / ZOOM_STEP)
     },
     fit(from, to) {
       const view = look()

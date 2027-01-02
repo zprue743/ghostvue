@@ -236,6 +236,16 @@ describe('zoom with the keyboard', () => {
     expect(zoom.value).toBe(1440)
   })
 
+  it('turns back with the first key at the largest zoom', () => {
+    const { rows } = mountRows()
+    const { zoom } = rows.timeline
+    heading('Rooms').focus()
+    for (let pressed = 0; pressed < 6; pressed += 1) key('+', { altKey: true })
+    expect(zoom.value).toBe(2880)
+    key('-', { altKey: true })
+    expect(zoom.value).toBe(1920)
+  })
+
   it('says what is in view once the zoom has come to rest', async () => {
     mountRows()
     heading('Rooms').focus()

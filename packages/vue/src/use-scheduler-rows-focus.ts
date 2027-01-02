@@ -313,8 +313,6 @@ export function useSchedulerRowsFocus(
 
   // ---- Zoom --------------------------------------------------------------------------
 
-  /** Where the last key goes to, while the zoom is still on its way. */
-  let goal: number | undefined
   let isAnnounced = true
 
   function zoom(event: KeyboardEvent, placed: PlacedEvent | undefined) {
@@ -322,13 +320,8 @@ export function useSchedulerRowsFocus(
     if (factor === undefined || !state.isZoomable()) return false
     isAnnounced = false
     getWindow().waitForRest()
-    if (factor > 0) {
-      goal = (goal ?? axis.zoom.value) * factor
-      axis.zoomTo(goal, anchorOf(placed))
-    } else {
-      goal = undefined
-      axis.fit(scheduler.props.range.start, scheduler.props.range.end)
-    }
+    if (factor > 0) axis.zoomBy(factor, anchorOf(placed))
+    else axis.fit(scheduler.props.range.start, scheduler.props.range.end)
     return true
   }
 
@@ -344,7 +337,6 @@ export function useSchedulerRowsFocus(
 
   /** What is in view now, once after the keys of a zoom. */
   function onRest(): void {
-    goal = undefined
     if (isAnnounced) return
     isAnnounced = true
     const { from, to } = getWindow().visibleTime()

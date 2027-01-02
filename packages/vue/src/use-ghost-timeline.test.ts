@@ -12,6 +12,7 @@ import type { UseGhostTimelineOptions } from './ghost-timeline'
 import {
   useGhostTimeline,
   useTimelineAxis,
+  type TimelineAxis,
   type TimelineSurface,
 } from './use-ghost-timeline'
 
@@ -29,7 +30,7 @@ function mountAxis<TDate = CalendarDate>(
   surface?: TimelineSurface,
 ) {
   const scroller = shallowRef<HTMLElement | null>(null)
-  let axis!: ReturnType<typeof useTimelineAxis<TDate>>
+  let axis!: TimelineAxis<TDate>
   const wrapper = mount(
     defineComponent(() => {
       const all: UseGhostTimelineOptions<TDate> = {
@@ -37,7 +38,10 @@ function mountAxis<TDate = CalendarDate>(
         scroller,
         ...options,
       }
-      axis = surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
+      // Only a test with a surface uses what a chart gets.
+      axis = (
+        surface ? useTimelineAxis(all, surface) : useGhostTimeline(all)
+      ) as TimelineAxis<TDate>
       return () =>
         h('div', {
           ref: (element) => {
