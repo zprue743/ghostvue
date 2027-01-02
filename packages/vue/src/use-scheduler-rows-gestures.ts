@@ -37,7 +37,7 @@ import { flag } from './use-scheduler-view'
 
 /*
  * Changing and drawing events in GhostSchedulerRows (docs/components/
- * scheduler-spec.md#scheduler-0-12-changes). The rules of a drag are those of
+ * scheduler-spec.md#scheduler-0-12-gestures). The rules of a drag are those of
  * the other views (`use-scheduler-drag.ts`). Here is what a point of the screen
  * means in rows, and what the rows show meanwhile: the event under the pointer,
  * its place, and the others that make room.
